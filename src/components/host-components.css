@@ -1,0 +1,264 @@
+/*
+ * host-components.css
+ *
+ * Styles for shared primitive components: IconButton, PrimaryButton,
+ * GhostButton, ToggleRow, Stepper, ChipGrid, Modal, ParsedFieldRow.
+ *
+ * All values use CSS tokens from styles.css (:root). Load order:
+ * styles.css first, then this file.
+ */
+
+/* ── IconButton ────────────────────────────────────────────────── */
+
+.ico-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.ico-btn--sm { width: 40px; height: 40px }
+.ico-btn--lg { width: 48px; height: 48px }
+.ico-btn svg { width: 20px; height: 20px; display: block }
+.ico-btn--sm svg { width: 18px; height: 18px }
+.ico-btn--lg svg { width: 22px; height: 22px }
+.ico-btn:hover { color: var(--ink1) }
+.ico-btn:disabled { opacity: .45; cursor: default }
+
+/* ── PrimaryButton ─────────────────────────────────────────────── */
+
+.pri-btn {
+  display: block;
+  width: 100%;
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  color: var(--on1);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 13px;
+  cursor: pointer;
+  text-align: center;
+}
+.pri-btn:hover { opacity: .9 }
+.pri-btn:disabled { opacity: .55; cursor: default }
+.pri-btn--mt { margin-top: 18px }
+
+/* ── GhostButton ───────────────────────────────────────────────── */
+
+.ghost-btn {
+  flex: none;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 10px 12px;
+  box-shadow: 3px 3px 0 var(--mis);
+  cursor: pointer;
+}
+.ghost-btn:disabled { opacity: .45; cursor: default }
+.ghost-btn--full { display: block; width: 100%; text-align: center; box-shadow: none }
+.ghost-btn--full:hover { background: var(--tint) }
+
+/* ── ToggleRow ─────────────────────────────────────────────────── */
+
+.tog-list { border: 3px solid var(--ink1) }
+.tog-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.tog-row + .tog-row { border-top: 2px solid var(--tint) }
+.tog-row--sub { background: var(--tint); font-weight: 600; font-size: 15px }
+.tog-row__label { flex: 1 }
+.tog-row__label b {
+  display: block;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.tog-row__label span { font-size: 14px; color: var(--muted) }
+.tog-switch {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+}
+.tog-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+}
+.tog-switch[aria-checked="false"] { background: var(--paper) }
+.tog-switch[aria-checked="false"]::after { right: auto; left: 2px; background: var(--ink1) }
+
+/* ── Stepper ───────────────────────────────────────────────────── */
+
+.stepper { display: flex; align-items: center; gap: 0 }
+.stepper__btn {
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.stepper__btn:disabled { opacity: .4; cursor: default }
+.stepper__btn--sm { width: 38px; height: 38px }
+.stepper__val {
+  width: 52px;
+  height: 44px;
+  border-top: 3px solid var(--ink1);
+  border-bottom: 3px solid var(--ink1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+}
+.stepper__val--sm { width: 42px; height: 38px }
+.stepper__unit { margin-left: 12px; font-weight: 800 }
+
+/* ── ChipGrid ──────────────────────────────────────────────────── */
+
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.chip-grid--5 { grid-template-columns: repeat(5, 1fr) }
+.chip-grid--4 { grid-template-columns: repeat(4, 1fr) }
+.chip-grid--3 { grid-template-columns: repeat(3, 1fr) }
+.chip-grid__item {
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 9px 0;
+  min-width: 0;
+  text-align: center;
+  cursor: pointer;
+}
+.chip-grid__item[aria-pressed="true"] {
+  background: var(--ink1);
+  color: var(--on1);
+  box-shadow: 2px 2px 0 var(--mis);
+}
+
+/* ── Modal ─────────────────────────────────────────────────────── */
+
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 10;
+}
+.modal-box {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 11;
+  background: var(--paper);
+  border: 3px solid var(--ink1);
+  box-shadow: 6px 6px 0 var(--mis);
+  padding: 16px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-box__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.modal-box__title {
+  font-family: "Archivo Black", sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--ink1);
+  position: relative;
+  isolation: isolate;
+}
+.modal-box__title::before {
+  content: attr(data-t);
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  white-space: nowrap;
+  color: var(--mis);
+  mix-blend-mode: var(--blend);
+  z-index: -1;
+}
+.modal-box__body p { margin: 0 0 10px; line-height: 1.5 }
+.modal-box__body ul { margin: 0 0 12px; padding-left: 20px; line-height: 1.6 }
+.modal-box__body a { color: var(--ink1); font-weight: 800 }
+.modal-box__actions {
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
+  margin-top: 14px;
+}
+
+/* ── ParsedFieldRow ────────────────────────────────────────────── */
+
+.parsed-list { border: 3px solid var(--ink1) }
+.parsed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.parsed-row + .parsed-row { border-top: 2px solid var(--tint) }
+.parsed-row--missing { background: var(--tint) }
+.parsed-row__content { flex: 1; min-width: 0 }
+.parsed-row__label {
+  display: block;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.parsed-row__value { line-height: 1.4 }
+.parsed-row--missing .parsed-row__value { color: var(--muted); font-style: italic }
