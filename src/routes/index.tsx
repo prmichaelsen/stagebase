@@ -16,6 +16,9 @@ import { sourceTypeLabel } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
 
 export const Route = createFileRoute('/')({
+  validateSearch: (search: Record<string, unknown>) => ({
+    date: typeof search.date === 'string' ? search.date : undefined,
+  }),
   loader: async () => getHomeDataFn(),
   head: () => ({
     meta: [
@@ -155,17 +158,17 @@ function EmptyDay({ dayLabel, events }: { dayLabel: string; events: Event[] }) {
 
 function Home() {
   const { events, cats, series } = Route.useLoaderData()
+  const { date: urlDate } = Route.useSearch()
   const today = todayPhoenix()
 
-  const [selectedDate, setSelectedDate] = useState(() => {
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today + 'T12:00:00')
-      d.setDate(d.getDate() + i)
-      const dateStr = d.toISOString().slice(0, 10)
-      if (events.some(e => e.date === dateStr)) return dateStr
-    }
-    return today
-  })
+  // Default to today; show EmptyDay if today has no events.
+  // Respect ?date=X from EmptyDay next-day links.
+  const [selectedDate, setSelectedDate] = useState(urlDate ?? today)
+
+  // Keep in sync when ?date param changes (e.g. user clicks a next-day chip)
+  useEffect(() => {
+    if (urlDate) setSelectedDate(urlDate)
+  }, [urlDate])
   const [scrollSignal, setScrollSignal] = useState(0)
   const [pickerOpen, setPickerOpen]     = useState(false)
   const [activeCat, setActiveCat]       = useState('all')
