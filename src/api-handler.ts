@@ -500,6 +500,16 @@ export async function handleApi(
     return handleConfirmCheckinEmail(url, env)
   }
 
+  // GET /api/host/checkin?token=... — load check-in token data
+  if (path === '/api/host/checkin' && request.method === 'GET') {
+    return handleGetCheckin(url, env)
+  }
+
+  // POST /api/host/checkin — submit a host check-in response
+  if (path === '/api/host/checkin' && request.method === 'POST') {
+    return handlePostCheckin(request, env)
+  }
+
   return err('Not found', 404)
 }
 
@@ -1443,4 +1453,164 @@ async function handleConfirmCheckinEmail(
   `).bind(result.email, result.hostId, result.email).run()
 
   return Response.redirect('https://stagebase.app/-/host?reach=1&confirm=ok', 302)
+}
+
+// ── Host check-in (GET) ───────────────────────────────────────────────────────
+
+async function handleGetCheckin(url: URL, env: Env): Promise<Response> {
+  const token = url.searchParams.get('token')
+  if (!token) return err('Missing token', 400)
+
+  const row = await env.DB.prepare(`
+    SELECT t.id, t.host_id, t.series_id, t.occurrence_date, t.kind,
+           t.expires_at, t.used_at,
+           h.name AS host_name,
+           s.name AS series_name,
+           s.start_time
+    FROM host_checkin_tokens t
+    JOIN hosts  h ON h.id = t.host_id
+    JOIN series s ON s.id = t.series_id
+    WHERE t.id = ?
+  `).bind(token).first<{
+    id: string; host_id: string; series_id: string
+    occurrence_date: string; kind: string
+    expires_at: number; used_at: number | null
+    host_name: string; series_name: string; start_time: string | null
+  }>()
+
+  if (!row) return json({ status: 'not_found' }, 404)
+  const now = Math.floor(Date.now() / 1000)
+  if (row.expires_at < now) return json({ status: 'expired' }, 410)
+  if (row.used_at) return json({ status: 'used', data: row })
+  return json({ status: 'ok', data: row })
+}
+
+// ── Host check-in (POST) ──────────────────────────────────────────────────────
+
+async function handlePostCheckin(request: Request, env: Env): Promise<Response> {
+  let body: {
+    token: string
+    choice: 'happening' | 'skipping' | 'paused' | 'discontinued'
+    pauseKind?: 'date' | 'indefinitely'
+    pauseDate?: string
+    note?: string
+  }
+  try {
+    body = await request.json()
+  } catch {
+    return err('Invalid JSON', 400)
+  }
+
+  const { token, choice, pauseKind, pauseDate, note } = body
+  if (!token) return err('Missing token', 400)
+  if (!['happening','skipping','paused','discontinued'].includes(choice)) {
+    return err('Invalid choice', 400)
+  }
+
+  // Load and validate token
+  const row = await env.DB.prepare(`
+    SELECT t.id, t.host_id, t.series_id, t.occurrence_date, t.kind,
+           t.expires_at, t.used_at,
+           s.name AS series_name
+    FROM host_checkin_tokens t
+    JOIN series s ON s.id = t.series_id
+    WHERE t.id = ?
+  `).bind(token).first<{
+    id: string; host_id: string; series_id: string
+    occurrence_date: string; kind: string
+    expires_at: number; used_at: number | null
+    series_name: string
+  }>()
+
+  if (!row) return err('Token not found', 404)
+  const now = Math.floor(Date.now() / 1000)
+  if (row.expires_at < now) return err('Token expired', 410)
+  if (row.used_at)          return err('Token already used', 409)
+
+  // Mark token used
+  await env.DB.prepare(
+    `UPDATE host_checkin_tokens SET used_at = ? WHERE id = ?`
+  ).bind(now, token).run()
+
+  // Write occurrence_exceptions (and notify subscribers) based on choice
+  const seriesId      = row.series_id
+  const occurrenceDate = row.occurrence_date
+  const noteText      = note?.trim() || null
+
+  if (choice === 'happening') {
+    // Confirm the occurrence: remove any existing exception for this date
+    await env.DB.prepare(`
+      DELETE FROM occurrence_exceptions
+      WHERE series_id = ? AND date = ?
+    `).bind(seriesId, occurrenceDate).run()
+    // Also update the event's status to 'confirmed' if it exists
+    await env.DB.prepare(`
+      UPDATE events SET status = 'confirmed', confirmed_at = ?, updated_at = ?
+      WHERE series_id = ? AND date = ?
+    `).bind(now, now, seriesId, occurrenceDate).run()
+    // Update series last_confirmed_at
+    await env.DB.prepare(`
+      UPDATE series SET last_confirmed_at = ?, updated_at = ?
+      WHERE id = ?
+    `).bind(now, now, seriesId).run()
+
+  } else {
+    // Determine exception status
+    let exStatus: 'skipped' | 'paused' | 'ended'
+    let exNote = noteText
+    if (choice === 'skipping')     exStatus = 'skipped'
+    else if (choice === 'paused')  exStatus = 'paused'
+    else                           exStatus = 'ended'
+
+    // For paused + until a date, prepend the date to the note
+    if (choice === 'paused' && pauseKind === 'date' && pauseDate) {
+      const datePrefix = `Paused until ${pauseDate}`
+      exNote = exNote ? `${datePrefix}. ${exNote}` : datePrefix
+    }
+
+    // Upsert occurrence_exceptions
+    const exId = genId()
+    await env.DB.prepare(`
+      INSERT INTO occurrence_exceptions (id, series_id, date, status, note, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, 'host', ?)
+      ON CONFLICT(series_id, date) DO UPDATE SET
+        status = excluded.status,
+        note   = excluded.note
+    `).bind(exId, seriesId, occurrenceDate, exStatus, exNote, now).run()
+
+    // Notify reminder subscribers
+    try {
+      const changeLabel = exStatus === 'skipped'
+        ? 'this occurrence is skipped'
+        : exStatus === 'paused'
+          ? 'the series is paused'
+          : 'the series has ended'
+      await notifyReminderSubscribers(env, seriesId, occurrenceDate, changeLabel, exNote)
+    } catch (e) {
+      console.error(JSON.stringify({ event: 'checkin_notify_error', error: String(e) }))
+    }
+  }
+
+  // Count subscribers for the confirmation screen
+  const subResult = await env.DB.prepare(`
+    SELECT COUNT(*) AS n FROM reminders
+    WHERE series_id = ? AND unsubscribed_at IS NULL
+    AND (occurrence_date = ? OR occurrence_date IS NULL)
+  `).bind(seriesId, occurrenceDate).first<{ n: number }>()
+  const subscriberCount = subResult?.n ?? 0
+
+  console.log(JSON.stringify({
+    event: 'host_checkin_submitted',
+    series_id: seriesId, occurrence_date: occurrenceDate,
+    choice, subscriber_count: subscriberCount,
+  }))
+
+  return json({
+    ok: true,
+    seriesId,
+    seriesName: row.series_name,
+    occurrenceDate,
+    choice,
+    subscriberCount,
+  })
 }

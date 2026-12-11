@@ -17,6 +17,7 @@
 import { expandSeries, todayPhoenix } from './utils/event-generator'
 import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/schedule'
 import { eventId } from './utils/nanoid'
+import { runHostCheckinSweep } from './lib/host-checkins'
 
 /** Add n calendar days to a YYYY-MM-DD string. */
 function addDays(dateStr: string, n: number): string {
@@ -195,6 +196,18 @@ export async function runCron(env: Env): Promise<void> {
     event: 'cron_cleanup_done',
     removed: cleanResult.meta.changes,
   }))
+
+  // ── 4. Host check-in sweep ───────────────────────────────────────────────
+  //
+  // Sends morning-after and week-before check-in emails to hosts.
+  // Idempotent — host_checkin_sends guards against duplicate sends.
+
+  try {
+    await runHostCheckinSweep(env)
+  } catch (e) {
+    // Non-fatal: log and continue. Missing tables during migration are OK.
+    console.error(JSON.stringify({ event: 'checkin_sweep_error', error: String(e) }))
+  }
 
   console.log(JSON.stringify({ event: 'cron_complete', today }))
 }

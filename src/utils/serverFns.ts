@@ -144,3 +144,56 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
     }
     return { series, upcoming, occurrenceExceptions: exResult.results ?? [], hostInfo }
   })
+
+// ── Host check-in token loader ────────────────────────────────────────────────
+
+export type CheckinTokenData = {
+  id: string
+  host_id: string
+  series_id: string
+  occurrence_date: string
+  kind: 'morning_after' | 'week_before'
+  expires_at: number
+  used_at: number | null
+  host_name: string
+  series_name: string
+  start_time: string | null
+}
+
+export type CheckinTokenResult =
+  | { status: 'ok';        data: CheckinTokenData }
+  | { status: 'used';      data: CheckinTokenData }
+  | { status: 'expired';   data: null }
+  | { status: 'not_found'; data: null }
+
+/** Load a host check-in token for the /-/host/checkin/$token route. */
+export const getCheckinTokenFn = createServerFn({ method: 'GET' })
+  .validator((data: { token: string }) => data)
+  .handler(async ({ data }): Promise<CheckinTokenResult> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+
+    let row: CheckinTokenData | null = null
+    try {
+      row = await env.DB.prepare(`
+        SELECT t.id, t.host_id, t.series_id, t.occurrence_date, t.kind,
+               t.expires_at, t.used_at,
+               h.name AS host_name,
+               s.name AS series_name,
+               s.start_time
+        FROM host_checkin_tokens t
+        JOIN hosts  h ON h.id = t.host_id
+        JOIN series s ON s.id = t.series_id
+        WHERE t.id = ?
+      `).bind(data.token).first<CheckinTokenData>()
+    } catch {
+      // Table not yet present in older environments
+      return { status: 'not_found', data: null }
+    }
+
+    if (!row) return { status: 'not_found', data: null }
+    const now = Math.floor(Date.now() / 1000)
+    if (row.expires_at < now) return { status: 'expired', data: null }
+    if (row.used_at)          return { status: 'used',    data: row }
+    return { status: 'ok', data: row }
+  })

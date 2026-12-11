@@ -1114,3 +1114,163 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 @media (min-width: 1024px) {
   .ask { display: none }
 }
+
+/* ── Host check-in page ─────────────────────────────────────────────── */
+/* Spec: stagebase-host mocks 10–12 */
+
+.ci-wrap {
+  max-width: 480px; margin: 0 auto; padding: 0 16px 48px;
+  box-sizing: border-box;
+}
+
+.ci-header {
+  font: 800 11px / 1 var(--font-body); text-transform: uppercase;
+  letter-spacing: 1.5px; color: var(--text);
+  padding: 14px 0 12px; border-bottom: 3px solid var(--ink1);
+  margin-bottom: 24px;
+}
+
+/* Mic name — reuses .mis halftone pattern from site header */
+.ci-title {
+  font: 800 36px / 1 var(--font-display); text-transform: uppercase;
+  margin: 0 0 12px; word-break: break-word;
+}
+/* Override .mis: larger shadow offset for heading size */
+.ci-title::before { left: 4px; top: 3px }
+
+.ci-question {
+  font: 700 16px / 1.4 var(--font-body); margin: 0 0 20px;
+}
+
+/* ── Choice tiles ──────────────────────────────────────────────── */
+.ci-choices {
+  display: flex; flex-direction: column; gap: 0;
+  margin-bottom: 24px;
+}
+
+.ci-choice {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 2px; width: 100%; padding: 14px 16px;
+  background: var(--paper); color: var(--text);
+  border: 3px solid var(--ink1); cursor: pointer;
+  text-align: left; transition: background 0.1s, color 0.1s;
+}
+/* Joined tiles: collapse shared borders */
+.ci-choice + .ci-choice { border-top: none }
+
+.ci-choice--on {
+  background: var(--ink1); color: var(--on1);
+}
+
+.ci-choice-label {
+  font: 800 13px / 1 var(--font-body); text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.ci-choice-sub {
+  font: 400 13px / 1.3 var(--font-body); opacity: .85;
+}
+.ci-choice--on .ci-choice-sub { opacity: .9 }
+
+/* ── Paused sub-controls ───────────────────────────────────────── */
+.ci-pause-extra {
+  margin-top: 10px; width: 100%;
+}
+
+.ci-pause-tabs {
+  display: flex; gap: 0; margin-bottom: 8px;
+}
+
+.ci-pause-tab {
+  flex: 1; padding: 8px 12px;
+  font: 700 11px / 1 var(--font-body); text-transform: uppercase;
+  letter-spacing: .5px; cursor: pointer;
+  background: var(--ink2); color: var(--on1);
+  border: 2px solid var(--on1);
+}
+.ci-pause-tab + .ci-pause-tab { border-left: none }
+.ci-pause-tab--on {
+  background: var(--ink3, #3d3dc4);
+}
+[data-theme="dark"] .ci-pause-tab--on {
+  background: var(--ink1);
+}
+
+.ci-pause-date {
+  width: 100%; padding: 10px 12px; box-sizing: border-box;
+  font: 400 16px / 1 var(--font-body);  /* 16px: prevent iOS autozoom */
+  background: var(--ink2); color: var(--on1);
+  border: 2px solid var(--on1); appearance: none;
+}
+
+/* ── Note textarea ─────────────────────────────────────────────── */
+.ci-note-section { margin-bottom: 20px }
+
+.ci-note-label {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;
+  font: 800 11px / 1 var(--font-body); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 8px; cursor: pointer;
+}
+
+.ci-note-hint {
+  font: 400 11px / 1 var(--font-body); text-transform: none;
+  letter-spacing: 0; color: var(--muted);
+}
+
+.ci-note {
+  width: 100%; padding: 10px 12px; box-sizing: border-box;
+  font: 400 16px / 1.5 var(--font-body); /* 16px: prevent iOS autozoom */
+  background: var(--paper); color: var(--text);
+  border: 3px solid var(--ink1); resize: vertical;
+  min-height: 90px;
+}
+.ci-note::placeholder { color: var(--muted) }
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.ci-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; padding: 14px 16px; margin-bottom: 10px;
+  font: 800 14px / 1 var(--font-body); text-transform: uppercase;
+  letter-spacing: .5px; text-decoration: none; cursor: pointer;
+  background: var(--paper); color: var(--text);
+  border: 3px solid var(--ink1); box-sizing: border-box;
+}
+.ci-btn:disabled { opacity: .45; cursor: default }
+.ci-btn-pri { background: var(--ink1); color: var(--on1) }
+
+/* ── Footer note ───────────────────────────────────────────────── */
+.ci-footer {
+  font: 400 12px / 1.4 var(--font-body); color: var(--muted);
+  margin: 0; text-align: left;
+}
+
+/* ── Error messages ────────────────────────────────────────────── */
+.ci-error { padding: 24px 0 }
+.ci-error p { margin: 0 0 20px; font-size: 16px }
+.ci-error-msg {
+  color: #e05; font-size: 13px; margin: 0 0 12px;
+}
+
+/* ── Sent screen ───────────────────────────────────────────────── */
+.ci-sent {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32px 0 0; text-align: center;
+}
+
+.ci-sent-ico {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--ink1); color: var(--on1);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+}
+.ci-sent-ico svg { width: 28px; height: 28px }
+
+.ci-sent-heading {
+  font: 800 28px / 1 var(--font-display); text-transform: uppercase;
+  margin: 0 0 16px;
+}
+
+.ci-sent-body {
+  font: 400 15px / 1.55 var(--font-body); color: var(--muted);
+  margin: 0 0 28px; max-width: 320px;
+}
