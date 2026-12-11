@@ -166,6 +166,10 @@ export function ChatPanel({ mobileChatOpen, onMobileClose, onMobileOpen }: Props
     setDockOpen(readDocked())
     setPanelW(readPanelW())
 
+    // Remove the pre-paint panel shell set by the NO_FLASH_SCRIPT in __root.tsx.
+    // The real ChatPanel owns the state from here on (z-index 500 covers the placeholder).
+    document.documentElement.removeAttribute('data-panel-docked')
+
     function onResize() {
       setIsDesktop(window.innerWidth >= DESKTOP_BP)
       const max = panelMaxW()

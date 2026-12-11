@@ -47,9 +47,17 @@ export const Route = createRootRoute({
   component: RootLayout,
 })
 
-// Inline no-flash script — sets data-theme before CSS paints.
+// Inline no-flash script — sets data-theme and --sb-panel-w before CSS paints.
 // Must run synchronously before any stylesheet is applied.
-const NO_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();`
+// Splits into two try blocks so a localStorage error in one doesn't block the other.
+//
+// Panel section: on desktop (innerWidth >= 1024), reads the saved docked state
+// and panel width from localStorage, sets --sb-panel-w on <html> so #page-root
+// starts with the correct padding-right on first paint, and sets data-panel-docked
+// so the CSS panel shell placeholder renders immediately (z-index 490, behind the
+// real panel at 500). ChatPanel's mount effect removes data-panel-docked once it
+// owns the panel state.
+const NO_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}try{if(window.innerWidth>=1024){var pd=localStorage.getItem('stagebase:panel-docked');var id=pd!==null?pd!=='false':true;if(id){var pw=parseInt(localStorage.getItem('stagebase:panel-w')||'',10);if(isNaN(pw)||pw<320||pw>640)pw=380;document.documentElement.style.setProperty('--sb-panel-w',pw+'px');document.documentElement.setAttribute('data-panel-docked','1');}}}catch(e){}})();`
 
 function RootLayout() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false)

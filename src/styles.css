@@ -1060,6 +1060,25 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 
 /* ── Chat docked panel at ≥1024px ─────────────────────────────────────── */
 
+/* Pre-paint panel shell. Visible between first paint and React hydration on
+   desktop when data-panel-docked is set by the inline NO_FLASH_SCRIPT.
+   z-index 490 sits behind the real ChatPanel (500). ChatPanel's mount effect
+   removes data-panel-docked once it owns the state. */
+@media (min-width: 1024px) {
+  html[data-panel-docked] body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: var(--sb-panel-w, 380px);
+    height: 100dvh;
+    background: var(--paper);
+    border-left: 3px solid var(--ink1);
+    z-index: 490;
+    pointer-events: none;
+  }
+}
+
 .sb-chat-panel {
   border-left: 3px solid var(--ink1);
   background: var(--paper);
