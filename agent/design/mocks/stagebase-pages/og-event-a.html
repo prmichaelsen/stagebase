@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OG A: poster</title><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script>
+<style>:root{--blend:multiply; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.35; --blob-op:.9; --shape-op:.35; --paper:#f2f2f6; --text:#16154a; --muted:#45447a; --ink1:#6b6bf5; --ink2:#a9a9ff; --ink3:#3d3dc4; --mis:#a9a9ff; --on1:#0f0f11; --tint:#dedefc; --ask:#6b6bf5; --onask:#0f0f11; color-scheme:light}
+:root[data-theme="dark"]{--blend:screen; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.12; --blob-op:.75; --shape-op:.4; --paper:#0f0f11; --text:#e8e8ea; --muted:#a9a9c4; --ink1:#8080ff; --ink2:#4b4bd6; --ink3:#b3b3ff; --mis:#4b4bd6; --on1:#0f0f11; --tint:#1b1b38; --ask:#8080ff; --onask:#0f0f11; color-scheme:dark}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:Archivo,system-ui,sans-serif;font-size:16px;line-height:1.4;overflow-x:clip;-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain-op);mix-blend-mode:var(--blend);background-image:var(--grain)}
+svg{display:block} a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mw{color:var(--ink1);text-shadow:3px 3px 0 var(--mis)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:"Archivo Black",sans-serif;font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text)}
+.status svg{width:15px;height:15px}
+.cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:12px;background:var(--ink1);color:var(--on1);padding:4px 7px;transform:rotate(-2deg);display:inline-block}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;word-spacing:3px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-bottom:3px solid var(--mis);padding:0 1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--paper);color:var(--text);border:3px solid var(--ink1);padding:9px 8px;font:800 14px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none} .btn.pri{background:var(--ink1);color:var(--on1)}
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;background:var(--ask);color:var(--onask);font:400 19px/1 "Archivo Black",sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink1);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+body{width:1200px;height:630px;overflow:hidden}body::after{position:absolute}
+.o{position:relative;isolation:isolate;overflow:hidden;width:1200px;height:630px;background:var(--ink1);color:var(--on1);padding:56px 64px;display:flex;flex-direction:column}
+.o .b1{position:absolute;z-index:-1;width:520px;height:520px;right:-140px;top:-160px;border-radius:50%;background:var(--ink2);mix-blend-mode:var(--blend)}
+.o .b2{position:absolute;z-index:-1;width:420px;height:260px;right:60px;bottom:-40px;background:radial-gradient(circle,var(--paper) 3px,transparent 3.8px) 0 0/16px 16px;opacity:.45}
+.o .cat{background:var(--paper);color:var(--text);font-size:24px;padding:8px 14px;align-self:flex-start}
+.o h1{font:400 104px/.88 "Archivo Black";text-transform:uppercase;letter-spacing:-.03em;margin:28px 0 auto;max-width:10ch}
+.o .bot{display:flex;justify-content:space-between;align-items:flex-end}
+.o .when{font:400 40px/1.1 "Archivo Black";text-transform:uppercase}.o .at{font:800 28px Archivo;margin-top:6px}
+.o .brand{font:400 34px "Archivo Black";text-transform:uppercase;background:var(--paper);color:var(--ink1);padding:6px 12px}
+</style></head><body><div class="o"><span class="b1"></span><span class="b2"></span><span class="cat">Comedy</span><h1>Laugh Lab Open Mic</h1>
+<div class="bot"><div><div class="when">Thursdays · 7 PM</div><div class="at">The Dented Kettle · Tempe</div></div><span class="brand">Stagebase</span></div></div></body></html>

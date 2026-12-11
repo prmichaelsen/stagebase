@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — Home A: tappable cards with source line</title><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script>
+<style>:root{--blend:multiply; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.35; --blob-op:.9; --shape-op:.35; --paper:#f2f2f6; --text:#16154a; --muted:#45447a; --ink1:#6b6bf5; --ink2:#a9a9ff; --ink3:#3d3dc4; --mis:#a9a9ff; --on1:#0f0f11; --tint:#dedefc; --ask:#6b6bf5; --onask:#0f0f11; color-scheme:light}
+:root[data-theme="dark"]{--blend:screen; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.12; --blob-op:.75; --shape-op:.4; --paper:#0f0f11; --text:#e8e8ea; --muted:#a9a9c4; --ink1:#8080ff; --ink2:#4b4bd6; --ink3:#b3b3ff; --mis:#4b4bd6; --on1:#0f0f11; --tint:#1b1b38; --ask:#8080ff; --onask:#0f0f11; color-scheme:dark}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:Archivo,system-ui,sans-serif;font-size:16px;line-height:1.4;overflow-x:clip;-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain-op);mix-blend-mode:var(--blend);background-image:var(--grain)}
+svg{display:block} a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mw{color:var(--ink1);text-shadow:3px 3px 0 var(--mis)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:"Archivo Black",sans-serif;font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text)}
+.status svg{width:15px;height:15px}
+.cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:12px;background:var(--ink1);color:var(--on1);padding:4px 7px;transform:rotate(-2deg);display:inline-block}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;word-spacing:3px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-bottom:3px solid var(--mis);padding:0 1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--paper);color:var(--text);border:3px solid var(--ink1);padding:9px 8px;font:800 14px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none} .btn.pri{background:var(--ink1);color:var(--on1)}
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;background:var(--ask);color:var(--onask);font:400 19px/1 "Archivo Black",sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink1);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);margin:16px 0 0;border:3px solid var(--ink1)}
+.day{display:flex;flex-direction:column;align-items:center;padding:8px 0}.day+.day{border-left:3px solid var(--ink1)}
+.day b{font-weight:800;font-size:11px;letter-spacing:1px;text-transform:uppercase}.day i{font:normal 22px "Archivo Black",sans-serif}
+.day.on{background:var(--ink1);color:var(--on1)}
+.poster{position:relative;isolation:isolate;overflow:hidden;padding:16px 0 12px}
+.poster h1{font-family:"Archivo Black",sans-serif;font-weight:400;text-transform:uppercase;margin:0;line-height:.85;font-size:clamp(44px,13vw,120px);letter-spacing:-.04em}
+.poster .blob{position:absolute;z-index:-1;width:160px;height:160px;right:-40px;top:-30px;border-radius:50%;background:var(--ink2);opacity:var(--blob-op);mix-blend-mode:var(--blend)}
+.search{display:flex;align-items:center;gap:10px;background:var(--tint);padding:11px 12px;border:3px solid var(--ink1);font:800 18px Archivo;text-transform:uppercase;color:var(--muted)}
+.search svg{width:22px;height:22px}
+.grid{display:grid;grid-template-columns:1fr;margin:12px 0 130px;border-left:3px solid var(--ink1);border-top:3px solid var(--ink1)}
+.card{position:relative;isolation:isolate;overflow:hidden;display:block;text-decoration:none;padding:16px 16px 14px;border-right:3px solid var(--ink1);border-bottom:3px solid var(--ink1)}
+.card .shape{position:absolute;z-index:-1;mix-blend-mode:var(--blend)}
+.r1{display:flex;justify-content:space-between;align-items:flex-start}
+.time{font-family:"Archivo Black",sans-serif;font-size:34px;line-height:1}.ap{font:17px "Archivo Black";margin-left:4px;color:var(--ink1)}
+.card h3{font-family:"Archivo Black",sans-serif;font-weight:400;text-transform:uppercase;font-size:25px;line-height:.98;margin:10px 0 8px;max-width:16ch}
+.where{display:flex;gap:6px;font-weight:600;margin:0 0 10px}.where svg{width:17px;height:17px;margin-top:2px;flex:none}
+.where b{font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:1px;margin-left:6px}
+.r3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:2px dashed var(--ink2)}
+.src{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}.src svg{width:15px;height:15px}
+.go{display:flex;align-items:center;gap:2px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--ink1)}.go svg{width:18px;height:18px}
+</style></head><body><div class="wrap"><header class="top"><a class="brand mis" data-t="Stagebase" href="#">Stagebase</a><span class="ey">Valley open mics</span></header><nav class="week"><span class="day on"><b>Today</b><i>11</i></span><span class="day"><b>Fri</b><i>12</i></span><span class="day"><b>Sat</b><i>13</i></span><span class="day"><b>Sun</b><i>14</i></span><span class="day"><b>Mon</b><i>15</i></span><span class="day"><b>Tue</b><i>16</i></span><span class="day"><b>Wed</b><i>17</i></span></nav><section class="poster"><span class="blob"></span><h1 class="mis" data-t="Tonight">Tonight</h1></section>
+<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Search</div>
+<main class="grid"><a class="card" href="#"><span class="shape" style="width:120px;height:120px;right:-24px;bottom:-46px;border-radius:50%;background:radial-gradient(circle,var(--ink2) 1.6px,transparent 2.1px) 0 0/6px 6px"></span>
+<div class="r1"><span><span class="time mis" data-t="7:00">7:00</span><small class="ap">PM</small></span><span class="cat">Comedy</span></div>
+<h3>Laugh Lab Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>The Dented Kettle<b>Tempe</b></span></div>
+<div class="r3"><div class="tags"><span>free</span><span>21+</span><span>signup required</span></div><span class="status"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>Confirmed</span></div>
+<div class="foot"><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Source: venue website</span><span class="go">Details<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></a><a class="card" href="#"><span class="shape" style="width:90px;height:90px;right:-26px;top:40px;background:var(--ink2);opacity:var(--shape-op);transform:rotate(24deg)"></span>
+<div class="r1"><span><span class="time mis" data-t="8:00">8:00</span><small class="ap">PM</small></span><span class="cat">Blues jam</span></div>
+<h3>Rust Belt Blues Jam</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Brass Gecko Lounge<b>Phoenix</b></span></div>
+<div class="r3"><div class="tags"><span>free</span><span>21+</span><span>backline</span></div><span class="status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor"/></svg>Likely</span></div>
+<div class="foot"><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Source: venue website</span><span class="go">Details<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></a><a class="card" href="#"><span class="shape" style="width:0;height:0;right:-6px;bottom:-10px;border-left:60px solid transparent;border-right:60px solid transparent;border-bottom:96px solid var(--ink3);opacity:var(--shape-op)"></span>
+<div class="r1"><span><span class="time mis" data-t="8:30">8:30</span><small class="ap">PM</small></span><span class="cat">Poetry</span></div>
+<h3>Wordfire Poetry Night</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>The Paper Moth<b>Mesa</b></span></div>
+<div class="r3"><div class="tags"><span>all ages</span><span>signup required</span></div><span class="status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.6 2.2"><circle cx="8" cy="8" r="6"/></svg>Unverified</span></div>
+<div class="foot"><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Source: listing site</span><span class="go">Details<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></a></main></div>
+<button class="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button></body></html>

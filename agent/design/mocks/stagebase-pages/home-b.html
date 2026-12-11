@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — Home B: compact rows</title><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script>
+<style>:root{--blend:multiply; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.35; --blob-op:.9; --shape-op:.35; --paper:#f2f2f6; --text:#16154a; --muted:#45447a; --ink1:#6b6bf5; --ink2:#a9a9ff; --ink3:#3d3dc4; --mis:#a9a9ff; --on1:#0f0f11; --tint:#dedefc; --ask:#6b6bf5; --onask:#0f0f11; color-scheme:light}
+:root[data-theme="dark"]{--blend:screen; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.12; --blob-op:.75; --shape-op:.4; --paper:#0f0f11; --text:#e8e8ea; --muted:#a9a9c4; --ink1:#8080ff; --ink2:#4b4bd6; --ink3:#b3b3ff; --mis:#4b4bd6; --on1:#0f0f11; --tint:#1b1b38; --ask:#8080ff; --onask:#0f0f11; color-scheme:dark}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:Archivo,system-ui,sans-serif;font-size:16px;line-height:1.4;overflow-x:clip;-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain-op);mix-blend-mode:var(--blend);background-image:var(--grain)}
+svg{display:block} a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mw{color:var(--ink1);text-shadow:3px 3px 0 var(--mis)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:"Archivo Black",sans-serif;font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text)}
+.status svg{width:15px;height:15px}
+.cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:12px;background:var(--ink1);color:var(--on1);padding:4px 7px;transform:rotate(-2deg);display:inline-block}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;word-spacing:3px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-bottom:3px solid var(--mis);padding:0 1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--paper);color:var(--text);border:3px solid var(--ink1);padding:9px 8px;font:800 14px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none} .btn.pri{background:var(--ink1);color:var(--on1)}
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;background:var(--ask);color:var(--onask);font:400 19px/1 "Archivo Black",sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink1);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);margin:16px 0 0;border:3px solid var(--ink1)}
+.day{display:flex;flex-direction:column;align-items:center;padding:8px 0}.day+.day{border-left:3px solid var(--ink1)}
+.day b{font-weight:800;font-size:11px;letter-spacing:1px;text-transform:uppercase}.day i{font:normal 22px "Archivo Black",sans-serif}
+.day.on{background:var(--ink1);color:var(--on1)}
+.poster{position:relative;isolation:isolate;overflow:hidden;padding:16px 0 12px}
+.poster h1{font-family:"Archivo Black",sans-serif;font-weight:400;text-transform:uppercase;margin:0;line-height:.85;font-size:clamp(44px,13vw,120px);letter-spacing:-.04em}
+.poster .blob{position:absolute;z-index:-1;width:160px;height:160px;right:-40px;top:-30px;border-radius:50%;background:var(--ink2);opacity:var(--blob-op);mix-blend-mode:var(--blend)}
+.search{display:flex;align-items:center;gap:10px;background:var(--tint);padding:11px 12px;border:3px solid var(--ink1);font:800 18px Archivo;text-transform:uppercase;color:var(--muted)}
+.search svg{width:22px;height:22px}
+.list{margin:12px 0 130px;border:3px solid var(--ink1)}
+.row{display:grid;grid-template-columns:74px 1fr 22px;gap:12px;align-items:center;padding:14px 12px;text-decoration:none}
+.row+.row{border-top:3px solid var(--ink1)}
+.tm{font-family:"Archivo Black",sans-serif;font-size:24px;line-height:1}.tm small{display:block;font-size:13px;color:var(--ink1);margin-top:2px}
+.nm{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:18px;line-height:1}
+.mt{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-weight:600;font-size:14px;color:var(--muted);align-items:center}
+.mt .cat{font-size:10px;padding:2px 5px;transform:none}
+.row>svg{width:22px;height:22px;color:var(--ink1)}
+</style></head><body><div class="wrap"><header class="top"><a class="brand mis" data-t="Stagebase" href="#">Stagebase</a><span class="ey">Valley open mics</span></header><nav class="week"><span class="day on"><b>Today</b><i>11</i></span><span class="day"><b>Fri</b><i>12</i></span><span class="day"><b>Sat</b><i>13</i></span><span class="day"><b>Sun</b><i>14</i></span><span class="day"><b>Mon</b><i>15</i></span><span class="day"><b>Tue</b><i>16</i></span><span class="day"><b>Wed</b><i>17</i></span></nav><section class="poster"><span class="blob"></span><h1 class="mis" data-t="Tonight">Tonight</h1></section>
+<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Search</div>
+<main class="list"><a class="row" href="#"><span class="tm mis" data-t="7:00">7:00<small>PM</small></span>
+<span><span class="nm">Laugh Lab Open Mic</span><span class="mt"><span class="cat">Comedy</span>The Dented Kettle · Tempe<span class="status"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>Confirmed</span></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="row" href="#"><span class="tm mis" data-t="8:00">8:00<small>PM</small></span>
+<span><span class="nm">Rust Belt Blues Jam</span><span class="mt"><span class="cat">Blues jam</span>Brass Gecko Lounge · Phoenix<span class="status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor"/></svg>Likely</span></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="row" href="#"><span class="tm mis" data-t="8:30">8:30<small>PM</small></span>
+<span><span class="nm">Wordfire Poetry Night</span><span class="mt"><span class="cat">Poetry</span>The Paper Moth · Mesa<span class="status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.6 2.2"><circle cx="8" cy="8" r="6"/></svg>Unverified</span></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="row" href="#"><span class="tm mis" data-t="9:00">9:00<small>PM</small></span>
+<span><span class="nm">Monsoon Jam Session</span><span class="mt"><span class="cat">Open jam</span>Juniper Static · Scottsdale<span class="status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor"/></svg>Likely</span></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a></main></div>
+<button class="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button></body></html>

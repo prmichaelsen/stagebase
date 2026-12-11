@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — Detail A: poster</title><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script>
+<style>:root{--blend:multiply; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.35; --blob-op:.9; --shape-op:.35; --paper:#f2f2f6; --text:#16154a; --muted:#45447a; --ink1:#6b6bf5; --ink2:#a9a9ff; --ink3:#3d3dc4; --mis:#a9a9ff; --on1:#0f0f11; --tint:#dedefc; --ask:#6b6bf5; --onask:#0f0f11; color-scheme:light}
+:root[data-theme="dark"]{--blend:screen; --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --grain-op:.12; --blob-op:.75; --shape-op:.4; --paper:#0f0f11; --text:#e8e8ea; --muted:#a9a9c4; --ink1:#8080ff; --ink2:#4b4bd6; --ink3:#b3b3ff; --mis:#4b4bd6; --on1:#0f0f11; --tint:#1b1b38; --ask:#8080ff; --onask:#0f0f11; color-scheme:dark}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:Archivo,system-ui,sans-serif;font-size:16px;line-height:1.4;overflow-x:clip;-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain-op);mix-blend-mode:var(--blend);background-image:var(--grain)}
+svg{display:block} a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mw{color:var(--ink1);text-shadow:3px 3px 0 var(--mis)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:"Archivo Black",sans-serif;font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text)}
+.status svg{width:15px;height:15px}
+.cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:12px;background:var(--ink1);color:var(--on1);padding:4px 7px;transform:rotate(-2deg);display:inline-block}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;word-spacing:3px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-bottom:3px solid var(--mis);padding:0 1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--paper);color:var(--text);border:3px solid var(--ink1);padding:9px 8px;font:800 14px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none} .btn.pri{background:var(--ink1);color:var(--on1)}
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;background:var(--ask);color:var(--onask);font:400 19px/1 "Archivo Black",sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink1);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.crumb{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+.crumb a{display:flex;align-items:center;gap:4px;font-weight:800;text-transform:uppercase;font-size:14px;letter-spacing:1px;text-decoration:none}
+.crumb svg{width:20px;height:20px}.crumb .sh{border:3px solid var(--ink1);padding:6px}
+.desc{font:400 17px/1.55 Archivo,system-ui,sans-serif;margin:0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.src-box{border:3px solid var(--ink1);background:var(--tint);padding:14px}
+.src-box h2{font:400 18px "Archivo Black";text-transform:uppercase;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:center}
+.src-box .why{margin:0 0 12px;font-size:15px}
+.src-box blockquote{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--ink1);background:var(--paper);font:400 15px/1.5 Archivo}
+.src-box .lk{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--text);word-break:break-all}
+.src-box .lk svg{width:16px;height:16px;flex:none;color:var(--ink1)}
+.src-box .meta{margin-top:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.more h2{font:400 18px "Archivo Black";text-transform:uppercase;margin:0 0 8px}
+.more ul{list-style:none;margin:0;padding:0;border:3px solid var(--ink1)}
+.more li{display:flex;justify-content:space-between;padding:10px 12px;font-weight:800;text-transform:uppercase;font-size:14px}
+.more li+li{border-top:3px solid var(--ink1)}.more li span{color:var(--muted);font-weight:600;text-transform:none}
+.report{display:block;text-align:center;margin:18px 0 130px;font-weight:600;font-size:14px;color:var(--muted)}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:18px 16px 20px;background:var(--ink1);color:var(--on1);margin:0 -16px}
+.hero .b1{position:absolute;z-index:-1;width:200px;height:200px;right:-60px;top:-50px;border-radius:50%;background:var(--ink2);mix-blend-mode:var(--blend)}
+.hero .b2{position:absolute;z-index:-1;width:150px;height:110px;right:20px;bottom:-20px;background:radial-gradient(circle,var(--paper) 1.6px,transparent 2.1px) 0 0/7px 7px;opacity:.5}
+.hero .cat{background:var(--paper);color:var(--text)}
+.hero h1{font:400 44px/.9 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:14px 0 14px;max-width:11ch}
+.hero .when{font:400 22px/1.1 "Archivo Black",sans-serif;text-transform:uppercase}
+.hero .rec{font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:13px;margin-top:6px}
+.body{display:flex;flex-direction:column;gap:18px;padding-top:18px}
+.facts{display:grid;gap:10px}
+.fact{display:flex;gap:10px;align-items:flex-start;font-weight:600}.fact svg{width:20px;height:20px;flex:none;color:var(--ink1);margin-top:1px}
+.fact b{display:block;font-weight:800}
+</style></head><body><div class="wrap"><header class="top"><a class="brand mis" data-t="Stagebase" href="#">Stagebase</a><span class="ey">Valley open mics</span></header><nav class="crumb"><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>All events</a><a href="#" class="sh" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></a></nav>
+<section class="hero"><span class="b1"></span><span class="b2"></span><span class="cat">Comedy</span><h1>Laugh Lab Open Mic</h1>
+<div class="when">Thu Dec 11 · 7:00 PM</div><div class="rec">Every Thursday</div></section>
+<div class="body"><div class="acts"><a class="btn pri" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>Add to calendar</a><a class="btn" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>Remind me</a></div>
+<div class="facts"><div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span><b>The Dented Kettle</b>418 S Mill Ave, Tempe</span></div>
+<div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><b>Sign-up</b>List opens 6:30 PM at the bar. 5 minutes each.</span></div>
+<div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span><b>Host</b>Dana R.</span></div>
+<div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span><b>Cost</b>Free · 21+</span></div></div>
+<p class="desc">A weekly comedy open mic in the back room. New comics welcome; the list fills by 7. Five minutes each, light flashes at four. Food and drinks at the bar.</p>
+<div class="tags"><span>free</span><span>21+</span><span>signup required</span></div>
+<section class="src-box"><h2>Where this comes from<span class="status"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>Confirmed</span></h2>
+<p class="why">The venue lists this date on its own calendar, checked in the last 30 days.</p><blockquote>“Laugh Lab — comedy open mic every Thursday, sign-up 6:30, mic 7pm.”</blockquote>
+<a class="lk" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>thedentedkettle.com/events</a><div class="meta">Venue website · checked Dec 10, 2026</div></section><section class="more"><h2>Next dates</h2><ul><li>Thu Dec 18<span>7:00 PM</span></li><li>Thu Dec 25<span>7:00 PM</span></li><li>Thu Jan 1<span>7:00 PM</span></li></ul></section><a class="report" href="#">Something wrong? Tell us</a></div></div><button class="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button></body></html>

@@ -1,0 +1,10 @@
+const { chromium } = require('/home/prmichaelsen/.acp/projects/iris/node_modules/playwright-core');
+const D = __dirname + '/../';
+const cell=(f,l,w)=>`<figure><img src="${f}" style="width:${w}px"><figcaption>${l}</figcaption></figure>`;
+(async()=>{const b=await chromium.launch();
+const mk=async(out,items,w)=>{const h=`<html><body style="margin:0;padding:24px;background:#e7e7ee;font:800 20px Archivo,sans-serif"><div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;width:${items.length>4?2000:1700}px">${items.map(([f,l])=>cell(f,l,w)).join('')}</div><style>figure{margin:0}figcaption{margin-top:8px;text-transform:uppercase}</style></body></html>`;
+ const p=await b.newPage({viewport:{width:1800,height:1000}});require('fs').writeFileSync(D+'_s.html',h);await p.goto('file://'+D+'_s.html');await p.waitForTimeout(800);await p.screenshot({path:D+out,fullPage:true});await p.close();};
+await mk('sheet-home.png',[['home-a-light.png','Home A light'],['home-a-dark.png','Home A dark'],['home-b-light.png','Home B light'],['home-b-dark.png','Home B dark']],390);
+await mk('sheet-detail.png',[['detail-a-light.png','Detail A'],['detail-b-light.png','Detail B'],['detail-c-light.png','Detail C'],['detail-c-dark.png','Detail C dark']],390);
+await mk('sheet-og.png',[['og-event-a-light.png','OG A'],['og-event-a-dark.png','OG A dark'],['og-event-b-light.png','OG B'],['og-event-b-dark.png','OG B dark'],['og-event-c-light.png','OG C'],['og-event-c-dark.png','OG C dark'],['og-home-light.png','OG home'],['og-home-dark.png','OG home dark']],600);
+await b.close();})();
