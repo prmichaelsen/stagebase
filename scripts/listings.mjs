@@ -393,10 +393,41 @@ function cmdRecordCheck(argv) {
     exec(seriesUpdate)
   }
 
+  // Cascade event status to match the new series verdict.
+  // cancelled  → mark all future events cancelled.
+  // likely/confirmed → upgrade future unverified events to match (never downgrade).
+  // unverified → no change (not a demotion signal for existing events).
+  let eventsUpdated = 0
+  if (status === 'cancelled') {
+    const countRows = query(
+      `SELECT COUNT(*) AS cnt FROM events WHERE series_id = ${esc(id)} AND date >= date('now')`
+    )
+    eventsUpdated = countRows[0]?.cnt ?? 0
+    if (eventsUpdated > 0) {
+      exec(
+        `UPDATE events SET status = 'cancelled', updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(id)} AND date >= date('now');`
+      )
+    }
+  } else if (['confirmed', 'likely'].includes(status)) {
+    const countRows = query(
+      `SELECT COUNT(*) AS cnt FROM events ` +
+      `WHERE series_id = ${esc(id)} AND status = 'unverified' AND date >= date('now')`
+    )
+    eventsUpdated = countRows[0]?.cnt ?? 0
+    if (eventsUpdated > 0) {
+      exec(
+        `UPDATE events SET status = ${esc(status)}, updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(id)} AND status = 'unverified' AND date >= date('now');`
+      )
+    }
+  }
+
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
     source_url_set: ['confirmed', 'likely'].includes(status) ? sourceUrl : null,
+    events_updated: eventsUpdated,
   }))
 
   // Notify reminder subscribers if the status changed to something worth surfacing
