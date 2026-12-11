@@ -5,8 +5,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/worker.ts",
   "routes": [
-    { "pattern": "stagebase.app/*", "zone_id": "615798a6294e8c05582e7f6225e36c26" },
-    { "pattern": "www.stagebase.app/*", "zone_id": "615798a6294e8c05582e7f6225e36c26" }
+    { "pattern": "stagebase.app", "custom_domain": true },
+    { "pattern": "www.stagebase.app", "custom_domain": true }
   ],
   "d1_databases": [
     {
