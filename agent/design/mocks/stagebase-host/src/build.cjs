@@ -1,5 +1,6 @@
 // Stagebase host mocks: claim an existing listing (prove it's yours by posting a code or emailing from the venue),
 // list a new mic as its host, the host's edit page (signed in by emailed link), and the public page once a host keeps it current. Palette G.
+// do-better-guidelines.txt: Do Better Comedy "Performer Guidelines", https://docs.google.com/document/d/1IDlhghImBjulYe5F8cSWRHYXM-d8JHrES3xsJ1Ajy6A, exported as text 2026-12-11. Shown verbatim with attribution in the Do Better modal.
 const fs=require('fs');const OUT=__dirname+'/../';
 const L={paper:'#f2f2f6',text:'#16154a',muted:'#45447a',ink1:'#6b6bf5',ink2:'#a9a9ff',ink3:'#3d3dc4',mis:'#a9a9ff',on1:'#0f0f11',tint:'#dedefc',blend:'multiply',scrim:'rgba(22,21,74,.45)'};
 const D={paper:'#0f0f11',text:'#e8e8ea',muted:'#a9a9c4',ink1:'#8080ff',ink2:'#4b4bd6',ink3:'#b3b3ff',mis:'#4b4bd6',on1:'#0f0f11',tint:'#1b1b38',blend:'screen',scrim:'rgba(0,0,0,.6)'};
@@ -84,6 +85,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .modal p{margin:0 0 10px;line-height:1.5}.modal ul{margin:0 0 12px;padding-left:20px;line-height:1.6}.modal a{color:var(--ink1);font-weight:800}
 .mcs{display:flex;flex-wrap:wrap;gap:6px}.mc{display:inline-flex;align-items:center;gap:4px;border:2px dashed var(--ink1);padding:5px 9px;font:600 13px Archivo;color:var(--muted)}
 .mc.on{border-style:solid;background:var(--tint);color:var(--text)}.mc svg{width:14px;height:14px;color:var(--ink1)}
+.fsm{position:fixed;inset:0;z-index:7;background:var(--paper);display:flex;flex-direction:column}
+.fsh{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:3px solid var(--ink1)}
+.fsh h3{font:400 26px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 8px;color:var(--ink1);text-shadow:3px 2px 0 var(--mis)}
+.src{display:inline-flex;align-items:center;gap:6px;color:var(--ink1);font:800 13px Archivo;text-decoration:underline}.src svg{width:15px;height:15px}
+.fsb{flex:1;overflow:auto;padding:4px 16px 32px}.fsb h4{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:20px 0 8px;color:var(--ink1)}
+.fsb p{line-height:1.55;margin:14px 0 0}.fsb ul{margin:0;padding-left:20px}.fsb li{line-height:1.5;margin-bottom:8px}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -144,6 +151,12 @@ const skipList=()=>page(`<div class="top"><button class="ib" aria-label="Back">$
 <p class="sub">1st and 3rd Sunday of every month, 6:30 PM. Turn a date off to skip it. People with reminders hear about it.</p>
 ${months.map(([m,ds])=>`<span class="lab">${m}</span><div class="dates">${ds.map(([d,off,note])=>`<div${off?' class="off2"':''}><span><b${off?' class="off"':''}>${d}</b>${off?`<small>Skipped · ${note}</small>`:''}</span><span class="tog${off?' no':''}"></span></div>`).join('')}</div>`).join('')}
 <button class="send" style="background:var(--paper);color:var(--text)">Show more dates</button><div style="height:24px"></div></div>`);
+
+const LINKI=sv('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const dbcHtml=()=>{const L=fs.readFileSync(__dirname+'/do-better-guidelines.txt','utf8').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(2);let h='',inUl=false;
+for(const l of L){if(l.startsWith('* ')){if(!inUl){h+='<ul>';inUl=true}h+=`<li>${esc(l.slice(2))}</li>`}else{if(inUl){h+='</ul>';inUl=false}h+=l.length<30?`<h4>${esc(l)}</h4>`:`<p>${esc(l)}</p>`}}
+return h+(inUl?'</ul>':'');};
 const F={
  '1-claim-entry':page(event(unverifiedBox)+`<div class="wrap"><div class="hostrow"><p><b>Run this mic?</b> Claim it to keep the day, time and sign-up current.</p><button class="btn">Claim it</button></div></div>`),
  '2-claim-who':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 1 of 2</p>${head('Claim this mic')}
@@ -224,18 +237,7 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 <label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
 <button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
 Object.assign(F,{
- '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<div class="scrim"></div><section class="modal" role="dialog">${head('Do Better')}
-<p>A Do Better mic follows the Do Better Comedy guidelines. Comics agree to them to get a spot:</p>
-<ul><li>Anti-racist</li><li>Anti-misogynist</li><li>LGBTQIA+ friendly</li><li>Respectful: no punching down, no aggressive crowd work</li></ul>
-<p>It isn't the same as a clean mic. Swearing and edgy material are fine. Jokes at the expense of marginalized people aren't.</p>
-<p><a>Read the full guidelines</a></p><button class="send" style="margin-top:4px">Got it</button></section>`),
-
- '14-review-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: hi@stagebase.app<br><b>Claim to check: Pho Cao Open Mic</b></div><div class="bd">
-<p><b>Dana R.</b> (host) says they run <b>Pho Cao Open Mic</b> and posted code <b>SB-4K7Q</b> here:</p>
-<p><a style="color:var(--ink1);font-weight:600;word-break:break-all">instagram.com/p/C9xk2Lm</a></p>
-<p class="fine" style="margin:0 0 14px">Email: dana@example.com · Phone: (602) 555-0100 · Check-ins by both</p>
-<button class="send" style="margin:0 0 8px">Approve claim</button><button class="send" style="margin:0;background:var(--paper);color:var(--text)">Reject</button>
-<p class="fine">Approving emails Dana a sign-in link. Rejecting tells them we couldn't find the code.</p></div></div>`),
+ '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb">${dbcHtml()}</div></section>`),
  '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
 <p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
 <button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
