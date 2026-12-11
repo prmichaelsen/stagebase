@@ -8,7 +8,7 @@
 // See: lesson.tanstack-start-loader-env-client-nav~f3c4200e
 
 import { createServerFn } from '@tanstack/react-start'
-import { listEvents, listSeries, listVenues, categoryCounts } from './db'
+import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents } from './db'
 import type { Event, Series, Venue } from './types'
 
 /** Home page data: upcoming events (next 14 days) + category counts. */
@@ -88,4 +88,20 @@ export const searchEventsFn = createServerFn({ method: 'GET' })
       limit: 50,
     })
     return { events }
+  })
+
+/** Series detail page: series + upcoming events. */
+export const getSeriesDetailFn = createServerFn({ method: 'GET' })
+  .validator((data: { seriesId: string }) => data)
+  .handler(async ({ data }): Promise<{
+    series: Series | null
+    upcoming: Event[]
+  }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const [series, upcoming] = await Promise.all([
+      getSeriesById(env.DB, data.seriesId),
+      getSeriesUpcomingEvents(env.DB, data.seriesId, 6),
+    ])
+    return { series, upcoming }
   })

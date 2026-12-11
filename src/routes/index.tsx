@@ -1,10 +1,23 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { getHomeDataFn } from '../utils/serverFns'
 import type { Event } from '../utils/types'
 
 export const Route = createFileRoute('/')({
   loader: async () => getHomeDataFn(),
+  head: () => ({
+    meta: [
+      { title: 'Stagebase — Open mics and jams around the Valley' },
+      { name: 'description', content: 'Find open mics, comedy nights, music jams, and more around the Phoenix metro.' },
+      { property: 'og:title', content: 'Stagebase — Open mics and jams around the Valley' },
+      { property: 'og:description', content: 'Find open mics, comedy nights, music jams, and more around the Phoenix metro.' },
+      { property: 'og:image', content: 'https://stagebase.app/og-home.png' },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:url', content: 'https://stagebase.app/' },
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+  }),
   component: Home,
 })
 
@@ -36,6 +49,7 @@ const IcoCal     = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const IcoBell    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
 const IcoChat    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
 const IcoSearch  = () => <svg viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="square" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+const IcoLink    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 
 const StatusIcon = ({ st }: { st: string }) => {
   if (st === 'confirmed') return <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>
@@ -55,6 +69,15 @@ function fmtTime(t: string): [string, string] {
   return [`${h12}:${String(m).padStart(2, '0')}`, ap]
 }
 
+function sourceTypeLabel(url: string | null | undefined): string {
+  if (!url) return 'Listing site'
+  const lower = url.toLowerCase()
+  if (lower.includes('eventbrite')) return 'Eventbrite'
+  if (lower.includes('badslava') || lower.includes('openmiclisting') ||
+      lower.includes('openmic.io') || lower.includes('gigtown')) return 'Listing site'
+  return 'Venue website'
+}
+
 function todayPlusDays(n: number): string {
   const d = new Date()
   d.setDate(d.getDate() + n)
@@ -64,10 +87,25 @@ function todayPlusDays(n: number): string {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({ event, idx }: { event: Event; idx: number }) {
+  const navigate = useNavigate()
   const [hm, ap] = event.start_time ? fmtTime(event.start_time) : ['TBA', '']
   const catLabel = CAT_LABEL[event.category] ?? event.category
+  const detailPath = event.series_id ? `/e/${event.series_id}` : null
+  const srcLabel = sourceTypeLabel(event.source_url)
+
+  function handleCardClick(e: React.MouseEvent) {
+    // Let buttons and links handle their own events
+    if ((e.target as HTMLElement).closest('a,button')) return
+    if (detailPath) void navigate({ to: detailPath as never })
+  }
+
   return (
-    <article className="card" data-status={event.status}>
+    <article
+      className="card"
+      data-status={event.status}
+      onClick={handleCardClick}
+      style={detailPath ? { cursor: 'pointer' } : undefined}
+    >
       <span className="shape" aria-hidden style={{ position: 'absolute', zIndex: -1, mixBlendMode: 'var(--blend)' as never, ...parseShape(SHAPES[idx % SHAPES.length]) }} />
       <div className="r1">
         <span className="tm">
@@ -100,6 +138,13 @@ function EventCard({ event, idx }: { event: Event; idx: number }) {
         <button type="button" onClick={() => alert('Reminders coming soon!')}>
           <IcoBell /> Remind me
         </button>
+      </div>
+      {detailPath && (
+        <a className="acts-details" href={detailPath}>Details &gt;</a>
+      )}
+      <div className="src-line">
+        <IcoLink />
+        Source: {srcLabel}
       </div>
     </article>
   )

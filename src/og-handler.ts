@@ -1,0 +1,211 @@
+/**
+ * og-handler.ts
+ *
+ * Two responsibilities:
+ *
+ * 1. handleOgRenderPage(url, env) — serve standalone HTML render pages at
+ *    /og-render/home and /og-render/e/:seriesId.
+ *    These are screenshotted by Browser Rendering. No React, no TanStack.
+ *
+ * 2. handleOgImage(request, url, env, ctx) — OG image endpoint.
+ *    /og-home.png       → committed static home PNG from public/ (via ASSETS binding)
+ *    /og/e/:id?v=:hash  → Browser Rendering pipeline with KV cache (30 days)
+ *                         Falls back to static home PNG on any failure.
+ *
+ * KV key schema:
+ *   og:v1:e:{seriesId}:{v}  → event card PNG, v = updated_at unix timestamp
+ *
+ * URL schema:
+ *   GET /og-render/home      → home card HTML (for puppeteer preview)
+ *   GET /og-render/e/:id     → event card HTML (queries D1 for series data)
+ *   GET /og/e/:id?v=:ts      → event card PNG, version-keyed by updated_at
+ *
+ * Never return a non-image from /og/*  — fall back to static home PNG.
+ */
+
+import puppeteer from '@cloudflare/puppeteer'
+import { renderHomeCard, renderEventCard } from './og-render'
+
+const SITE_ORIGIN = 'https://stagebase.app'
+const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
+
+// 1×1 transparent PNG — absolute last resort so /og/* always returns image/png.
+const TINY_PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00,
+  0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+  0x00, 0x00, 0x02, 0x00, 0x01, 0xe2, 0x21, 0xbc, 0x33, 0x00, 0x00, 0x00,
+  0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+])
+
+async function fetchStaticHomePng(env?: Env): Promise<Response> {
+  const STATIC_URL = `${SITE_ORIGIN}/og-home.png`
+
+  // 1. CF Workers Assets binding — most reliable for internal subrequests
+  if (env?.ASSETS) {
+    try {
+      const r = await env.ASSETS.fetch(new Request(STATIC_URL))
+      if (r.ok) {
+        const data = await r.arrayBuffer()
+        return new Response(data, {
+          headers: {
+            'Content-Type':  'image/png',
+            'Cache-Control': `public, max-age=${KV_OG_TTL_S}, s-maxage=${KV_OG_TTL_S}`,
+            'X-OG-Cache':    'STATIC',
+          },
+        })
+      }
+    } catch (err) {
+      console.error('[og-handler] ASSETS.fetch failed:', err)
+    }
+  }
+
+  // 2. HTTP subrequest fallback
+  try {
+    const r = await fetch(STATIC_URL)
+    if (r.ok) {
+      const data = await r.arrayBuffer()
+      return new Response(data, {
+        headers: {
+          'Content-Type':  'image/png',
+          'Cache-Control': `public, max-age=${KV_OG_TTL_S}, s-maxage=${KV_OG_TTL_S}`,
+          'X-OG-Cache':    'STATIC',
+        },
+      })
+    }
+  } catch (err) {
+    console.error('[og-handler] fetchStaticHomePng HTTP subrequest failed:', err)
+  }
+
+  // 3. Last resort — 1×1 PNG so /og/* always returns image/png
+  return new Response(TINY_PNG, {
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache', 'X-OG-Cache': 'FALLBACK' },
+  })
+}
+
+// ── Render page handler ──────────────────────────────────────────────────────
+
+export async function handleOgRenderPage(url: URL, env: Env): Promise<Response | null> {
+  const path = url.pathname
+
+  if (path === '/og-render/home') {
+    return new Response(renderHomeCard(), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  }
+
+  const eventMatch = path.match(/^\/og-render\/e\/([^/]+)$/)
+  if (eventMatch) {
+    const seriesId = eventMatch[1]
+    const row = await env.DB
+      .prepare(`
+        SELECT s.id, s.name, s.category, s.rrule, s.start_time, s.source_url,
+               v.name AS venue_name, v.city AS venue_city,
+               e.date AS next_date
+        FROM series s
+        JOIN venues v ON v.id = s.venue_id
+        LEFT JOIN (
+          SELECT series_id, MIN(date) AS date
+          FROM events
+          WHERE date >= date('now') AND status != 'cancelled'
+          GROUP BY series_id
+        ) e ON e.series_id = s.id
+        WHERE s.id = ?
+      `)
+      .bind(seriesId)
+      .first<{
+        id: string; name: string; category: string; rrule: string | null
+        start_time: string | null; source_url: string
+        venue_name: string; venue_city: string; next_date: string | null
+      }>()
+
+    if (!row) {
+      return new Response('Series not found', { status: 404 })
+    }
+
+    const html = renderEventCard({
+      name:       row.name,
+      category:   row.category,
+      venue_name: row.venue_name,
+      venue_city: row.venue_city,
+      date:       row.next_date ?? new Date().toISOString().slice(0, 10),
+      start_time: row.start_time,
+      rrule:      row.rrule,
+    })
+
+    return new Response(html, {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  }
+
+  return null // not an OG render path
+}
+
+// ── OG image handler ─────────────────────────────────────────────────────────
+
+export async function handleOgImage(
+  _request: Request,
+  url: URL,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response | null> {
+  const path = url.pathname
+
+  // /og/e/:seriesId — Browser Rendering pipeline with static-PNG fallback
+  const eventMatch = path.match(/^\/og\/e\/([^/]+)$/)
+  if (!eventMatch) return null
+
+  const seriesId = eventMatch[1]
+  const v        = url.searchParams.get('v') ?? '0'
+  const kvKey    = `og:v1:e:${seriesId}:${v}`
+  const renderUrl = `${SITE_ORIGIN}/og-render/e/${seriesId}`
+
+  // 1. Cache hit
+  const cached = await env.KV.get(kvKey, 'arrayBuffer')
+  if (cached) {
+    return new Response(cached, {
+      headers: {
+        'Content-Type':  'image/png',
+        'Cache-Control': `public, max-age=${KV_OG_TTL_S}, s-maxage=${KV_OG_TTL_S}`,
+        'X-OG-Cache':    'HIT',
+      },
+    })
+  }
+
+  // 2. No BROWSER binding — fall back to static home PNG.
+  //    Wrangler binding key: "browser": {"binding": "BROWSER"}
+  if (!env.BROWSER) {
+    console.warn('[og-handler] BROWSER binding not configured — serving static home PNG fallback')
+    return fetchStaticHomePng(env)
+  }
+
+  // 3. Browser Rendering → KV
+  let png: ArrayBuffer
+  try {
+    const browser = await puppeteer.launch(env.BROWSER)
+    try {
+      const page = await browser.newPage()
+      await page.setViewport({ width: 1200, height: 630 })
+      await page.goto(renderUrl, { waitUntil: 'networkidle0', timeout: 20_000 })
+      png = await page.screenshot({ type: 'png' }) as unknown as ArrayBuffer
+    } finally {
+      await browser.close()
+    }
+  } catch (err) {
+    console.error('[og-handler] render failed:', err)
+    return fetchStaticHomePng(env)
+  }
+
+  ctx.waitUntil(
+    env.KV.put(kvKey, png, { expirationTtl: KV_OG_TTL_S }),
+  )
+
+  return new Response(png, {
+    headers: {
+      'Content-Type':  'image/png',
+      'Cache-Control': `public, max-age=${KV_OG_TTL_S}, s-maxage=${KV_OG_TTL_S}`,
+      'X-OG-Cache':    'MISS',
+    },
+  })
+}

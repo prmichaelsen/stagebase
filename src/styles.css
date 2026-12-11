@@ -167,13 +167,6 @@ header.top {
   padding: 18px 16px 16px; border-bottom: 3px solid var(--ink1);
 }
 @media (min-width: 720px) { .card { border-right: 3px solid var(--ink1) } }
-/* Unverified cards: dashed border and muted palette to signal low confidence */
-.card[data-status="unverified"] {
-  border-color: var(--muted);
-  border-style: dashed;
-}
-.card[data-status="unverified"] .cat { background: var(--muted) }
-.card[data-status="unverified"] .status { color: var(--muted) }
 .card .shape { position: absolute; z-index: -1; mix-blend-mode: var(--blend); pointer-events: none }
 .card .r1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px }
 .card .time { font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1; letter-spacing: -.02em }
@@ -275,3 +268,122 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   cursor: pointer; flex: none;
 }
 .chat-foot button:disabled { opacity: .5; cursor: default }
+
+/* ── Detail page ─────────────────────────────────────────────────────── */
+.ey { font-weight: 800; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted) }
+.det-crumb {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px 0;
+}
+.det-crumb a {
+  display: flex; align-items: center; gap: 4px;
+  font-weight: 800; text-transform: uppercase; font-size: 14px;
+  letter-spacing: 1px; text-decoration: none;
+}
+.det-crumb a svg, .det-share svg { width: 20px; height: 20px }
+.det-share {
+  background: transparent; border: 3px solid var(--ink1); padding: 6px; cursor: pointer;
+  display: flex; align-items: center;
+}
+.det-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: 18px 16px 20px; background: var(--ink1); color: var(--on1); margin: 0 -16px;
+}
+.det-hero-b1 {
+  position: absolute; z-index: -1; width: 200px; height: 200px;
+  right: -60px; top: -50px; border-radius: 50%;
+  background: var(--ink2); mix-blend-mode: var(--blend);
+}
+.det-hero-b2 {
+  position: absolute; z-index: -1; width: 150px; height: 110px;
+  right: 20px; bottom: -20px;
+  background: radial-gradient(circle, var(--paper) 1.6px, transparent 2.1px) 0 0 / 7px 7px;
+  opacity: .5;
+}
+.det-hero .cat { background: var(--paper); color: var(--text) }
+.det-hero h1 {
+  font-family: "Archivo Black", sans-serif; font-weight: 400;
+  text-transform: uppercase; font-size: 44px; line-height: .9;
+  letter-spacing: -.03em; margin: 14px 0 14px; max-width: 11ch;
+}
+.det-when { font-family: "Archivo Black", sans-serif; font-size: 22px; line-height: 1.1; text-transform: uppercase }
+.det-rec { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-top: 6px }
+.det-body { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; padding-bottom: 130px }
+.det-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.det-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--paper); color: var(--text); border: 3px solid var(--ink1);
+  padding: 9px 8px; font: 800 14px Archivo, sans-serif;
+  text-transform: uppercase; letter-spacing: .5px; text-decoration: none;
+  white-space: nowrap; cursor: pointer;
+}
+.det-btn svg { width: 18px; height: 18px; flex: none }
+.det-btn-pri { background: var(--ink1); color: var(--on1) }
+.det-btn-disabled { opacity: .45; cursor: default }
+.det-facts { display: grid; gap: 10px }
+.det-fact {
+  display: flex; gap: 10px; align-items: flex-start; font-weight: 600;
+}
+.det-fact svg { flex: none; width: 20px; height: 20px; color: var(--ink1); margin-top: 1px }
+.det-fact b { display: block; font-weight: 800 }
+.det-desc { font: 400 17px / 1.55 Archivo, system-ui, sans-serif; margin: 0 }
+.src-box {
+  border: 3px solid var(--ink1); background: var(--tint); padding: 14px;
+}
+.src-box h2 {
+  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase;
+  margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 10px;
+  justify-content: space-between; align-items: center;
+}
+.src-why { margin: 0 0 12px; font-size: 15px }
+.src-not-checked { font-style: italic; color: var(--muted) }
+.src-quote {
+  margin: 0 0 12px; padding: 8px 12px;
+  border-left: 4px solid var(--ink1); background: var(--paper);
+  font: 400 15px / 1.5 Archivo;
+}
+.src-lk {
+  display: flex; align-items: center; gap: 6px; font-weight: 800;
+  color: var(--text); word-break: break-all; text-decoration: none;
+}
+.src-lk svg { width: 16px; height: 16px; flex: none; color: var(--ink1) }
+.src-meta { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted) }
+.det-more h2 {
+  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase; margin: 0 0 8px;
+}
+.det-more ul { list-style: none; margin: 0; padding: 0; border: 3px solid var(--ink1) }
+.det-more li {
+  display: flex; justify-content: space-between;
+  padding: 10px 12px; font-weight: 800; text-transform: uppercase; font-size: 14px;
+}
+.det-more li + li { border-top: 3px solid var(--ink1) }
+.det-more li span { color: var(--muted); font-weight: 600; text-transform: none }
+.det-report {
+  display: block; text-align: center; font-weight: 600; font-size: 14px; color: var(--muted);
+  text-decoration: none;
+}
+
+/* ── Home card additions ──────────────────────────────────────────────── */
+.card-link-wrap {
+  position: relative; isolation: isolate; display: block; cursor: pointer;
+}
+.card-link-wrap:focus-visible { outline: 3px solid var(--ink2); outline-offset: 2px }
+.card-stretched {
+  position: absolute; inset: 0; z-index: 0;
+}
+/* Acts row + details button stack */
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px }
+.acts-details {
+  display: block; width: 100%; text-align: center; margin-top: 8px;
+  background: var(--ink1); color: var(--on1);
+  border: 3px solid var(--ink1); border-radius: 0;
+  padding: 9px 8px; font: 800 14px Archivo, sans-serif;
+  text-transform: uppercase; letter-spacing: .5px; text-decoration: none;
+  position: relative; z-index: 1;
+}
+.acts-details:focus-visible { outline: 3px solid var(--ink2); outline-offset: 2px }
+.src-line {
+  display: flex; align-items: center; gap: 5px; margin-top: 6px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  position: relative; z-index: 1;
+}
+.src-line svg { width: 14px; height: 14px; flex: none; color: var(--muted) }

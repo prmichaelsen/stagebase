@@ -116,6 +116,52 @@ export async function listEvents(
   }))
 }
 
+export async function getSeriesById(
+  db: D1Database,
+  id: string,
+): Promise<Series | null> {
+  type Row = SeriesRow & { venue_name: string; venue_address: string | null; venue_city: string }
+  const row = await db.prepare(`
+    SELECT s.*,
+           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city
+    FROM series s
+    JOIN venues v ON v.id = s.venue_id
+    WHERE s.id = ?
+  `).bind(id).first<Row>()
+  if (!row) return null
+  return { ...hydrateSeries(row), venue_name: row.venue_name, venue_address: row.venue_address, venue_city: row.venue_city }
+}
+
+export async function getSeriesUpcomingEvents(
+  db: D1Database,
+  seriesId: string,
+  limit = 5,
+): Promise<Event[]> {
+  const today = new Date().toISOString().slice(0, 10)
+  const { results } = await db.prepare(`
+    SELECT e.*,
+           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
+           s.description AS series_description
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    LEFT JOIN series s ON s.id = e.series_id
+    WHERE e.series_id = ?
+    AND e.date >= ?
+    AND e.status != 'cancelled'
+    ORDER BY e.date ASC, e.start_time ASC
+    LIMIT ?
+  `).bind(seriesId, today, limit).all<EventRow & {
+    venue_name: string; venue_address: string | null; venue_city: string; series_description: string | null
+  }>()
+  return results.map(r => ({
+    ...hydrateEvent(r),
+    venue_name: r.venue_name,
+    venue_address: r.venue_address,
+    venue_city: r.venue_city,
+    series_description: r.series_description,
+  }))
+}
+
 export async function getEvent(db: D1Database, id: string): Promise<Event | null> {
   type EventWithJoins = EventRow & {
     venue_name: string; venue_address: string | null

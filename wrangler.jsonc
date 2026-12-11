@@ -31,6 +31,12 @@
     "crons": ["0 8 * * *"]
   },
   // Serve files from public/ as static assets (favicons, manifests, etc.)
+  // Browser Rendering — used by og-handler.ts for event OG images.
+  // Requires Cloudflare Workers Paid plan (10 hr/month free on paid).
+  // Falls back to static home PNG when binding is absent.
+  "browser": {
+    "binding": "BROWSER"
+  },
   "assets": {
     "binding": "ASSETS"
   },
