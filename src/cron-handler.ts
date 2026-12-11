@@ -32,6 +32,7 @@ type SeriesRow = {
   start_time: string | null
   duration_min: number | null
   source_url: string
+  last_confirmed_at: number | null
 }
 
 export async function runCron(env: Env): Promise<void> {
@@ -43,7 +44,8 @@ export async function runCron(env: Env): Promise<void> {
   // ── 1. Event generation ───────────────────────────────────────────────────
 
   const { results: seriesList } = await env.DB
-    .prepare(`SELECT id, venue_id, name, category, tags, rrule, start_time, duration_min, source_url
+    .prepare(`SELECT id, venue_id, name, category, tags, rrule, start_time, duration_min,
+                     source_url, last_confirmed_at
               FROM series WHERE status = 'active'`)
     .all<SeriesRow>()
 
@@ -54,8 +56,18 @@ export async function runCron(env: Env): Promise<void> {
   const inserts: D1PreparedStatement[] = []
   const BATCH_SIZE = 100
   const now = Math.floor(Date.now() / 1000)
+  const thirtyDaysAgoSec = now - 30 * 24 * 60 * 60
 
   for (const series of seriesList) {
+    // A series is "recently confirmed" if last_confirmed_at is within 30 days.
+    // Only then do we generate events as 'likely'; otherwise 'unverified'.
+    // Seeding time is not confirmation time — this guards against falsely
+    // presenting unverified listings as likely.
+    const recentlyConfirmed =
+      series.last_confirmed_at !== null &&
+      series.last_confirmed_at > thirtyDaysAgoSec
+    const eventStatus = recentlyConfirmed ? 'likely' : 'unverified'
+
     const specs = expandSeries(series, today, horizon)
     for (const spec of specs) {
       const id = eventId(spec.series_id, spec.date)
@@ -65,12 +77,12 @@ export async function runCron(env: Env): Promise<void> {
             (id, series_id, venue_id, name, category, tags,
              date, start_time, end_time,
              status, source, source_url, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'likely', 'generator', ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'generator', ?, ?, ?)
         `).bind(
           id, spec.series_id, spec.venue_id, spec.name,
           spec.category, spec.tags,
           spec.date, spec.start_time, spec.end_time,
-          series.source_url, now, now,
+          eventStatus, series.source_url, now, now,
         ),
       )
       generated++

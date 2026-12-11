@@ -155,13 +155,25 @@ header.top {
 
 /* ── Event grid ──────────────────────────────────────────────────────── */
 .grid { display: grid; grid-template-columns: 1fr; margin: 0 0 130px }
-@media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr } }
+@media (min-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    border-left: 3px solid var(--ink1); /* outer left edge — cards have border-right */
+  }
+}
 @media (min-width: 1080px) { .grid { grid-template-columns: 1fr 1fr 1fr } }
 .card {
   position: relative; isolation: isolate; overflow: hidden;
   padding: 18px 16px 16px; border-bottom: 3px solid var(--ink1);
 }
 @media (min-width: 720px) { .card { border-right: 3px solid var(--ink1) } }
+/* Unverified cards: dashed border and muted palette to signal low confidence */
+.card[data-status="unverified"] {
+  border-color: var(--muted);
+  border-style: dashed;
+}
+.card[data-status="unverified"] .cat { background: var(--muted) }
+.card[data-status="unverified"] .status { color: var(--muted) }
 .card .shape { position: absolute; z-index: -1; mix-blend-mode: var(--blend); pointer-events: none }
 .card .r1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px }
 .card .time { font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1; letter-spacing: -.02em }

@@ -2,8 +2,10 @@
  * RRULE expander for StageBase — handles FREQ=WEEKLY;BYDAY=X patterns.
  * Phoenix stays at UTC-7 year-round (no DST). All times stored as local.
  *
- * Supported rrule format: FREQ=WEEKLY;BYDAY=SU|MO|TU|WE|TH|FR|SA
- * (also handles BYDAY=TU,FR for multi-day series, though none exist yet)
+ * Supported rrule format:
+ *   FREQ=WEEKLY;BYDAY=SU|MO|TU|WE|TH|FR|SA
+ *   FREQ=WEEKLY;INTERVAL=N;BYDAY=... (e.g. bi-weekly with INTERVAL=2)
+ *   BYDAY can be a comma-separated list (multi-day series)
  */
 
 const DAY_MAP: Record<string, number> = {
@@ -15,6 +17,12 @@ function parseByDay(rrule: string): number[] {
   const m = rrule.match(/BYDAY=([A-Z,]+)/)
   if (!m) return []
   return m[1].split(',').map(d => DAY_MAP[d]).filter(n => n !== undefined)
+}
+
+/** Parse INTERVAL value (default 1 = weekly). */
+function parseInterval(rrule: string): number {
+  const m = rrule.match(/INTERVAL=(\d+)/)
+  return m ? Math.max(1, parseInt(m[1], 10)) : 1
 }
 
 /** Format a Date as YYYY-MM-DD in Phoenix local time (UTC-7, no DST). */
@@ -77,12 +85,30 @@ export function expandSeries(
   const targetDays = parseByDay(series.rrule)
   if (targetDays.length === 0) return []
 
+  const interval = parseInterval(series.rrule) // 1 = weekly, 2 = bi-weekly, etc.
+
   const events: EventSpec[] = []
   let cursor = from
+
+  // For interval > 1 we need a stable epoch week reference so "every 2nd Sunday"
+  // is consistent regardless of `from`. ISO week 0 of 2000-01-02 (Sunday) is
+  // our epoch; we count weeks from there.
+  const EPOCH = '2000-01-02' // known Sunday; week 0
 
   while (cursor <= to) {
     const dow = dowOfDate(cursor)
     if (targetDays.includes(dow)) {
+      // Check interval: how many weeks since the epoch Sunday?
+      const [ey, em, ed] = EPOCH.split('-').map(Number)
+      const [cy, cm, cd] = cursor.split('-').map(Number)
+      const epochMs = Date.UTC(ey, em - 1, ed)
+      const cursorMs = Date.UTC(cy, cm - 1, cd)
+      const weeksSinceEpoch = Math.round((cursorMs - epochMs) / (7 * 24 * 60 * 60 * 1000))
+      if (weeksSinceEpoch % interval !== 0) {
+        cursor = addDays(cursor, 1)
+        continue
+      }
+
       let end_time: string | null = null
       if (series.start_time && series.duration_min) {
         const [hh, mm] = series.start_time.split(':').map(Number)

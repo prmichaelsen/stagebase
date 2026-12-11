@@ -67,7 +67,7 @@ function EventCard({ event, idx }: { event: Event; idx: number }) {
   const [hm, ap] = event.start_time ? fmtTime(event.start_time) : ['TBA', '']
   const catLabel = CAT_LABEL[event.category] ?? event.category
   return (
-    <article className="card">
+    <article className="card" data-status={event.status}>
       <span className="shape" aria-hidden style={{ position: 'absolute', zIndex: -1, mixBlendMode: 'var(--blend)' as never, ...parseShape(SHAPES[idx % SHAPES.length]) }} />
       <div className="r1">
         <span className="tm">
