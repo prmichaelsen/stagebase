@@ -246,6 +246,7 @@ function EventDetail() {
         >
           Something wrong? Tell us
         </button>
+        <a href="/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
 
       <AskButton onClick={() => setChatOpen(true)} />

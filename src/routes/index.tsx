@@ -165,6 +165,7 @@ function EmptyDay({
         <button type="button" className="empty-day-suggest" onClick={onSuggest}>
           Know one? Tell us
         </button>
+        <a href="/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
       {nextDays.length > 0 && (
         <div className="next-day-chips">

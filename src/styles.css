@@ -831,3 +831,106 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 
 /* Host claim and pending page CSS → host-components.css */
+/* ── ListMicFlow ─────────────────────────────────────────────────────── */
+.lmf { min-height: 100dvh }
+.lmf-top {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-bottom: 3px solid var(--ink1);
+}
+.lmf-top .ico-btn { width: 40px; height: 40px }
+.lmf-breadcrumb {
+  font: 800 13px var(--font-body); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.lmf-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 14px }
+.lmf-title {
+  font: 400 22px var(--font-display); text-transform: uppercase;
+  margin: 4px 0 0; color: var(--ink1); position: relative; isolation: isolate;
+}
+.lmf-title::before {
+  content: attr(data-t); position: absolute; left: 3px; top: 2px;
+  white-space: nowrap; color: var(--mis); mix-blend-mode: var(--blend); z-index: -1;
+}
+.lmf-tabs { display: flex; gap: 0; margin-bottom: -3px }
+.lmf-tab {
+  border: 3px solid var(--ink1); background: var(--paper); color: var(--muted);
+  font: 800 12px var(--font-body); letter-spacing: .5px; text-transform: uppercase;
+  padding: 7px 10px; cursor: pointer;
+}
+.lmf-tab + .lmf-tab { border-left: 0 }
+.lmf-tab--on { background: var(--tint); color: var(--text); border-bottom-color: var(--tint) }
+.lmf-sub { font-size: 15px; color: var(--muted); margin: 0 0 14px; line-height: 1.45 }
+.lmf-way {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+  border: 3px solid var(--ink1); background: var(--paper); color: var(--text);
+  padding: 12px; margin-top: 8px; font: inherit; cursor: pointer;
+}
+.lmf-way svg { width: 22px; height: 22px; flex: none; margin-top: 1px; color: var(--ink1) }
+.lmf-way b { display: block; font: 800 14px var(--font-body); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px }
+.lmf-way span { font-size: 14px; color: var(--muted); line-height: 1.4 }
+.lmf-way--on { background: var(--tint); box-shadow: 3px 3px 0 var(--mis) }
+.lmf-fine { font-size: 13px; color: var(--muted); margin: 10px 0 0; line-height: 1.45 }
+.lmf-error { font-size: 14px; color: var(--ink1); margin: 8px 0 0; line-height: 1.4 }
+
+/* ── DetailsForm ─────────────────────────────────────────────────────── */
+.details-form { padding-bottom: 24px }
+.set-row { display: flex; gap: 10px; align-items: center; margin-top: 8px }
+.set-unit { font-weight: 800; white-space: nowrap }
+.set-or { font-weight: 600; color: var(--muted) }
+.set-hint { font-size: 14px; color: var(--muted); margin: 4px 0 6px }
+.set-hint-sub { font-size: 13px; color: var(--muted); margin: 6px 0 0; line-height: 1.4 }
+.comedy-opts { margin-top: 14px }
+.comedy-opt-row { border-bottom: 2px solid var(--tint) }
+.bringer-count {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; background: var(--tint);
+  font: 800 13px var(--font-body); border-top: 2px solid var(--tint);
+}
+.do-better-row { display: flex; align-items: center; border-top: 2px solid var(--tint) }
+.do-better-row > :first-child { flex: 1 }
+.qb {
+  width: 44px; height: 44px; border: 0; background: none; color: var(--ink1);
+  padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  flex: none;
+}
+
+/* ── DescribeIt ──────────────────────────────────────────────────────── */
+.describe-it { padding-bottom: 24px }
+.describe-it__hint { font-size: 15px; color: var(--muted); margin: 0 0 14px; line-height: 1.45 }
+.describe-it__checklist-label { font: 800 13px var(--font-body); letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 2px }
+.describe-it__checklist-sub { font-size: 13px; color: var(--muted); margin: 0 0 10px }
+.describe-it__checklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px }
+.describe-it__mc {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 2px dashed var(--ink1); padding: 5px 9px;
+  font: 600 13px var(--font-body); color: var(--muted);
+}
+.describe-it__mc--on { border-style: solid; background: var(--tint); color: var(--text) }
+.describe-it__mc svg { color: var(--ink1) }
+.describe-it__error { font-size: 14px; color: var(--ink1); margin: 8px 0 0; line-height: 1.4 }
+
+/* ── ParsedDetails ───────────────────────────────────────────────────── */
+.parsed-details { padding-bottom: 24px }
+.parsed-details__sub { font-size: 14px; color: var(--muted); margin: 0 0 14px; line-height: 1.45 }
+.parsed-row--editing { padding: 10px 12px; border-bottom: 2px solid var(--tint); background: var(--paper) }
+
+/* ── ScheduleEditorSheet stub ────────────────────────────────────────── */
+.sched-stub { padding: 24px 0; text-align: center }
+.sched-stub svg { width: 36px; height: 36px; margin: 0 auto 12px; color: var(--ink1) }
+.sched-stub p { font-size: 14px; color: var(--muted); margin: 0 0 18px; line-height: 1.4 }
+
+/* ── DoBetterModal / FullScreenModal ─────────────────────────────────── */
+.fsb-lede { font-weight: 600; margin-top: 16px; padding-bottom: 16px; border-bottom: 3px solid var(--tint) }
+.fsb-guidelines-title {
+  font: 800 13px var(--font-body); letter-spacing: 1.5px; text-transform: uppercase;
+  margin: 20px 0 8px; color: var(--ink1);
+}
+.fsb-gh { font: 400 18px var(--font-display); letter-spacing: 0; color: var(--text); margin: 20px 0 8px }
+.fsb-section ul { margin: 0 0 4px; padding-left: 20px }
+.fsb-section li { line-height: 1.5; margin-bottom: 8px }
+
+/* ── List entry points (index + detail) ─────────────────────────────── */
+.empty-day-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.lmf-entry-link {
+  font-size: 14px; font-weight: 800; color: var(--ink1); text-decoration: underline; cursor: pointer;
+  background: none; border: 0; padding: 0;
+}

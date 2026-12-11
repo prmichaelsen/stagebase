@@ -17,6 +17,7 @@ import { generateHostCode } from './lib/host-code'
 import {
   sendSigninEmail, sendReviewEmail, sendDecisionEmail,
 } from './lib/host-emails'
+import { genId } from './utils/nanoid'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -453,6 +454,16 @@ export async function handleApi(
   // POST /api/host/venue-email — trigger venue-email verification
   if (path === '/api/host/venue-email' && request.method === 'POST') {
     return handleVenueEmail(request, env)
+  }
+
+  // POST /api/describe-listing — AI-extract structured fields from free-form description
+  if (path === '/api/describe-listing' && request.method === 'POST') {
+    return handleDescribeListing(request, env)
+  }
+
+  // POST /api/list-mic — submit a new host listing (pending approval)
+  if (path === '/api/list-mic' && request.method === 'POST') {
+    return handleListMic(request, env)
   }
 
   return err('Not found', 404)
@@ -1043,4 +1054,183 @@ async function handleVenueEmail(request: Request, env: Env): Promise<Response> {
   })
 
   return json({ ok: true })
+}
+
+// ── Describe listing (AI field extraction) ────────────────────────────────────
+
+const DESCRIBE_SYSTEM = `You are a structured data extractor for open mic listings.
+Given a free-form description of an open mic or jam, extract the structured fields.
+Respond ONLY with valid JSON matching the schema below. No markdown, no explanation.
+If a field is not mentioned, omit it.
+
+Schema:
+{
+  "when": "schedule as plain English if mentioned",
+  "description": "what the room is like, who it's for (keep under 200 chars)",
+  "cost": "cost as plain English (e.g. 'Free', 'Free, one drink minimum', '$5 cover')",
+  "setLength": "set length as plain English (e.g. '5 minutes', '3 songs or 10 minutes')",
+  "bringer": "bringer description if mentioned (e.g. 'Yes, 2 people each')",
+  "clean": "true if clean/no profanity mic",
+  "doBetter": "true if Do Better Comedy guidelines apply",
+  "otherNotes": "anything else important (light cues, equipment, etc., under 150 chars)"
+}`
+
+async function handleDescribeListing(request: Request, env: Env): Promise<Response> {
+  if (!env.GATEWAY_TOKEN) {
+    return err('AI is not available', 503)
+  }
+
+  let body: {
+    category?: string; name?: string; venue?: string
+    schedule_description?: string; description?: string
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const description = body.description ? String(body.description).slice(0, 2000) : ''
+  if (!description.trim()) return err('description is required', 400)
+
+  const userMsg = [
+    `Mic name: ${body.name ?? 'unknown'}`,
+    `Venue: ${body.venue ?? 'unknown'}`,
+    `Category: ${body.category ?? 'Comedy'}`,
+    body.schedule_description ? `Schedule (already known): ${body.schedule_description}` : null,
+    `Host's description:\n${description}`,
+  ].filter(Boolean).join('\n')
+
+  try {
+    const result = await callGateway(env.GATEWAY_TOKEN, DESCRIBE_SYSTEM, userMsg, 600)
+    // Check stop_reason
+    if (result.stopReason === 'max_tokens') {
+      console.warn('[describe-listing] truncated response')
+    }
+    let parsed: Record<string, unknown>
+    try {
+      parsed = JSON.parse(result.text) as Record<string, unknown>
+    } catch {
+      return err('AI returned invalid JSON. Please try again.', 500)
+    }
+    return json(parsed)
+  } catch (e) {
+    console.error('[describe-listing] error', e)
+    return err('AI extraction failed. Please try again.', 500)
+  }
+}
+
+// ── List mic (create pending listing) ─────────────────────────────────────────
+
+async function handleListMic(request: Request, env: Env): Promise<Response> {
+  let body: {
+    name?: string; venue?: string; category?: string
+    schedule_rule?: Record<string, unknown>
+    details?: Record<string, unknown>
+    parsed?: Record<string, unknown> | null
+    contact?: {
+      hostName?: string; hostEmail?: string; hostPhone?: string
+      checkInPref?: string; proveMethod?: string
+    }
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const name        = String(body.name ?? '').trim().slice(0, 200)
+  const venue       = String(body.venue ?? '').trim().slice(0, 200)
+  const category    = String(body.category ?? 'Comedy').slice(0, 50)
+  const contact     = body.contact ?? {}
+  const hostName    = String(contact.hostName  ?? '').trim().slice(0, 200)
+  const hostEmail   = String(contact.hostEmail ?? '').trim().toLowerCase().slice(0, 300)
+  const hostPhone   = String(contact.hostPhone ?? '').trim().slice(0, 30)
+  const checkInPref = ['email','text','both'].includes(contact.checkInPref ?? '') ? contact.checkInPref! : 'email'
+  const proveMethod = contact.proveMethod === 'venue_email' ? 'venue_email' : 'code'
+
+  if (!name || !venue || !hostName || !hostEmail) {
+    return err('name, venue, hostName, hostEmail are required', 400)
+  }
+
+  const now = Math.floor(Date.now() / 1000)
+  const seriesId = genId('s')
+  const hostId   = genId('h')
+  const claimId  = genId('c')
+
+  const details = body.details as Record<string, unknown> ?? {}
+  const ruleJson = body.schedule_rule ? JSON.stringify(body.schedule_rule) : null
+
+  const categoryMap: Record<string, string> = {
+    Comedy: 'comedy', Music: 'music', Poetry: 'poetry',
+    'Open jam': 'jam', Variety: 'variety',
+  }
+  const catDb = categoryMap[category] ?? 'comedy'
+
+  try {
+    // Upsert host by email (email is UNIQUE)
+    const existingHost = await env.DB
+      .prepare('SELECT id FROM hosts WHERE email = ?')
+      .bind(hostEmail).first<{ id: string }>()
+
+    const resolvedHostId = existingHost?.id ?? hostId
+    if (!existingHost) {
+      await env.DB.prepare(
+        'INSERT INTO hosts (id, name, email, phone, contact_pref, created_at) VALUES (?,?,?,?,?,?)'
+      ).bind(hostId, hostName, hostEmail, hostPhone || null, checkInPref, now).run()
+    }
+
+    // Find or create venue
+    const venueParts = venue.split(',').map(s => s.trim())
+    const venueName = venueParts[0]
+    const venueCity = venueParts.length > 1 ? venueParts[venueParts.length - 1] : 'Phoenix'
+    let venueId: string
+    const existingVenue = await env.DB
+      .prepare('SELECT id FROM venues WHERE LOWER(name) = LOWER(?) LIMIT 1')
+      .bind(venueName).first<{ id: string }>()
+    if (existingVenue) {
+      venueId = existingVenue.id
+    } else {
+      venueId = genId('v')
+      await env.DB.prepare(
+        'INSERT INTO venues (id, name, city, source_url) VALUES (?,?,?,?)'
+      ).bind(venueId, venueName, venueCity, 'stagebase://host-submitted').run()
+    }
+
+    // Create series with status='pending'
+    await env.DB.prepare(
+      `INSERT INTO series
+         (id, name, venue_id, category, status, source_url, created_at, updated_at,
+          description, cost_kind, cover_amount, purchase_text,
+          set_minutes, set_songs, bringer, bringer_count, bucket, is_clean, do_better, notes)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(
+      seriesId, name,
+      venueId,
+      catDb, 'pending', 'stagebase://host-submitted', now, now,
+      String(details.description ?? '').slice(0, 2000) || null,
+      details.costKind ?? 'free',
+      details.coverAmount ?? null,
+      details.purchaseText ?? null,
+      details.setMinutes ?? null,
+      details.setSongs ?? null,
+      details.bringer ? 1 : 0,
+      details.bringerCount ?? null,
+      details.bucket ? 1 : 0,
+      details.clean ? 1 : 0,
+      details.doBetter ? 1 : 0,
+      String(details.notes ?? '').slice(0, 1000) || null,
+    ).run()
+
+    // Store schedule rule
+    if (ruleJson) {
+      await env.DB.prepare(
+        'INSERT OR REPLACE INTO series_schedule (series_id, rule_json) VALUES (?,?)'
+      ).bind(seriesId, ruleJson).run()
+    }
+
+    // Create host claim
+    await env.DB.prepare(
+      `INSERT INTO host_claims
+         (id, host_id, series_id, role, method, status, created_at)
+       VALUES (?,?,?,?,?,?,?)`
+    ).bind(claimId, resolvedHostId, seriesId, 'host', proveMethod, 'pending', now).run()
+
+    return json({ ok: true, seriesId, claimId })
+  } catch (e) {
+    console.error('[list-mic] db error', e)
+    return err('Could not submit listing. Please try again.', 500)
+  }
 }

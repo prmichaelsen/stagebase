@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ListRouteImport } from './routes/list'
 import { Route as ESeriesIdRouteImport } from './routes/e/$seriesId'
 import { Route as HostClaimIdRouteImport } from './routes/host/$claimId'
 import { Route as HostSigninRouteImport } from './routes/host/signin'
@@ -19,6 +20,11 @@ import { Route as HostSeriesIdSkipDatesRouteImport } from './routes/host/$series
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListRoute = ListRouteImport.update({
+  id: '/list',
+  path: '/list',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ESeriesIdRoute = ESeriesIdRouteImport.update({
@@ -49,6 +55,7 @@ const HostSeriesIdSkipDatesRoute = HostSeriesIdSkipDatesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/list': typeof ListRoute
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$claimId': typeof HostClaimIdRoute
   '/host/signin': typeof HostSigninRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/list': typeof ListRoute
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$claimId': typeof HostClaimIdRoute
   '/host/signin': typeof HostSigninRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/list': typeof ListRoute
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$claimId': typeof HostClaimIdRoute
   '/host/signin': typeof HostSigninRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/list'
     | '/e/$seriesId'
     | '/host/$claimId'
     | '/host/signin'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/list'
     | '/e/$seriesId'
     | '/host/$claimId'
     | '/host/signin'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/list'
     | '/e/$seriesId'
     | '/host/$claimId'
     | '/host/signin'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ListRoute: typeof ListRoute
   ESeriesIdRoute: typeof ESeriesIdRoute
   HostClaimIdRoute: typeof HostClaimIdRoute
   HostSigninRoute: typeof HostSigninRoute
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/list': {
+      id: '/list'
+      path: '/list'
+      fullPath: '/list'
+      preLoaderRoute: typeof ListRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/e/$seriesId': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ListRoute: ListRoute,
   ESeriesIdRoute: ESeriesIdRoute,
   HostClaimIdRoute: HostClaimIdRoute,
   HostSigninRoute: HostSigninRoute,
