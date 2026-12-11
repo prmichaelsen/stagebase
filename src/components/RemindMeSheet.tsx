@@ -88,7 +88,7 @@ export function RemindMeSheet({ seriesId, seriesName, nextDate, smsEnabled, onCl
           phone: needsPhone ? phone : null,
           tcpa_consent: needsTcpa ? tcpa : false,
           tcpa_consent_text: needsTcpa
-            ? 'I agree to receive text message reminders from Stagebase. Reply STOP to cancel. Message and data rates may apply.'
+            ? 'By choosing Text, you agree to receive reminder texts from Stagebase. Msg & data rates may apply. Msg frequency varies. Reply STOP to cancel, HELP for help. See stagebase.app/terms and stagebase.app/privacy.'
             : null,
         }),
       })
@@ -247,20 +247,27 @@ export function RemindMeSheet({ seriesId, seriesName, nextDate, smsEnabled, onCl
           </div>
         </fieldset>
 
-        {/* ── TCPA consent ──────────────────────────────────────────── */}
+        {/* ── SMS disclosure + TCPA consent ─────────────────────────── */}
         {needsTcpa && (
-          <label className="rm-tcpa">
-            <input
-              type="checkbox"
-              checked={tcpa}
-              onChange={e => setTcpa(e.target.checked)}
-              required
-            />
-            <span>
-              I agree to receive text message reminders from Stagebase.
-              Reply STOP to cancel. Message and data rates may apply.
-            </span>
-          </label>
+          <div className="rm-sms-disclosure">
+            <p className="rm-sms-disc-text">
+              By choosing Text, you agree to receive reminder texts from
+              Stagebase. Msg &amp; data rates may apply. Msg frequency varies.
+              Reply STOP to cancel, HELP for help.{' '}
+              <a href="/terms" className="rm-disc-link">Terms</a>
+              {' and '}
+              <a href="/privacy" className="rm-disc-link">Privacy</a>.
+            </p>
+            <label className="rm-tcpa">
+              <input
+                type="checkbox"
+                checked={tcpa}
+                onChange={e => setTcpa(e.target.checked)}
+                required
+              />
+              <span>I agree</span>
+            </label>
+          </div>
         )}
 
         {state.phase === 'error' && (

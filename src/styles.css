@@ -934,3 +934,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   font-size: 14px; font-weight: 800; color: var(--ink1); text-decoration: underline; cursor: pointer;
   background: none; border: 0; padding: 0;
 }
+
+/* ── Policy pages (/terms, /privacy) ─────────────────────────────────── */
+.policy-page { padding-top: 32px; padding-bottom: 80px }
+.policy-body { max-width: 680px }
+.policy-title {
+  font-family: var(--font-display); font-size: 32px; text-transform: uppercase;
+  margin: 0 0 4px;
+}
+.policy-meta { font-size: 14px; color: var(--muted); margin: 0 0 32px }
+.policy-section { margin-bottom: 28px }
+.policy-section h2 {
+  font-family: var(--font-display); font-size: 18px; text-transform: uppercase;
+  margin: 0 0 10px;
+}
+.policy-section p { font: 400 16px / 1.6 var(--font-body); margin: 0 0 10px }
+.policy-section ul {
+  font: 400 16px / 1.6 var(--font-body); margin: 0 0 10px; padding-left: 20px
+}
+.policy-section li { margin-bottom: 6px }
+.policy-section a { color: var(--ink1); text-underline-offset: 3px }
+
+/* ── SMS disclosure inside RemindMeSheet ─────────────────────────────── */
+.rm-sms-disclosure { background: var(--tint); border: var(--border); padding: 12px; margin-bottom: 12px }
+.rm-sms-disc-text { font: 400 13px / 1.5 var(--font-body); color: var(--muted); margin: 0 0 10px }
+.rm-disc-link { color: var(--ink1); text-underline-offset: 2px }
