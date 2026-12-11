@@ -11,6 +11,7 @@ import {
 import { CAT_LABEL, STATUS_DESC } from '../../lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '../../lib/dates'
 import { sourceDomain } from '../../lib/sources'
+import { describeSchedule, type ScheduleRule } from '../../lib/schedule'
 
 export const Route = createFileRoute('/e/$seriesId')({
   loader: async ({ params }) => {
@@ -71,7 +72,13 @@ function EventDetail() {
   const nextEvent  = upcoming[0]
   const status     = nextEvent?.status ?? 'unverified'
   const catLabel   = CAT_LABEL[series.category] ?? series.category
-  const recLabel   = rruleRecurrenceLabel(series.rrule)
+  // Prefer the structured schedule rule; fall back to old rrule label.
+  const recLabel = series.schedule_rule_json
+    ? (() => {
+        try { return describeSchedule(JSON.parse(series.schedule_rule_json!) as ScheduleRule) }
+        catch { return rruleRecurrenceLabel(series.rrule) }
+      })()
+    : rruleRecurrenceLabel(series.rrule)
   const futureDates = upcoming.slice(1, 4)
   const srcDomain  = sourceDomain(series.source_url)
   const checkedDate = fmtCheckedDate(series.last_confirmed_at)

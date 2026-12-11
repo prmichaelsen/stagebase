@@ -63,6 +63,8 @@ export interface Series {
   venue_name?: string
   venue_address?: string | null
   venue_city?: string
+  // Joined from series_schedule (optional — present when schedule join is included)
+  schedule_rule_json?: string | null
 }
 
 export interface Event {

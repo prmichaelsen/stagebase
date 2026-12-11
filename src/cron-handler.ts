@@ -4,15 +4,18 @@
  * Runs daily (see wrangler.jsonc crons trigger).
  * Two jobs:
  *   1. Event generator — expands active series → events for the next 60 days.
+ *      Prefers series_schedule.rule_json (new schedule engine); falls back to
+ *      series.rrule (legacy FREQ=WEEKLY expander) for series without a row.
+ *      Applies occurrence_exceptions (skipped/paused/ended) so those dates
+ *      are not inserted as 'likely' events.
  *      Uses INSERT OR IGNORE so reruns are idempotent.
  *   2. Validator — marks stale events as 'unverified'.
- *      A series event that is recurring with no cancellation signal and
- *      was confirmed < 30d ago stays 'likely'; >= 30d becomes 'unverified'.
  *
  * Rules from design.valley-open-mic-list~3ec5f174, sections 2 and 3.
  */
 
 import { expandSeries, todayPhoenix } from './utils/event-generator'
+import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/schedule'
 import { eventId } from './utils/nanoid'
 
 /** Add n calendar days to a YYYY-MM-DD string. */
@@ -20,6 +23,16 @@ function addDays(dateStr: string, n: number): string {
   const [y, mo, d] = dateStr.split('-').map(Number)
   const dt = new Date(Date.UTC(y, mo - 1, d + n))
   return dt.toISOString().slice(0, 10)
+}
+
+/** End-time from start + duration. Returns null if inputs are absent. */
+function calcEndTime(startTime: string | null, durationMin: number | null): string | null {
+  if (!startTime || !durationMin) return null
+  const [hh, mm] = startTime.split(':').map(Number)
+  const total = hh * 60 + mm + durationMin
+  const eh = Math.floor(total / 60) % 24
+  const em = total % 60
+  return `${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`
 }
 
 type SeriesRow = {
@@ -33,6 +46,7 @@ type SeriesRow = {
   duration_min: number | null
   source_url: string
   last_confirmed_at: number | null
+  rule_json: string | null   // from series_schedule (LEFT JOIN)
 }
 
 export async function runCron(env: Env): Promise<void> {
@@ -44,10 +58,31 @@ export async function runCron(env: Env): Promise<void> {
   // ── 1. Event generation ───────────────────────────────────────────────────
 
   const { results: seriesList } = await env.DB
-    .prepare(`SELECT id, venue_id, name, category, tags, rrule, start_time, duration_min,
-                     source_url, last_confirmed_at
-              FROM series WHERE status = 'active'`)
+    .prepare(`SELECT s.id, s.venue_id, s.name, s.category, s.tags,
+                     s.rrule, s.start_time, s.duration_min,
+                     s.source_url, s.last_confirmed_at,
+                     ss.rule_json
+              FROM series s
+              LEFT JOIN series_schedule ss ON ss.series_id = s.id
+              WHERE s.status = 'active'`)
     .all<SeriesRow>()
+
+  // Fetch all occurrence exceptions for active series in the window
+  const { results: exceptionRows } = await env.DB
+    .prepare(`SELECT series_id, date, status, note
+              FROM occurrence_exceptions
+              WHERE date >= ? AND date <= ?`)
+    .bind(today, horizon)
+    .all<{ series_id: string; date: string; status: string; note: string | null }>()
+
+  // Build a map: series_id → Set<date> for dates that should not be generated
+  const skippedDates = new Map<string, Set<string>>()
+  for (const ex of exceptionRows) {
+    if (ex.status === 'skipped' || ex.status === 'paused' || ex.status === 'ended') {
+      if (!skippedDates.has(ex.series_id)) skippedDates.set(ex.series_id, new Set())
+      skippedDates.get(ex.series_id)!.add(ex.date)
+    }
+  }
 
   let generated = 0
   let skipped = 0
@@ -59,18 +94,32 @@ export async function runCron(env: Env): Promise<void> {
   const thirtyDaysAgoSec = now - 30 * 24 * 60 * 60
 
   for (const series of seriesList) {
-    // A series is "recently confirmed" if last_confirmed_at is within 30 days.
-    // Only then do we generate events as 'likely'; otherwise 'unverified'.
-    // Seeding time is not confirmation time — this guards against falsely
-    // presenting unverified listings as likely.
     const recentlyConfirmed =
       series.last_confirmed_at !== null &&
       series.last_confirmed_at > thirtyDaysAgoSec
     const eventStatus = recentlyConfirmed ? 'likely' : 'unverified'
 
-    const specs = expandSeries(series, today, horizon)
-    for (const spec of specs) {
-      const id = eventId(spec.series_id, spec.date)
+    const exceptedDates = skippedDates.get(series.id) ?? new Set<string>()
+
+    // Determine dates to generate
+    let dates: string[]
+    if (series.rule_json) {
+      // New engine: rule_json from series_schedule
+      let rule: ScheduleRule
+      try { rule = JSON.parse(series.rule_json) as ScheduleRule }
+      catch { dates = []; console.warn(JSON.stringify({ event: 'cron_bad_rule_json', series_id: series.id })); continue }
+      dates = expandRule(rule, today, 90).filter(d => d <= horizon)
+    } else {
+      // Legacy: FREQ=WEEKLY rrule expander
+      const specs = expandSeries(series, today, horizon)
+      dates = specs.map(s => s.date)
+    }
+
+    for (const date of dates) {
+      if (exceptedDates.has(date)) continue  // skip/pause/end exceptions
+
+      const end_time = calcEndTime(series.start_time, series.duration_min)
+      const id = eventId(series.id, date)
       inserts.push(
         env.DB.prepare(`
           INSERT OR IGNORE INTO events
@@ -79,9 +128,9 @@ export async function runCron(env: Env): Promise<void> {
              status, source, source_url, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'generator', ?, ?, ?)
         `).bind(
-          id, spec.series_id, spec.venue_id, spec.name,
-          spec.category, spec.tags,
-          spec.date, spec.start_time, spec.end_time,
+          id, series.id, series.venue_id, series.name,
+          series.category, series.tags,
+          date, series.start_time, end_time,
           eventStatus, series.source_url, now, now,
         ),
       )

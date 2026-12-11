@@ -120,16 +120,27 @@ export async function getSeriesById(
   db: D1Database,
   id: string,
 ): Promise<Series | null> {
-  type Row = SeriesRow & { venue_name: string; venue_address: string | null; venue_city: string }
+  type Row = SeriesRow & {
+    venue_name: string; venue_address: string | null; venue_city: string
+    schedule_rule_json: string | null
+  }
   const row = await db.prepare(`
     SELECT s.*,
-           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city
+           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
+           ss.rule_json AS schedule_rule_json
     FROM series s
     JOIN venues v ON v.id = s.venue_id
+    LEFT JOIN series_schedule ss ON ss.series_id = s.id
     WHERE s.id = ?
   `).bind(id).first<Row>()
   if (!row) return null
-  return { ...hydrateSeries(row), venue_name: row.venue_name, venue_address: row.venue_address, venue_city: row.venue_city }
+  return {
+    ...hydrateSeries(row),
+    venue_name: row.venue_name,
+    venue_address: row.venue_address,
+    venue_city: row.venue_city,
+    schedule_rule_json: row.schedule_rule_json ?? null,
+  }
 }
 
 export async function getSeriesUpcomingEvents(
