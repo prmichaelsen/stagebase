@@ -155,7 +155,7 @@ ${months.map(([m,ds])=>`<span class="lab">${m}</span><div class="dates">${ds.map
 const LINKI=sv('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const dbcHtml=()=>{const L=fs.readFileSync(__dirname+'/do-better-guidelines.txt','utf8').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(2);let h='',inUl=false;
-for(const l of L){if(l.startsWith('* ')){if(!inUl){h+='<ul>';inUl=true}h+=`<li>${esc(l.slice(2))}</li>`}else{if(inUl){h+='</ul>';inUl=false}h+=l.length<30?`<h4>${esc(l)}</h4>`:`<p>${esc(l)}</p>`}}
+for(const l of L){if(l.startsWith('* ')){if(!inUl){h+='<ul>';inUl=true}h+=`<li>${esc(l.slice(2))}</li>`}else{if(inUl){h+='</ul>';inUl=false}if(l.length<30)h+=`<h4>${esc(l)}</h4>`}}
 return h+(inUl?'</ul>':'');};
 const F={
  '1-claim-entry':page(event(unverifiedBox)+`<div class="wrap"><div class="hostrow"><p><b>Run this mic?</b> Claim it to keep the day, time and sign-up current.</p><button class="btn">Claim it</button></div></div>`),
@@ -237,7 +237,7 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 <label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
 <button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
 Object.assign(F,{
- '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb"><p class="lede">Do Better Comedy is a comedy group focused on making shows where marginalized groups and survivors of trauma aren't the punchline. A Do Better show expects performers to follow the guidelines set by Do Better Comedy, below.</p><h4 class="gh">Performer Guidelines</h4>${dbcHtml()}</div></section>`),
+ '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb"><p class="lede">Do Better Comedy is a comedy group focused on making shows where marginalized groups and survivors of trauma aren't the punchline. Its shows are anti-racist, anti-misogynist, LGBTQIA+ friendly and respectful. They aren't clean comedy. A Do Better show expects performers to follow the guidelines set by Do Better Comedy, below.</p><h4 class="gh">Performer Guidelines</h4>${dbcHtml()}</div></section>`),
  '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
 <p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
 <button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
