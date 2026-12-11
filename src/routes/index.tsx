@@ -1,11 +1,323 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { getHomeDataFn } from '../utils/serverFns'
+import type { Event } from '../utils/types'
 
-export const Route = createFileRoute('/')({ component: Home })
+export const Route = createFileRoute('/')({
+  loader: async () => getHomeDataFn(),
+  component: Home,
+})
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+const CAT_LABEL: Record<string, string> = {
+  comedy_mic: 'Comedy', music_mic: 'Music', blues_jam: 'Blues jam',
+  open_jam: 'Open jam', singer_songwriter: 'Songwriter', poetry_mic: 'Poetry',
+  jazz_jam: 'Jazz jam', acoustic_night: 'Acoustic', other: 'Other',
+}
+
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const DAY_LONG  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+const SHAPES = [
+  'width:120px;height:120px;right:-24px;bottom:-46px;border-radius:50%;background:radial-gradient(circle,var(--ink2) 1.6px,transparent 2.1px) 0 0/6px 6px',
+  'width:90px;height:90px;right:-26px;top:40px;background:var(--ink2);opacity:var(--shape-op);transform:rotate(24deg)',
+  'width:0;height:0;right:-6px;bottom:-10px;border-left:60px solid transparent;border-right:60px solid transparent;border-bottom:96px solid var(--ink3);opacity:var(--shape-op)',
+  'width:170px;height:34px;right:-40px;top:70px;background:repeating-linear-gradient(90deg,var(--ink3) 0 4px,transparent 4px 10px);opacity:.6',
+]
+
+// ── SVG icons ────────────────────────────────────────────────────────────────
+
+const IcoMonitor = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+const IcoSun     = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+const IcoMoon    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+const IcoPin     = () => <svg viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+const IcoCal     = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>
+const IcoBell    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+const IcoChat    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+const IcoSearch  = () => <svg viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="square" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+
+const StatusIcon = ({ st }: { st: string }) => {
+  if (st === 'confirmed') return <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>
+  if (st === 'likely')    return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor"/></svg>
+  return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2.6 2.2"><circle cx="8" cy="8" r="6"/></svg>
+}
+const STATUS_LABEL: Record<string, string> = {
+  confirmed: 'Confirmed', likely: 'Likely', unverified: 'Unverified', cancelled: 'Cancelled',
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function fmtTime(t: string): [string, string] {
+  const [h, m] = t.split(':').map(Number)
+  const ap = h >= 12 ? 'PM' : 'AM'
+  const h12 = h % 12 || 12
+  return [`${h12}:${String(m).padStart(2, '0')}`, ap]
+}
+
+function todayPlusDays(n: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+// ── Event Card ───────────────────────────────────────────────────────────────
+
+function EventCard({ event, idx }: { event: Event; idx: number }) {
+  const [hm, ap] = event.start_time ? fmtTime(event.start_time) : ['TBA', '']
+  const catLabel = CAT_LABEL[event.category] ?? event.category
+  return (
+    <article className="card">
+      <span className="shape" aria-hidden style={{ position: 'absolute', zIndex: -1, mixBlendMode: 'var(--blend)' as never, ...parseShape(SHAPES[idx % SHAPES.length]) }} />
+      <div className="r1">
+        <span className="tm">
+          <span className="time mis" data-t={hm}>{hm}</span>
+          {ap && <small className="ap">{ap}</small>}
+        </span>
+        <span className="cat">{catLabel}</span>
+      </div>
+      <h3>{event.name}</h3>
+      <div className="where">
+        <IcoPin />
+        <span>
+          {event.venue_name ?? ''}
+          {event.venue_city && <b>{event.venue_city}</b>}
+        </span>
+      </div>
+      <div className="r3">
+        <div className="tags">
+          {event.tags.map(tag => <span key={tag}>{tag}</span>)}
+        </div>
+        <span className="status">
+          <StatusIcon st={event.status} />
+          {STATUS_LABEL[event.status] ?? event.status}
+        </span>
+      </div>
+      <div className="acts">
+        <a className="act-btn" href={`/api/events/${event.id}/gcal`} target="_blank" rel="noreferrer">
+          <IcoCal /> Add to calendar
+        </a>
+        <button type="button" onClick={() => alert('Reminders coming soon!')}>
+          <IcoBell /> Remind me
+        </button>
+      </div>
+    </article>
+  )
+}
+
+// Convert inline style string to React style object
+function parseShape(s: string): React.CSSProperties {
+  const obj: Record<string, string> = {}
+  for (const decl of s.split(';')) {
+    const idx = decl.indexOf(':')
+    if (idx < 0) continue
+    const k = decl.slice(0, idx).trim().replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+    obj[k] = decl.slice(idx + 1).trim()
+  }
+  return obj as React.CSSProperties
+}
+
+// ── Chat overlay ─────────────────────────────────────────────────────────────
+
+type Msg = { role: 'user' | 'assistant' | 'error'; text: string }
+
+function ChatOverlay({ onClose }: { onClose: () => void }) {
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const msgsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    msgsRef.current?.scrollTo({ top: msgsRef.current.scrollHeight, behavior: 'smooth' })
+  }, [msgs])
+
+  async function send() {
+    const text = input.trim()
+    if (!text || busy) return
+    setInput('')
+    setMsgs(m => [...m, { role: 'user', text }])
+    setBusy(true)
+    try {
+      const history = msgs
+        .filter(m => m.role !== 'error')
+        .map(m => ({ role: m.role as 'user' | 'assistant', content: m.text }))
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, session_id: sessionId, history }),
+      })
+      const data = await res.json() as { reply?: string; error?: string; session_id?: string }
+      if (data.session_id) setSessionId(data.session_id)
+      if (data.reply) setMsgs(m => [...m, { role: 'assistant', text: data.reply! }])
+      else setMsgs(m => [...m, { role: 'error', text: data.error ?? 'Something went wrong.' }])
+    } catch {
+      setMsgs(m => [...m, { role: 'error', text: 'Could not reach the server. Try again.' }])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="chat-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="chat-panel">
+        <div className="chat-head">
+          <strong>Ask StageBase</strong>
+          <button type="button" onClick={onClose}>Close</button>
+        </div>
+        <div className="chat-msgs" ref={msgsRef}>
+          {msgs.length === 0 && (
+            <p className="chat-msg assistant">What kind of open mic are you looking for tonight?</p>
+          )}
+          {msgs.map((m, i) => (
+            <p key={i} className={`chat-msg ${m.role}`}>{m.text}</p>
+          ))}
+          {busy && <p className="chat-msg assistant" style={{ opacity: .5 }}>…</p>}
+        </div>
+        <div className="chat-foot">
+          <input
+            type="text"
+            placeholder="Ask about open mics…"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && send()}
+            disabled={busy}
+            autoFocus
+          />
+          <button type="button" onClick={send} disabled={busy || !input.trim()}>Send</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Home ─────────────────────────────────────────────────────────────────────
 
 function Home() {
+  const { events, cats } = Route.useLoaderData()
+
+  const [activeDay, setActiveDay] = useState(0)
+  const [activeCat, setActiveCat] = useState('all')
+  const [q, setQ] = useState('')
+  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system')
+  const [chatOpen, setChatOpen] = useState(false)
+
+  // Read theme from localStorage on mount
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem('stagebase-theme')
+      if (t === 'light' || t === 'dark') setTheme(t)
+    } catch {}
+  }, [])
+
+  // Apply theme to <html> and persist
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'light' || theme === 'dark') {
+      root.dataset.theme = theme
+      try { localStorage.setItem('stagebase-theme', theme) } catch {}
+    } else {
+      delete root.dataset.theme
+      try { localStorage.removeItem('stagebase-theme') } catch {}
+    }
+  }, [theme])
+
+  // Compute 7-day strip
+  const days = Array.from({ length: 7 }, (_, i) => todayPlusDays(i))
+
+  function matchesSearch(e: Event) {
+    if (!q) return true
+    const hay = [e.name, e.venue_name, e.venue_city, e.category, ...e.tags].filter(Boolean).join(' ').toLowerCase()
+    return hay.includes(q.toLowerCase())
+  }
+
+  function matchesCat(e: Event) {
+    if (activeCat === 'all') return true
+    return e.category === activeCat
+  }
+
+  const dayCounts = days.map(date =>
+    events.filter(e => e.date === date && matchesCat(e) && matchesSearch(e)).length
+  )
+
+  const selectedDate = days[activeDay]
+  const filtered = events
+    .filter(e => e.date === selectedDate && matchesCat(e) && matchesSearch(e))
+    .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
+
+  const dayLabel = activeDay === 0 ? 'Tonight' : DAY_LONG[new Date(selectedDate + 'T12:00:00').getDay()]
+
+  // Category chips: all + ones that have events in the loaded window
+  const catChips: Array<[string, string]> = [['all', 'All']]
+  for (const { category } of cats) {
+    if (CAT_LABEL[category]) catChips.push([category, CAT_LABEL[category]])
+  }
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-white">
-      <h1 className="text-4xl font-black tracking-tight">StageBase</h1>
-    </main>
+    <div className="wrap">
+      <header className="top">
+        <a className="brand mis" data-t="StageBase" href="/">StageBase</a>
+        <div className="theme" role="group" aria-label="Theme">
+          {(['system', 'light', 'dark'] as const).map(v => (
+            <button key={v} type="button" data-v={v} aria-pressed={theme === v} onClick={() => setTheme(v)}
+              aria-label={`${v} theme`}>
+              {v === 'system' ? <IcoMonitor /> : v === 'light' ? <IcoSun /> : <IcoMoon />}
+              <span>{v === 'system' ? 'System' : v === 'light' ? 'Light' : 'Dark'}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <nav className="week" aria-label="Days this week">
+        {days.map((date, i) => {
+          const d = new Date(date + 'T12:00:00')
+          const dw = i === 0 ? 'Today' : DAY_SHORT[d.getDay()]
+          const n = dayCounts[i]
+          return (
+            <button key={date} type="button" className="day" aria-pressed={i === activeDay}
+              aria-label={`${DAY_LONG[d.getDay()]} ${d.getDate()}, ${n} events`}
+              onClick={() => setActiveDay(i)}>
+              <span className="dw">{dw}</span>
+              <span className="dn">{d.getDate()}</span>
+              <span className="dots">{Array.from({ length: Math.min(n, 3) }, (_, j) => <i key={j} />)}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      <section className="poster">
+        <div className="blob a" /><div className="blob b" />
+        <h1 className="mis" data-t={dayLabel}>{dayLabel}</h1>
+        <span className="count">{filtered.length} {filtered.length === 1 ? 'event' : 'events'}</span>
+      </section>
+
+      <section className="controls">
+        <label className="search">
+          <IcoSearch />
+          <input type="search" placeholder="Search" aria-label="Search events"
+            value={q} onChange={e => setQ(e.target.value)} />
+        </label>
+        <nav className="cats" aria-label="Categories">
+          {catChips.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={activeCat === k} onClick={() => setActiveCat(k)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </section>
+
+      <main className="grid">
+        {filtered.length === 0
+          ? <p className="empty">Nothing here yet</p>
+          : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
+        }
+      </main>
+
+      <button className="ask" type="button" onClick={() => setChatOpen(true)}>
+        <IcoChat />Ask
+      </button>
+
+      {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
+    </div>
   )
 }
