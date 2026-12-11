@@ -93,6 +93,7 @@ export interface Event {
 /** Lightweight event shape for AI chat context. */
 export interface EventForChat {
   id: string
+  series_id: string | null
   name: string
   date: string
   start_time: string | null

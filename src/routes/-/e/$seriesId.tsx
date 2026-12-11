@@ -36,7 +36,14 @@ export const Route = createFileRoute('/-/e/$seriesId')({
   // loaderData includes: series, upcoming, hostInfo, smsEnabled
   head: ({ loaderData }) => {
     const series = loaderData?.series
-    if (!series) return {}
+    if (!series) {
+      return {
+        meta: [
+          { title: 'Event not found · Stagebase' },
+          { name: 'description', content: 'This event could not be found.' },
+        ],
+      }
+    }
     const title = `${series.name} · Stagebase`
     const desc = series.description ??
       `Open mic at ${series.venue_name ?? 'Valley venue'}. Find open mics at stagebase.app.`

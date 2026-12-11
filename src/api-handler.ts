@@ -244,6 +244,17 @@ Rules:
   const validIds = new Set(events.map(e => e.id))
   const { reply, refs } = parseChatResponse(gatewayResult.text, validIds)
 
+  // Map each ref's event id → series id (server-side; never trust model output for routing).
+  // Events without a series_id fall back to the event id as a last resort — the detail
+  // route handles that via redirect.
+  const eventToSeries = new Map<string, string>(
+    events.flatMap(e => e.series_id ? [[e.id, e.series_id]] : [])
+  )
+  const refsWithSeriesId = refs?.map(r => ({
+    ...r,
+    id: eventToSeries.get(r.id) ?? r.id,
+  }))
+
   console.log(JSON.stringify({
     event: 'chat_message', session_id: sessionId,
     ip_prefix: ip.split('.').slice(0, 3).join('.'),
@@ -261,7 +272,7 @@ Rules:
   if (isNewSession) responseHeaders.set('Set-Cookie', sessionCookie(sessionId, isSecure))
 
   return json({
-    reply, refs, session_id: sessionId,
+    reply, refs: refsWithSeriesId, session_id: sessionId,
     cost_usd: gatewayResult.costUsd,
     input_tokens: gatewayResult.inputTokens,
     output_tokens: gatewayResult.outputTokens,

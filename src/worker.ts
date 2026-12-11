@@ -83,6 +83,25 @@ export default {
       })
     }
 
+    // Event-id redirect: /-/e/ev_xxx or /-/e/evt_xxx → /-/e/<series_id>
+    // Chat refs used to carry event ids; this ensures old links and cached
+    // chat history still resolve. The canonical URL always uses the series id.
+    const evMatch = url.pathname.match(/^\/-\/e\/(ev_[^/?#]+|evt_[^/?#]+)$/)
+    if (evMatch) {
+      try {
+        const row = await env.DB.prepare('SELECT series_id FROM events WHERE id = ?')
+          .bind(evMatch[1]).first<{ series_id: string | null }>()
+        if (row?.series_id) {
+          return new Response(null, {
+            status: 301,
+            headers: { Location: `/-/e/${row.series_id}${url.search}` },
+          })
+        }
+      } catch {
+        // DB unavailable — fall through to TanStack (will show not-found)
+      }
+    }
+
     // SSR pages via TanStack Start
     return serverEntry.fetch(request)
   },

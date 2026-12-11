@@ -221,13 +221,14 @@ export async function categoryCounts(
  */
 export async function listEventsForChat(db: D1Database): Promise<EventForChat[]> {
   type Row = {
-    id: string; name: string; date: string; start_time: string | null
-    category: string; tags: string; status: string
+    id: string; series_id: string | null; name: string; date: string
+    start_time: string | null; category: string; tags: string; status: string
     venue_name: string; venue_city: string; venue_address: string | null
     series_description: string | null
   }
   const { results } = await db.prepare(`
-    SELECT e.id, e.name, e.date, e.start_time, e.category, e.tags, e.status,
+    SELECT e.id, e.series_id, e.name, e.date, e.start_time,
+           e.category, e.tags, e.status,
            v.name  AS venue_name, v.city AS venue_city, v.address AS venue_address,
            s.description AS series_description
     FROM events e
@@ -242,6 +243,7 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
 
   return results.map(r => ({
     id:                 r.id,
+    series_id:          r.series_id,
     name:               r.name,
     date:               r.date,
     start_time:         r.start_time,
