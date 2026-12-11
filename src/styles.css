@@ -79,28 +79,155 @@ header.top {
 .theme button[aria-pressed="true"] span { display: inline }
 @media (min-width: 560px) { .theme button span { display: inline } }
 
-/* ── Week strip ──────────────────────────────────────────────────────── */
-.week {
-  display: grid; grid-template-columns: repeat(7, 1fr);
-  margin: 16px 0 0; border: 3px solid var(--ink1);
+/* ── Month row ───────────────────────────────────────────────────────── */
+.mrow {
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 16px 0 8px;
 }
+.month-btn {
+  display: flex; align-items: center; gap: 8px;
+  border: 3px solid var(--ink1); background: var(--paper);
+  padding: 6px 10px; font: 800 15px Archivo, sans-serif;
+  text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
+}
+.month-btn svg { width: 18px; height: 18px; flex: none }
+.today-btn {
+  border: 0; background: transparent;
+  font: 800 14px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--ink1); text-decoration: underline; text-decoration-thickness: 3px;
+  text-underline-offset: 4px; cursor: pointer; padding: 6px 0;
+}
+
+/* ── Infinite day strip ──────────────────────────────────────────────── */
+.stripwrap { position: relative; margin: 0 }
+.strip {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; border: 3px solid var(--ink1);
+  overscroll-behavior-x: contain;
+}
+.strip::-webkit-scrollbar { display: none }
 .day {
-  position: relative; isolation: isolate;
+  flex: 0 0 calc((100vw - 38px) / 7); max-width: 120px;
+  scroll-snap-align: start; position: relative; isolation: isolate;
   display: flex; flex-direction: column; align-items: center;
   gap: 2px; padding: 8px 0 9px;
-  border: 0; border-radius: 0;
-  background: transparent; color: var(--text); cursor: pointer; min-width: 0;
+  border: 0; border-right: 3px solid var(--ink1); border-radius: 0;
+  background: transparent; color: var(--text); cursor: pointer;
 }
-.day + .day { border-left: 3px solid var(--ink1) }
+.day:last-child { border-right: 0 }
 .day .dw { font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase }
 .day .dn { font-family: "Archivo Black", sans-serif; font-size: 24px; line-height: 1.05 }
 .day .dots { display: flex; gap: 3px; height: 7px }
 .day .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink2) }
+/* first-of-month tag */
+.day .mo {
+  position: absolute; top: -1px; left: 0; right: 0; text-align: center;
+  font: 800 9px Archivo, sans-serif; letter-spacing: 1px;
+  background: var(--ink3); color: var(--paper); padding: 1px 0;
+}
+.day.m1 .dw { margin-top: 8px }
 .day[aria-pressed="true"] { background: var(--ink1); color: var(--on1) }
 .day[aria-pressed="true"]::before {
   content: ""; position: absolute; inset: 0;
   transform: translate(4px, 4px); background: var(--ink2);
   mix-blend-mode: var(--blend); z-index: -1;
+}
+/* floating arrows */
+.arr {
+  position: absolute; top: 50%; z-index: 5;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid var(--ink1); background: var(--paper); color: var(--ink1);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 3px 3px 0 var(--ink2);
+}
+.arr svg { width: 24px; height: 24px }
+.arr-r { right: -10px; transform: translateY(-50%) }
+.arr-l { left: -10px; transform: translateY(-50%) }
+/* fades */
+.fade {
+  position: absolute; top: 3px; bottom: 3px; width: 36px;
+  pointer-events: none; z-index: 4;
+}
+.fade-r { right: 3px; background: linear-gradient(90deg, transparent, var(--paper)) }
+.fade-l { left: 3px; background: linear-gradient(270deg, transparent, var(--paper)) }
+
+/* ── Month picker sheet ───────────────────────────────────────────────── */
+.pick-scrim {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5);
+  z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.pick-scrim.open { opacity: 1; pointer-events: auto }
+.pick-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  background: var(--paper); border-top: 4px solid var(--ink1);
+  padding: 14px 16px 26px; transform: translateY(105%);
+  transition: transform .25s ease; max-height: 90vh; overflow-y: auto;
+}
+.pick-sheet.open { transform: none }
+.pick-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+}
+.pick-head-left { display: flex; align-items: center }
+.pick-head-right { display: flex; align-items: center; gap: 6px }
+.pick-title-label {
+  font: 400 20px "Archivo Black", sans-serif; text-transform: uppercase;
+}
+.pick-cal-label {
+  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase;
+  min-width: 7ch; text-align: center;
+}
+.pick-ib {
+  width: 40px; height: 40px; border: 3px solid var(--ink1); background: var(--paper);
+  border-radius: 0; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex: none;
+}
+.pick-ib svg { width: 20px; height: 20px }
+.pick-back {
+  border: 0; background: transparent; display: flex; align-items: center; gap: 4px;
+  font: 800 14px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--ink1); text-decoration: underline; text-decoration-thickness: 3px;
+  text-underline-offset: 4px; cursor: pointer; padding: 4px 0;
+}
+.pick-back svg { width: 16px; height: 16px }
+/* month grid */
+.mgrid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-left: 3px solid var(--ink1); border-top: 3px solid var(--ink1);
+}
+.mgrid button {
+  border: 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
+  background: transparent; padding: 14px 0 10px; border-radius: 0;
+  font: 400 20px "Archivo Black", sans-serif; text-transform: uppercase;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  color: var(--text);
+}
+.mgrid button small { font: 800 11px Archivo, sans-serif; letter-spacing: 1px; color: var(--muted) }
+.mgrid button[aria-current="true"] { background: var(--ink1); color: var(--on1) }
+.mgrid button[aria-current="true"] small { color: var(--on1) }
+/* calendar */
+.pick-cal { border-left: 3px solid var(--ink1); border-top: 3px solid var(--ink1) }
+.pick-cal .wd, .pick-cal .cells { display: grid; grid-template-columns: repeat(7, 1fr) }
+.pick-cal .wd span {
+  font: 800 11px Archivo, sans-serif; letter-spacing: 1px; text-align: center;
+  padding: 6px 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
+  background: var(--tint);
+}
+.pick-cal .cells button, .pick-cal .cells i {
+  border: 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
+  background: transparent; height: 48px; border-radius: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font: 400 17px "Archivo Black", sans-serif; cursor: pointer; color: var(--text);
+}
+.pick-cal .cells button .dots { display: flex; gap: 2px; height: 5px }
+.pick-cal .cells button .dots b { width: 5px; height: 5px; border-radius: 50%; background: var(--ink2) }
+.pick-cal .cells button.past { color: var(--muted); opacity: .55 }
+.pick-cal .cells button.tdy { outline: 3px solid var(--ink3); outline-offset: -6px }
+.pick-cal .cells button[aria-pressed="true"] { background: var(--ink1); color: var(--on1) }
+.pick-done {
+  margin-top: 12px; width: 100%; border: 3px solid var(--ink1); border-radius: 0;
+  background: var(--ink1); color: var(--on1); padding: 11px;
+  font: 800 15px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  cursor: pointer;
 }
 
 /* ── Poster ──────────────────────────────────────────────────────────── */

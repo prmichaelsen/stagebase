@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, useMemo } from 'react'
 import { getHomeDataFn } from '../utils/serverFns'
 import type { Event } from '../utils/types'
+import { InfiniteStrip } from '../components/InfiniteStrip'
+import { MonthPicker } from '../components/MonthPicker'
 
 export const Route = createFileRoute('/')({
   loader: async () => getHomeDataFn(),
@@ -29,7 +31,6 @@ const CAT_LABEL: Record<string, string> = {
   jazz_jam: 'Jazz jam', acoustic_night: 'Acoustic', other: 'Other',
 }
 
-const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DAY_LONG  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const SHAPES = [
@@ -292,16 +293,19 @@ function ChatOverlay({ onClose }: { onClose: () => void }) {
 // ── Home ─────────────────────────────────────────────────────────────────────
 
 function Home() {
-  const { events, cats } = Route.useLoaderData()
+  const { events, cats, series } = Route.useLoaderData()
 
-  // Pre-compute days strip so we can initialize activeDay to the first
-  // day that has events (avoids "Nothing here" on days with no open mics).
-  const days = Array.from({ length: 7 }, (_, i) => todayPlusDays(i))
-
-  const [activeDay, setActiveDay] = useState(() => {
-    const f = days.findIndex(date => events.some(e => e.date === date))
-    return f >= 0 ? f : 0
+  // Initialize selectedDate to the first day with events (within 7 days)
+  const [selectedDate, setSelectedDate] = useState(() => {
+    for (let i = 0; i < 7; i++) {
+      const d = todayPlusDays(i)
+      if (events.some(e => e.date === d)) return d
+    }
+    return todayPlusDays(0)
   })
+  // scrollSignal: increment to trigger InfiniteStrip.scrollToDate(selectedDate)
+  const [scrollSignal, setScrollSignal]   = useState(0)
+  const [pickerOpen, setPickerOpen]       = useState(false)
   const [activeCat, setActiveCat] = useState('all')
   const [q, setQ] = useState('')
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system')
@@ -328,17 +332,25 @@ function Home() {
   }, [theme])
 
   const searching = q.trim() !== ''
+  const today = todayPlusDays(0)
 
   function matchesCat(e: Event) {
     if (activeCat === 'all') return true
     return e.category === activeCat
   }
 
-  const dayCounts = days.map(date =>
-    events.filter(e => e.date === date && matchesCat(e) && (!searching || fuzzyScore(q, e) > 0)).length
-  )
+  // dayCounts: per-date event count for the InfiniteStrip dots
+  const dayCounts = useMemo<Record<string, number>>(() => {
+    const counts: Record<string, number> = {}
+    for (const e of events) {
+      if (matchesCat(e) && (!searching || fuzzyScore(q, e) > 0)) {
+        counts[e.date] = (counts[e.date] ?? 0) + 1
+      }
+    }
+    return counts
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, activeCat, searching, q])
 
-  const selectedDate = days[activeDay]
   const filtered = events
     .filter(e => e.date === selectedDate && matchesCat(e))
     .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
@@ -358,7 +370,14 @@ function Home() {
     searchByDate[e.date].push(e)
   }
 
-  const dayLabel = activeDay === 0 ? 'Tonight' : DAY_LONG[new Date(selectedDate + 'T12:00:00').getDay()]
+  const selDow = new Date(selectedDate + 'T12:00:00').getDay()
+  const dayLabel = selectedDate === today ? 'Tonight' : DAY_LONG[selDow]
+
+  function handlePickerSelect(date: string) {
+    setSelectedDate(date)
+    setScrollSignal(n => n + 1)
+    setPickerOpen(false)
+  }
 
   // Category chips: all + ones that have events in the loaded window
   const catChips: Array<[string, string]> = [['all', 'All']]
@@ -381,22 +400,16 @@ function Home() {
         </div>
       </header>
 
-      <nav className="week" aria-label="Days this week">
-        {days.map((date, i) => {
-          const d = new Date(date + 'T12:00:00')
-          const dw = i === 0 ? 'Today' : DAY_SHORT[d.getDay()]
-          const n = dayCounts[i]
-          return (
-            <button key={date} type="button" className="day" aria-pressed={i === activeDay}
-              aria-label={`${DAY_LONG[d.getDay()]} ${d.getDate()}, ${n} events`}
-              onClick={() => setActiveDay(i)}>
-              <span className="dw">{dw}</span>
-              <span className="dn">{d.getDate()}</span>
-              <span className="dots">{Array.from({ length: Math.min(n, 3) }, (_, j) => <i key={j} />)}</span>
-            </button>
-          )
-        })}
-      </nav>
+      <InfiniteStrip
+        series={series}
+        activeCat={activeCat}
+        searching={searching}
+        dayCounts={dayCounts}
+        selectedDate={selectedDate}
+        scrollSignal={scrollSignal}
+        onSelectDate={setSelectedDate}
+        onOpenPicker={() => setPickerOpen(true)}
+      />
 
       <section className="poster">
         <div className="blob a" /><div className="blob b" />
@@ -452,6 +465,16 @@ function Home() {
       </button>
 
       {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
+
+      {pickerOpen && (
+        <MonthPicker
+          series={series}
+          activeCat={activeCat}
+          selectedDate={selectedDate}
+          onSelect={handlePickerSelect}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
   )
 }

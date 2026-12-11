@@ -11,21 +11,23 @@ import { createServerFn } from '@tanstack/react-start'
 import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents } from './db'
 import type { Event, Series, Venue } from './types'
 
-/** Home page data: upcoming events (next 14 days) + category counts. */
+/** Home page data: upcoming events (next 60 days) + category counts + all active series. */
 export const getHomeDataFn = createServerFn({ method: 'GET' })
   .handler(async (): Promise<{
     events: Event[]
     cats: Array<{ category: string; count: number }>
+    series: Series[]
   }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
     const today = new Date().toISOString().slice(0, 10)
     const sixtyDays = new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 10)
-    const [events, cats] = await Promise.all([
+    const [events, cats, series] = await Promise.all([
       listEvents(env.DB, { date_from: today, date_to: sixtyDays, limit: 500 }),
       categoryCounts(env.DB),
+      listSeries(env.DB),
     ])
-    return { events, cats }
+    return { events, cats, series }
   })
 
 /** Events filtered by category. */
