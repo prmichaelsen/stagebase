@@ -79,6 +79,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .prow.miss{background:var(--tint)}.prow.miss span{color:var(--muted);font-style:italic}
 .dates div span small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
 .dates .off2{background:var(--tint)}
+.qrow{display:flex!important;align-items:center;gap:6px}.qb{width:28px;height:28px;border:0;background:none;color:var(--ink1);padding:0;display:flex;align-items:center;justify-content:center}.qb svg{width:20px;height:20px}
+.modal{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:6;background:var(--paper);border:3px solid var(--ink1);box-shadow:6px 6px 0 var(--mis);padding:16px}
+.modal p{margin:0 0 10px;line-height:1.5}.modal ul{margin:0 0 12px;padding-left:20px;line-height:1.6}.modal a{color:var(--ink1);font-weight:800}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -125,6 +128,7 @@ ${body}
 
 const CAL=sv('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>');
 const PEN=sv('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>');
+const HELP=sv('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>');
 const lp=(n,t,body,btn,after='')=>page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>List your mic · step ${n} of 3</span></div><div class="wrap">
 <div class="fh" style="margin-top:14px"><h3 data-t="${t}">${t}</h3></div>${body}<button class="send">${btn}</button>${after}<div style="height:24px"></div></div>`);
 const mode=m=>`<div class="opts" style="margin:6px 0 4px"><button aria-pressed="${m==='form'}">Fill in the form</button><button aria-pressed="${m==='ai'}">Just describe it</button></div>`;
@@ -182,7 +186,7 @@ ${cost('drink')}
 <span class="lab">Comedy</span><div class="tl">
 <div class="trow"><div><b>Bringer</b><span>Comics bring people to get a spot</span></div><span class="tog"></span></div>
 <div class="trow sub3"><span>People each comic brings</span><div class="step2 sm"><button>&minus;</button><b>2</b><button>+</button></div></div>
-<div class="trow"><div><b>Bucket mic</b><span>Names drawn at random, not first come</span></div><span class="tog no"></span></div><div class="trow"><div><b>Clean mic</b><span>No profanity or explicit material</span></div><span class="tog"></span></div></div>
+<div class="trow"><div><b>Bucket mic</b><span>Names drawn at random, not first come</span></div><span class="tog no"></span></div><div class="trow"><div><b>Clean mic</b><span>No profanity or explicit material</span></div><span class="tog"></span></div><div class="trow"><div><b class="qrow">Do Better<button class="qb" aria-label="What is Do Better?">${HELP}</button></b><span>Follows the Do Better Comedy guidelines</span></div><span class="tog"></span></div></div>
 <label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Light at 4:30. Host closes."></textarea>`,'Next'),
  '7c-list-details-music':lp(2,'Details',mode('form')+`
 <label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
@@ -203,6 +207,7 @@ ${pr('Set length','5 minutes')}
 ${pr('Bringer','Yes, 2 people each')}
 ${pr('Bucket mic','Not mentioned',true)}
 ${pr('Clean mic','Not mentioned',true)}
+${pr('Do Better','Not mentioned',true)}
 ${pr('Other notes','Light at 4:30. Bring 2 and your spot is guaranteed.')}
 </div>`,'Looks right','<button class="send" style="margin-top:8px;background:var(--paper);color:var(--text)">Edit the description</button>'),
  '7f-list-contact':lp(3,'You',`<label class="lab">Your name</label><input value="Dana R.">
@@ -219,6 +224,12 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 <label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
 <button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
 Object.assign(F,{
+ '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<div class="scrim"></div><section class="modal" role="dialog">${head('Do Better')}
+<p>A Do Better mic follows the Do Better Comedy guidelines. Comics agree to them to get a spot:</p>
+<ul><li>Anti-racist</li><li>Anti-misogynist</li><li>LGBTQIA+ friendly</li><li>Respectful: no punching down, no aggressive crowd work</li></ul>
+<p>It isn't the same as a clean mic. Swearing and edgy material are fine. Jokes at the expense of marginalized people aren't.</p>
+<p><a>Read the full guidelines</a></p><button class="send" style="margin-top:4px">Got it</button></section>`),
+
  '14-review-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: hi@stagebase.app<br><b>Claim to check: Pho Cao Open Mic</b></div><div class="bd">
 <p><b>Dana R.</b> (host) says they run <b>Pho Cao Open Mic</b> and posted code <b>SB-4K7Q</b> here:</p>
 <p><a style="color:var(--ink1);font-weight:600;word-break:break-all">instagram.com/p/C9xk2Lm</a></p>
