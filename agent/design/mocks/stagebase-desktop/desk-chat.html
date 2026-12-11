@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet"><script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script><style>:root{--paper:#f2f2f6;--text:#16154a;--muted:#45447a;--ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;--mis:#a9a9ff;--on1:#0f0f11;--tint:#dedefc;--blend:multiply;--scrim:rgba(22,21,74,.45);color-scheme:light}:root[data-theme=dark]{--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;--mis:#4b4bd6;--on1:#0f0f11;--tint:#1b1b38;--blend:screen;--scrim:rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--paper);color:var(--text);font-family:Archivo,system-ui,sans-serif;font-size:16px}
+svg{display:block}.wrap{padding:0 16px}
+.col{max-width:720px;margin:0 auto}
+/* live-site screenshot behind a dialog; one per theme */
+.shot{position:fixed;left:0;top:0;display:block}.shot.d{display:none}:root[data-theme=dark] .shot.l{display:none}:root[data-theme=dark] .shot.d{display:block}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:5}
+/* phone: bottom sheet (unchanged) */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:4px solid var(--ink1);padding:14px 16px 24px;max-height:92vh;overflow:auto}
+/* desktop: centered dialog */
+.dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:560px;max-width:calc(100vw - 48px);max-height:85vh;overflow:auto;background:var(--paper);border:3px solid var(--ink1);box-shadow:6px 6px 0 var(--mis);padding:18px 22px 22px}
+.dlg.wide{width:720px;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.fh h3{font:400 22px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 0;color:var(--ink1);position:relative;isolation:isolate}
+.fh h3::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+.ib{flex:none;width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);display:flex;align-items:center;justify-content:center}.ib svg{width:20px;height:20px}
+.sub{font-size:15px;color:var(--muted);margin:0 0 14px;line-height:1.45}
+.lab{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:14px 0 6px}
+.lab small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);margin-left:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 13px Archivo;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px}
+.opts button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}
+.way{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:3px solid var(--ink1);background:var(--paper);color:var(--text);padding:12px;margin-top:8px;font:inherit}
+.way svg{width:22px;height:22px;flex:none;margin-top:1px;color:var(--ink1)}
+.way b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.way span{font-size:14px;color:var(--muted);line-height:1.4}
+input,textarea,select{width:100%;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:400 16px Archivo;padding:11px 12px}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.send{margin-top:18px;width:100%;border:3px solid var(--ink1);background:var(--ink1);color:var(--on1);font:800 15px Archivo;text-transform:uppercase;letter-spacing:1px;padding:13px}
+.fine{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.45}
+.title{font:400 30px/1.05 "Archivo Black";text-transform:uppercase;margin:16px 0 6px;color:var(--ink1);text-shadow:3px 2px 0 var(--mis)}
+.top{border-bottom:3px solid var(--ink1)}.top .col{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.top .ib{width:40px;height:40px}.top span{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase}
+.tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
+.tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.grid.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 14px Archivo;padding:9px 0;min-width:0}
+.grid button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:2px 2px 0 var(--mis)}
+.step2{display:flex;align-items:center;gap:0}.step2 button{width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 20px Archivo}
+.step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
+.step2 span{margin-left:12px;font-weight:800}
+.sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
+.setlen{display:flex;gap:10px;align-items:center}.setlen input{width:84px;flex:none}.setlen .u{font-weight:800}
+.tl{border:3px solid var(--ink1)}.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px}.trow+.trow{border-top:2px solid var(--tint)}
+.trow b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px}.trow div>span{font-size:14px;color:var(--muted)}
+.trow.sub3{background:var(--tint);font-weight:600;font-size:15px}.step2.sm button{width:38px;height:38px}.step2.sm b{width:42px;height:38px}
+.sub3b{margin-top:8px}.trow .step2 b{display:flex;margin:0;font:800 16px Archivo;letter-spacing:0}
+.qrow{display:flex!important;align-items:center;gap:6px}.qb{width:28px;height:28px;border:0;background:none;color:var(--ink1);padding:0;display:flex;align-items:center;justify-content:center}.qb svg{width:20px;height:20px}
+/* Do Better dialog: fixed header, scrolling body */
+.fsh{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 22px;border-bottom:3px solid var(--ink1)}
+.fsh h3{font:400 26px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 8px;color:var(--ink1);text-shadow:3px 2px 0 var(--mis)}
+.src{display:inline-flex;align-items:center;gap:6px;color:var(--ink1);font:800 13px Archivo;text-decoration:underline}.src svg{width:15px;height:15px}
+.fsb{flex:1;min-height:0;overflow:auto;padding:4px 22px 28px}.fsb h4{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:20px 0 8px;color:var(--ink1)}
+.fsb p{line-height:1.55;margin:14px 0 0}.fsb .lede{font-weight:600;margin-top:16px;padding-bottom:16px;border-bottom:3px solid var(--tint)}.fsb .gh{font:400 18px "Archivo Black";letter-spacing:0;color:var(--text)}.fsb ul{margin:0;padding-left:20px}.fsb li{line-height:1.5;margin-bottom:8px}
+/* Remind me form (live app .rm-*) */
+.rm-fieldset{border:none;padding:0;margin:10px 0 0}
+.rm-label{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;color:var(--text);padding:0}
+.rm-opts{display:flex;flex-direction:column;gap:8px}
+.rm-opt{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--text)}
+.rm-opt input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--ink1);flex:none}
+.rm-field{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+/* Chat, docked right panel (patrickslist.blog desktop pattern) */
+.page-shot{position:fixed;left:0;top:0;width:900px;height:800px;overflow:hidden}
+.dock{position:fixed;top:0;right:0;width:380px;height:100vh;z-index:5;display:flex;flex-direction:column;background:var(--paper);border-left:3px solid var(--ink1)}
+.chat-head{display:flex;align-items:center;gap:8px;padding:12px 8px 12px 16px;border-bottom:4px solid var(--ink1)}
+.chat-head strong{flex:1;font:400 20px "Archivo Black";text-transform:uppercase;color:var(--ink1);position:relative;isolation:isolate}
+.chat-head strong::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+.chat-new{font:800 11px Archivo;text-transform:uppercase;letter-spacing:1px;color:var(--text);background:none;border:2px solid var(--text);padding:4px 10px}
+.chat-col{width:44px;height:44px;border:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center}.chat-col svg{width:22px;height:22px}
+.msgs{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 14px;font:400 17px/1.5 Archivo;margin:0}
+.m.u{align-self:flex-end;background:var(--ink1);color:var(--on1);font-weight:600}
+.m.a{align-self:flex-start;background:var(--tint)}
+.ref{color:var(--text);font-weight:800;text-decoration:underline;text-decoration-color:var(--ink1);text-decoration-thickness:3px;text-underline-offset:3px}
+.chips1{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 4px}
+.chip1{display:flex;align-items:center;gap:2px;background:var(--paper);color:var(--ink3);border:3px solid var(--ink1);padding:6px 6px 6px 10px;font:800 13px Archivo;text-transform:uppercase;letter-spacing:1px;text-decoration:none;box-shadow:3px 3px 0 var(--mis)}
+.chip1 svg{width:16px;height:16px}
+.foot{display:flex;border-top:4px solid var(--ink1)}
+.foot input{flex:1;min-width:0;border:0;background:var(--paper);color:var(--text);font:600 16px Archivo;padding:16px}
+.foot button{border:0;border-left:3px solid var(--ink1);background:var(--ink1);color:var(--on1);font:800 15px Archivo;text-transform:uppercase;letter-spacing:1px;padding:0 20px}</style></head><body><div class="page-shot"><img class="shot l" src="bg/home900-light.png" alt=""><img class="shot d" src="bg/home900-dark.png" alt=""></div><aside class="dock" aria-label="Ask Stagebase"><div class="chat-head"><strong data-t="Ask Stagebase">Ask Stagebase</strong><button class="chat-new">New chat</button><button class="chat-col" aria-label="Collapse chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+<div class="msgs"><p class="m u">what mics are coming up soon, music</p><p class="m a">Coming up soon on the music side are open mics this Sunday (Dec 13) and Monday (Dec 14). Highlights include <a class="ref" href="#">Pho Cao</a> in Scottsdale at 6:30 PM Sunday, <a class="ref" href="#">Seamus McCaffrey's</a> in Phoenix at 7 PM Sunday, <a class="ref" href="#">Crescent Ballroom</a> in Phoenix at 7 PM Monday, and <a class="ref" href="#">Social Hall</a> in Tempe at 8:30 PM Monday. All are listed as free, but times are unverified, so confirm with the venue before you go.</p><div class="chips1"><a class="chip1" href="#">Pho Cao<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="chip1" href="#">Seamus McCaffrey's<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="chip1" href="#">Crescent Ballroom<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="chip1" href="#">Social Hall<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a></div></div>
+<div class="foot"><input type="text" placeholder="Ask about open mics…"><button>Send</button></div></aside></body></html>
