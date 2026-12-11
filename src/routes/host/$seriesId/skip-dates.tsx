@@ -57,7 +57,7 @@ function SkipDatesPage() {
   const displayed = showAll ? occurrences : occurrences.slice(0, 10)
 
   if (!data) {
-    return <div className="wrap"><p>Mic not found.</p></div>
+    return <div className="wrap page-col"><p>Mic not found.</p></div>
   }
 
   // Group by month
@@ -122,7 +122,7 @@ function SkipDatesPage() {
         <span>Skip dates</span>
       </div>
 
-      <div className="wrap">
+      <div className="wrap page-col">
         <p className="hc-skip-hint">
           Take a night off any time, as far ahead as you like.
         </p>

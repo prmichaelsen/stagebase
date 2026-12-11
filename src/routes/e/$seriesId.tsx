@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { getSeriesDetailFn, getSmsEnabledFn } from '../../utils/serverFns'
 import { StatusBadge } from '../../components/StatusBadge'
-import { ChatOverlay, AskButton } from '../../components/ChatOverlay'
+// ChatPanel is now in __root.tsx — chat state lifted to root layout
 import { CorrectionSheet } from '../../components/CorrectionSheet'
 import { RemindMeSheet } from '../../components/RemindMeSheet'
 import { ClaimRow } from '../../components/ClaimRow'
@@ -74,7 +74,6 @@ function NotFound() {
 
 function EventDetail() {
   const { series, upcoming, hostInfo, smsEnabled, occurrenceExceptions } = Route.useLoaderData()
-  const [chatOpen, setChatOpen]             = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [remindOpen, setRemindOpen]         = useState(false)
   const [claimOpen, setClaimOpen]           = useState(false)
@@ -251,8 +250,6 @@ function EventDetail() {
         <a href="/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
 
-      <AskButton onClick={() => setChatOpen(true)} />
-      {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
       {correctionOpen && (
         <CorrectionSheet
           seriesId={series.id}

@@ -959,3 +959,101 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .rm-sms-disclosure { background: var(--tint); border: var(--border); padding: 12px; margin-bottom: 12px }
 .rm-sms-disc-text { font: 400 13px / 1.5 var(--font-body); color: var(--muted); margin: 0 0 10px }
 .rm-disc-link { color: var(--ink1); text-underline-offset: 2px }
+
+/* ── Desktop-responsive layout ─────────────────────────────────────────
+   Added for desk-remind / desk-dobetter / desk-hostpage mocks.
+   720px breakpoint: sheets → centered dialogs.
+   1024px breakpoint: chat → docked right panel.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* Page column — 720px max centered column for host/policy pages */
+.page-col {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Adjust policy-page padding when using page-col instead of .wrap */
+.page-col.policy-page { padding-top: 32px; padding-bottom: 80px }
+
+/* ── Sheets → centered dialogs at ≥720px ─────────────────────────────── */
+
+@media (min-width: 720px) {
+  /* Scrim stays full-viewport; sheet lifts to center */
+  .fb-sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 560px;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-top: none;
+    border: 3px solid var(--ink1);
+    box-shadow: 6px 6px 0 var(--ink2);
+  }
+
+  /* FullScreenModal: edge-to-edge → centered 720px dialog.
+     .fsm-scrim covers the viewport behind it. */
+  .fsm-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 299;
+  }
+  .fsm {
+    position: fixed;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 720px;
+    max-height: 85vh;
+    border: 3px solid var(--ink1);
+    box-shadow: 6px 6px 0 var(--ink2);
+    z-index: 300;
+  }
+}
+
+/* On mobile .fsm-scrim is hidden — the modal itself is full-screen */
+.fsm-scrim { display: none }
+
+/* ── Chat docked panel at ≥1024px ─────────────────────────────────────── */
+
+.sb-chat-panel {
+  border-left: 3px solid var(--ink1);
+  background: var(--paper);
+}
+
+/* Collapsed pill */
+.sb-chat-pill {
+  position: fixed;
+  bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+  right: 24px;
+  height: 56px;
+  padding: 0 20px 0 14px;
+  background: var(--ask);
+  border: 3px solid var(--ink1);
+  box-shadow: 4px 4px 0 var(--ink1);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 999;
+  color: var(--onask);
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  transition: transform 0.15s;
+}
+.sb-chat-pill:hover { transform: rotate(0deg) }
+.sb-chat-pill svg { width: 20px; height: 20px }
+
+/* Hide the floating Ask button on desktop — panel replaces it */
+@media (min-width: 1024px) {
+  .ask { display: none }
+}

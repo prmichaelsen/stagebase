@@ -66,7 +66,7 @@ function HostSchedulePage() {
 
   if (!schedData) {
     return (
-      <div className="wrap hc-404">
+      <div className="wrap page-col hc-404">
         <p>Mic not found.</p>
       </div>
     )
@@ -74,7 +74,7 @@ function HostSchedulePage() {
 
   if (!auth.ok) {
     return (
-      <div className="wrap hc-auth">
+      <div className="wrap page-col hc-auth">
         <p className="hc-auth-msg">
           Sign in to manage your mic.
         </p>
@@ -123,7 +123,7 @@ function HostSchedulePage() {
         <span>Your mic · schedule</span>
       </div>
 
-      <div className="wrap">
+      <div className="wrap page-col">
         <h1 className="hc-title">{series.name}</h1>
 
         {saved && (

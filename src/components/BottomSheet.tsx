@@ -21,7 +21,8 @@
  * @param sheetClassName  Extra CSS class applied to the .fb-sheet panel.
  */
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useFocusTrap } from '../lib/useFocusTrap'
 
 interface Props {
   title: string
@@ -38,6 +39,9 @@ export function BottomSheet({
   step,
   sheetClassName,
 }: Props) {
+  const containerRef = useRef<HTMLElement>(null)
+  useFocusTrap(containerRef)
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
@@ -60,6 +64,7 @@ export function BottomSheet({
         aria-hidden="true"
       />
       <section
+        ref={containerRef}
         className={sheetClassName ? `fb-sheet ${sheetClassName}` : 'fb-sheet'}
         role="dialog"
         aria-modal="true"

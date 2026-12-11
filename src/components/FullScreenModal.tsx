@@ -18,8 +18,9 @@
  *                   Defaults to the hostname of sourceHref.
  */
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { IconButton, IcoClose } from './IconButton'
+import { useFocusTrap } from '../lib/useFocusTrap'
 
 interface Props {
   title: string
@@ -48,6 +49,9 @@ export function FullScreenModal({
   sourceHref,
   sourceLabel,
 }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(containerRef)
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
@@ -66,12 +70,15 @@ export function FullScreenModal({
     ?? (sourceHref ? (() => { try { return new URL(sourceHref).hostname } catch { return sourceHref } })() : undefined)
 
   return (
-    <div
-      className="fsm"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
+    <>
+      <div className="fsm-scrim" aria-hidden="true" />
+      <div
+        ref={containerRef}
+        className="fsm"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
       <div className="fsm-head">
         <div className="fsm-head-left">
           <h2 className="fsm-title" data-t={title}>{title}</h2>
@@ -94,6 +101,7 @@ export function FullScreenModal({
       <div className="fsm-body">
         {children}
       </div>
-    </div>
+      </div>
+    </>
   )
 }

@@ -161,3 +161,45 @@ describe('FeedbackSheet', () => {
     expect(typeof bs.BottomSheet).toBe('function')
   })
 })
+
+/* ── Desktop overlay + chat new components ────────────────────── */
+
+describe('PageColumn', () => {
+  it('exports a function', async () => {
+    const mod = await import('./PageColumn')
+    expect(typeof mod.PageColumn).toBe('function')
+  })
+})
+
+describe('ChatPanel', () => {
+  it('exports a function', async () => {
+    const mod = await import('./ChatPanel')
+    expect(typeof mod.ChatPanel).toBe('function')
+  })
+
+  it('exports DESKTOP_BP as a number >= 1024', async () => {
+    const mod = await import('./ChatPanel')
+    expect(typeof mod.DESKTOP_BP).toBe('number')
+    expect(mod.DESKTOP_BP).toBeGreaterThanOrEqual(1024)
+  })
+
+  it('exports PANEL_MIN and PANEL_MAX as numbers', async () => {
+    const mod = await import('./ChatPanel')
+    expect(typeof mod.PANEL_MIN).toBe('number')
+    expect(typeof mod.PANEL_MAX).toBe('number')
+    expect(mod.PANEL_MIN).toBeLessThan(mod.PANEL_MAX)
+  })
+
+  it('exports PANEL_DEFAULT between PANEL_MIN and PANEL_MAX', async () => {
+    const mod = await import('./ChatPanel')
+    expect(mod.PANEL_DEFAULT).toBeGreaterThanOrEqual(mod.PANEL_MIN)
+    expect(mod.PANEL_DEFAULT).toBeLessThanOrEqual(mod.PANEL_MAX)
+  })
+})
+
+describe('useFocusTrap', () => {
+  it('exports a function', async () => {
+    const mod = await import('../lib/useFocusTrap')
+    expect(typeof mod.useFocusTrap).toBe('function')
+  })
+})

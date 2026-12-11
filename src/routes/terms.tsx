@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { TermsContent } from '../components/TermsContent'
+import { PageColumn } from '../components/PageColumn'
 
 export const Route = createFileRoute('/terms')({
   head: () => ({
@@ -13,8 +14,8 @@ export const Route = createFileRoute('/terms')({
 
 function TermsPage() {
   return (
-    <div className="wrap policy-page">
+    <PageColumn className="policy-page">
       <TermsContent />
-    </div>
+    </PageColumn>
   )
 }
