@@ -10,7 +10,7 @@ import { SuggestionSheet } from '../components/SuggestionSheet'
 import { RemindMeSheet } from '../components/RemindMeSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
-  IcoSearch, IcoLink, IcoX, IcoChevronRight,
+  IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
 } from '../components/icons'
 import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate } from '../lib/dates'
@@ -138,14 +138,17 @@ function EventCard({
 // ── Empty day message ────────────────────────────────────────────────────────
 
 function EmptyDay({
-  dayLabel, events, onSuggest,
+  dayLabel, events, unverifiedCount, onShowUnverified, onSuggest,
 }: {
   dayLabel: string
+  /** Visible (non-unverified or showUnverified) events, for next-day chips. */
   events: Event[]
+  unverifiedCount: number
+  onShowUnverified: () => void
   onSuggest: () => void
 }) {
   const today = todayPhoenix()
-  // Find next 2 days after today that have events
+  // Find next 2 days after today that have visible events
   const dateSet = new Set(events.map(e => e.date))
   const nextDays: Array<{ date: string; count: number }> = []
   for (let i = 1; i <= 14 && nextDays.length < 2; i++) {
@@ -160,7 +163,17 @@ function EmptyDay({
 
   return (
     <div className="empty-day">
-      <p>Nothing listed for {dayLabel} yet</p>
+      <p>
+        {unverifiedCount > 0
+          ? `Nothing verified for ${dayLabel}`
+          : `Nothing listed for ${dayLabel} yet`}
+      </p>
+      {unverifiedCount > 0 && (
+        <p className="unv-line">
+          {unverifiedCount} unverified {unverifiedCount === 1 ? 'listing' : 'listings'},{' '}
+          <button type="button" onClick={onShowUnverified}>show them</button>
+        </p>
+      )}
       <div className="empty-day-links">
         <button type="button" className="empty-day-suggest" onClick={onSuggest}>
           Know one? Tell us
@@ -204,11 +217,15 @@ function Home() {
   const [remindState, setRemindState]     = useState<{
     seriesId: string; seriesName: string; nextDate: string | null
   } | null>(null)
+  const [showUnverified, setShowUnverified] = useState(false)
 
   useEffect(() => {
     try {
       const t = localStorage.getItem('stagebase-theme')
       if (t === 'light' || t === 'dark') setTheme(t as 'light' | 'dark')
+    } catch {}
+    try {
+      if (localStorage.getItem('stagebase-show-unverified') === 'true') setShowUnverified(true)
     } catch {}
   }, [])
 
@@ -223,35 +240,65 @@ function Home() {
     }
   }, [theme])
 
+  useEffect(() => {
+    try {
+      if (showUnverified) {
+        localStorage.setItem('stagebase-show-unverified', 'true')
+      } else {
+        localStorage.removeItem('stagebase-show-unverified')
+      }
+    } catch {}
+  }, [showUnverified])
+
   const searching = q.trim() !== ''
 
   function matchesCat(e: Event) {
     return activeCat === 'all' || e.category === activeCat
   }
 
+  function matchesStatus(e: Event) {
+    return showUnverified || e.status !== 'unverified'
+  }
+
   const dayCounts = useMemo<Record<string, number>>(() => {
     const counts: Record<string, number> = {}
     for (const e of events) {
-      if (matchesCat(e) && (!searching || fuzzyScore(q, e) > 0)) {
+      if (matchesCat(e) && matchesStatus(e) && (!searching || fuzzyScore(q, e) > 0)) {
         counts[e.date] = (counts[e.date] ?? 0) + 1
       }
     }
     return counts
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, activeCat, searching, q])
+  }, [events, activeCat, searching, q, showUnverified])
 
   const filtered = events
-    .filter(e => e.date === selectedDate && matchesCat(e))
+    .filter(e => e.date === selectedDate && matchesCat(e) && matchesStatus(e))
     .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
 
   const searchResults = searching
     ? events
-        .filter(e => matchesCat(e) && fuzzyScore(q, e) > 0)
+        .filter(e => matchesCat(e) && matchesStatus(e) && fuzzyScore(q, e) > 0)
         .sort((a, b) => {
           const dc = a.date.localeCompare(b.date)
           return dc !== 0 ? dc : (a.start_time ?? '').localeCompare(b.start_time ?? '')
         })
     : []
+
+  // Count of unverified events that the chip would add (for label + empty-day message).
+  const unverifiedCountForDay = useMemo(() => {
+    if (searching) {
+      return events.filter(e => matchesCat(e) && e.status === 'unverified' && fuzzyScore(q, e) > 0).length
+    }
+    return events.filter(e => e.date === selectedDate && matchesCat(e) && e.status === 'unverified').length
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, activeCat, q, searching, selectedDate])
+
+  // Visible events (respects status filter) — used for EmptyDay next-day chips.
+  const visibleEvents = useMemo(
+    () => events.filter(e => matchesStatus(e)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events, showUnverified],
+  )
 
   const searchByDate: Record<string, Event[]> = {}
   for (const e of searchResults) {
@@ -322,6 +369,17 @@ function Home() {
               {label}
             </button>
           ))}
+          <span className="unv-sep" aria-hidden />
+          <button
+            type="button"
+            className="unv-chip"
+            aria-pressed={showUnverified}
+            onClick={() => setShowUnverified(v => !v)}
+          >
+            {showUnverified ? <IcoUnverifiedBadge /> : <IcoPlus />}
+            <span>Unverified ({unverifiedCountForDay})</span>
+            {showUnverified && <IcoX />}
+          </button>
         </nav>
       </section>
 
@@ -329,7 +387,13 @@ function Home() {
         <p className="empty">No results for &ldquo;{q}&rdquo;</p>
       )}
       {!searching && filtered.length === 0 && (
-        <EmptyDay dayLabel={dayLabel} events={events} onSuggest={() => setSuggestOpen(true)} />
+        <EmptyDay
+          dayLabel={dayLabel}
+          events={visibleEvents}
+          unverifiedCount={unverifiedCountForDay}
+          onShowUnverified={() => setShowUnverified(true)}
+          onSuggest={() => setSuggestOpen(true)}
+        />
       )}
       {(searching ? searchResults.length > 0 : filtered.length > 0) && (
         <main className="grid">

@@ -301,6 +301,34 @@ header.top {
   box-shadow: 3px 3px 0 var(--ink2);
 }
 
+/* ── Unverified chip ─────────────────────────────────────────────────── */
+.cats .unv-sep {
+  flex: none; width: 3px; background: var(--ink1);
+  margin: 0 4px 0 6px;
+}
+.cats button.unv-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-style: dashed; color: var(--ink3);
+  padding: 6px 10px 6px 8px;
+}
+.cats button.unv-chip svg { width: 16px; height: 16px; flex: none }
+.cats button.unv-chip[aria-pressed="true"] {
+  background: var(--tint); color: var(--text);
+  box-shadow: 3px 3px 0 var(--ink2);
+}
+
+/* empty-day unverified sub-line */
+.empty-day p.unv-line {
+  font: 600 16px var(--font-body); text-transform: none;
+  color: var(--text); margin: 4px 0 0;
+}
+.empty-day p.unv-line button {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: 800 16px var(--font-body); color: var(--ink1);
+  text-decoration: underline; text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+
 /* ── Event grid ──────────────────────────────────────────────────────── */
 /* #page-root is the query container. Its content-box narrows by --sb-panel-w
    when the chat panel is docked, so the grid responds to the actual available
