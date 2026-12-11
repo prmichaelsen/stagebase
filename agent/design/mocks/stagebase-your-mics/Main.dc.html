@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your mics, cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}a{color:#8080ff}a:hover{color:#b3b3ff}svg{display:block}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:3px solid #8080ff}
+.top span{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase}
+.ib{flex:none;width:40px;height:40px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;display:flex;align-items:center;justify-content:center}
+.fh h3{font:400 22px/1 "Archivo Black";text-transform:uppercase;margin:18px 0 6px;color:#8080ff;position:relative;isolation:isolate}
+.fh h3::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:#4b4bd6;mix-blend-mode:screen;z-index:-1}
+.lab{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:22px 0 8px}
+.mc{display:inline-flex;align-items:center;gap:4px;border:2px dashed #8080ff;padding:4px 8px;font:800 12px Archivo;letter-spacing:1px;text-transform:uppercase;color:#a9a9c4}
+.mc.on{border-style:solid;background:#8080ff;color:#0f0f11}.mc.pend{border-style:solid;background:#1b1b38;color:#e8e8ea}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;font:800 13px Archivo;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;box-shadow:3px 3px 0 #4b4bd6}
+.tl{border:3px solid #8080ff}.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px}.trow+.trow{border-top:2px solid #1b1b38}
+.trow b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px}.trow span{font-size:14px;color:#a9a9c4}
+.tog{width:52px;height:30px;border:3px solid #8080ff;background:#8080ff;position:relative;flex:none;padding:0}
+.tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:#0f0f11}
+.tog.no{background:#0f0f11}.tog.no::after{right:auto;left:2px;background:#8080ff}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{min-height:44px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;font:800 13px Archivo;text-transform:uppercase;letter-spacing:.5px;padding:8px 14px}
+.opts button[aria-pressed=true]{background:#8080ff;color:#0f0f11;box-shadow:3px 3px 0 #4b4bd6}
+.send{display:block;width:100%;margin-top:22px;border:3px solid #8080ff;background:#8080ff;color:#0f0f11;font:800 15px Archivo;text-transform:uppercase;letter-spacing:1px;padding:13px;text-align:center;text-decoration:none}
+.fine{font-size:13px;color:#a9a9c4;margin:10px 0 0;line-height:1.45}
+.lk{color:#8080ff;font:800 13px Archivo;letter-spacing:.5px;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;padding:12px 0;display:inline-block}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1400px; box-sizing: border-box; background: #0f0f11; color: #e8e8ea; font-family: Archivo, system-ui, sans-serif; font-size: 16px">
+  <div class="top"><a class="ib" href="#" aria-label="All events"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><span>Signed in as Dana R.</span></div>
+  <div style="padding: 0 16px 32px">
+    <div class="fh"><h3 data-t="Your mics">Your mics</h3></div>
+    <p style="margin: 0; font-size: 15px; color: #a9a9c4; line-height: 1.45">Everything you host on Stagebase.</p>
+      <div style="border: 3px solid #8080ff; padding: 14px; margin-top: 14px"><div style="font: 400 18px/1.15 'Archivo Black'; text-transform: uppercase">Pho Cao Open Mic</div><div style="font-size: 14px; color: #a9a9c4; margin-top: 4px">Sundays · 6:30 PM · Pho Cao, Scottsdale</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px"><span class="mc on">On</span><span style="font-weight: 600; font-size: 15px">Next: Sun Dec 13</span></div><div style="display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: #a9a9c4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span>14 reminders</span></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px"><a class="btn" href="#">Edit</a><a class="btn" href="#">Schedule</a><a class="btn" href="#">Skip dates</a></div></div>
+      <div style="border: 3px solid #8080ff; padding: 14px; margin-top: 14px"><div style="font: 400 18px/1.15 'Archivo Black'; text-transform: uppercase">Laugh Lab Tuesdays</div><div style="font-size: 14px; color: #a9a9c4; margin-top: 4px">Tuesdays · 8:00 PM · The Hidden House, Phoenix</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px"><span class="mc ">Skipping Dec 15</span><span style="font-weight: 600; font-size: 15px">Next: Tue Dec 22</span></div><div style="display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: #a9a9c4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span>6 reminders</span></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px"><a class="btn" href="#">Edit</a><a class="btn" href="#">Schedule</a><a class="btn" href="#">Skip dates</a></div></div>
+      <div style="border: 3px solid #8080ff; padding: 14px; margin-top: 14px"><div style="font: 400 18px/1.15 'Archivo Black'; text-transform: uppercase">Lamp Post Blues Jam</div><div style="font-size: 14px; color: #a9a9c4; margin-top: 4px">Thursdays · 7:00 PM · The Lamp Post, Tempe</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px"><span class="mc ">Paused</span><span style="font-weight: 600; font-size: 15px">No dates showing</span></div><div style="display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: #a9a9c4"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span>3 reminders</span></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px"><a class="btn" href="#">Edit</a><a class="btn" href="#">Schedule</a><a class="btn" href="#">Skip dates</a></div></div>
+      <div style="border: 3px dashed #8080ff; padding: 14px; margin-top: 14px"><div style="font: 400 18px/1.15 'Archivo Black'; text-transform: uppercase">Mesa Poetry Night</div><div style="font-size: 14px; color: #a9a9c4; margin-top: 4px">Fridays · 7:30 PM · Inkwell Books, Mesa</div><div style="margin-top: 12px"><span class="mc pend">Pending claim</span></div><p style="margin: 8px 0 0; font-size: 14px; color: #a9a9c4; line-height: 1.45">Post your code SB-4K7Q somewhere public, then add the link. Once we've seen it, you can edit the listing.</p><a class="btn" href="#" style="margin-top: 14px">Finish your claim</a></div>
+    <span class="lab">Weekly check-in by</span>
+    <div class="tl">
+      <div class="trow"><div><b>Email</b><span>dana.r@example.com</span></div><button class="tog" aria-label="Email check-ins on" aria-pressed="true"></button></div>
+      <div class="trow"><div><b>Text</b><span>(602) 555-0100</span></div><button class="tog no" aria-label="Text check-ins off" aria-pressed="false"></button></div>
+    </div>
+    <p class="fine">You get this the morning after each mic.</p>
+    <a class="send" href="#">List another mic</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
