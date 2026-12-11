@@ -40,9 +40,9 @@ with sync_playwright() as p:
     # 1. Find a detail page link on the home page
     print(f"\n[1] Discovering detail page link from {BASE_URL} ...")
     page.goto(BASE_URL, wait_until="networkidle", timeout=30_000)
-    detail_link = page.query_selector("a.acts-details")
+    detail_link = page.query_selector("a.det-chip")
     if not detail_link:
-        fail("No 'Details >' link found on home page — detail route may not be rendering")
+        fail("No 'Details >' chip found on home page — detail route may not be rendering")
         browser.close()
     else:
         href = detail_link.get_attribute("href") or ""
@@ -111,8 +111,46 @@ with sync_playwright() as p:
             except Exception as e:
                 fail(f"OG image check error: {e}")
 
+            # 4b. Category badge on detail page matches card badge shape/type/size
+            print(f"\n[4b] Checking category badge parity (detail vs card) ...")
+            # Open chat to load the badge (badge is in det-hero, always visible)
+            det_badge = page.query_selector(".det-hero .cat")
+            if not det_badge:
+                fail("No .cat badge found on detail page hero")
+            else:
+                badge_styles = page.evaluate("""(el) => {
+                    const cs = getComputedStyle(el);
+                    return {
+                        textTransform: cs.textTransform,
+                        fontSize: cs.fontSize,
+                        letterSpacing: cs.letterSpacing,
+                        fontWeight: cs.fontWeight,
+                    }
+                }""", det_badge)
+                # Navigate home to check card badge
+                page.goto(BASE_URL, wait_until="networkidle", timeout=15_000)
+                card_badge = page.query_selector(".card .cat")
+                if not card_badge:
+                    fail("No .cat badge on home page card")
+                else:
+                    card_styles = page.evaluate("""(el) => {
+                        const cs = getComputedStyle(el);
+                        return {
+                            textTransform: cs.textTransform,
+                            fontSize: cs.fontSize,
+                            letterSpacing: cs.letterSpacing,
+                            fontWeight: cs.fontWeight,
+                        }
+                    }""", card_badge)
+                    for prop in ["textTransform", "fontSize", "letterSpacing", "fontWeight"]:
+                        if badge_styles[prop] != card_styles[prop]:
+                            fail(f"Badge {prop} differs: detail={badge_styles[prop]!r} card={card_styles[prop]!r}")
+                        else:
+                            ok(f"Badge {prop} matches: {badge_styles[prop]!r}")
+
             # 5. Form controls >= 16px
             print(f"\n[4] Checking form control font sizes ...")
+            page.goto(detail_url, wait_until="networkidle", timeout=15_000)
             for sel in ["input", "textarea", "select"]:
                 for el in page.query_selector_all(sel):
                     if not el.is_visible():

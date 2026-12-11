@@ -30,6 +30,29 @@ export CLOUDFLARE_ACCOUNT_ID=<your-account-id>
 pnpm deploy
 ```
 
+## Code structure
+
+```
+src/
+  components/      one component per file (PascalCase.tsx)
+  components/icons.tsx   every SVG icon, exported by name — never inline
+  lib/             pure helpers (labels, dates/times, sources, search, chat)
+  routes/          thin: loader, head/meta, component composition only
+  utils/           server functions, DB layer, types, Cloudflare bindings
+  styles.css       global CSS; base classes with context modifiers
+```
+
+Rules:
+- **Route files compose, they don't define.** No icons, label maps, helpers
+  or sub-components defined inside a route file.
+- **One definition per thing.** Every label, icon, formatter and UI piece
+  exists exactly once. Search before writing; extract on second use.
+- **Reasonable file sizes.** Under ~250 lines. Over 300 needs a reason.
+- **Shared CSS bases.** A component's styles use a base class (`.cat`),
+  with context modifiers for colour only (`.card .cat`, `.det-hero .cat`).
+- **iOS 16px input rule.** Every `<input>`, `<textarea>`, `<select>` must
+  be `font-size: 16px` or larger. Enforced by `tests/check-input-font-size.py`.
+
 ## License
 
 Stagebase is open source under the
