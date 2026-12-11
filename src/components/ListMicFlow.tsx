@@ -279,6 +279,10 @@ export function ListMicFlow() {
   const stepTotal = '3'
 
   function goBack() {
+    if (step === 1) {
+      if (window.history.length > 1) { window.history.back() } else { window.location.href = '/' }
+      return
+    }
     if (step === 2 && dMode === 'parsed') { setDMode('describe'); return }
     if (step === 2) { setStep(1); return }
     if (step === 3) { setStep(2); return }
@@ -327,11 +331,9 @@ export function ListMicFlow() {
   return (
     <div className="lmf">
       <div className="lmf-top">
-        {step > 1 && (
-          <button type="button" className="ico-btn" aria-label="Back" onClick={goBack}>
-            <IcoBack />
-          </button>
-        )}
+        <button type="button" className="ico-btn" aria-label="Back" onClick={goBack}>
+          <IcoBack />
+        </button>
         <span className="lmf-breadcrumb">
           List your mic · step {stepLabel} of {stepTotal}
         </span>
@@ -341,7 +343,7 @@ export function ListMicFlow() {
         {step === 1 && (
           <>
             <div className="lmf-header">
-              <h3 className="lmf-title">Basics</h3>
+              <h3 className="lmf-title" data-t="Basics">Basics</h3>
             </div>
             <Step1
               name={name} venue={venue} category={category} schedule={schedule}
@@ -355,7 +357,7 @@ export function ListMicFlow() {
         {step === 2 && (
           <>
             <div className="lmf-header">
-              <h3 className="lmf-title">Details</h3>
+              <h3 className="lmf-title" data-t="Details">Details</h3>
               <div className="lmf-tabs">
                 <button
                   type="button"
@@ -404,7 +406,7 @@ export function ListMicFlow() {
         {step === 3 && (
           <>
             <div className="lmf-header">
-              <h3 className="lmf-title">You</h3>
+              <h3 className="lmf-title" data-t="You">You</h3>
             </div>
             {submitError && <p className="lmf-error">{submitError}</p>}
             <Step3 onSubmit={handleSubmit} />
