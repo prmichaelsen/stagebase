@@ -12,7 +12,7 @@ svg{display:block}.wrap{padding:0 16px}
 .hosted{display:flex;gap:10px;align-items:flex-start}.hosted svg{width:24px;height:24px;flex:none;color:var(--ink1);margin-top:2px}
 .hosted b{display:block;font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:5}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:4px solid var(--ink1);padding:14px 16px 24px;max-height:90vh;overflow:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:4px solid var(--ink1);padding:14px 16px 24px;max-height:96vh;overflow:auto}
 .fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
 .fh h3{font:400 22px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 0;color:var(--ink1);position:relative;isolation:isolate}
 .fh h3::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
@@ -49,4 +49,17 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
-.tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox hosted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg><div><b>Kept current by the host</b><p>Updated by Dana R., host, on Dec 9. Sign-up 6:00 PM at the bar. No cover.</p></div></div></div><div class="wrap bg"><h2>Next dates</h2><p>Sun Dec 13 · <s>Sun Dec 20</s> skipped · Sun Dec 27</p></div></body></html>
+.tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
+.mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
+.mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
+.mail .bd{padding:16px 14px}.mail .bd p{margin:0 0 12px;line-height:1.5}
+.mail .note{border-left:4px solid var(--ink1);padding:4px 0 4px 12px;color:var(--muted);font-style:italic;margin:0 0 12px}
+.phone{padding:16px 14px}.phone .who{text-align:center;font:800 13px Archivo;letter-spacing:1px;color:var(--muted);margin-bottom:14px}
+.bub{max-width:86%;background:var(--tint);border-radius:18px 18px 18px 4px;padding:11px 14px;line-height:1.45;font-size:15px;margin-bottom:8px}
+.bub a{color:var(--ink1);font-weight:600;word-break:break-all}
+.ask{font:800 15px Archivo;margin:2px 0 14px;line-height:1.4}
+.ch{display:block;width:100%;text-align:left;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 15px Archivo;text-transform:uppercase;letter-spacing:.5px;padding:14px;margin-top:8px}
+.ch small{display:block;font:400 14px Archivo;text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
+.ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
+.sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
+.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox hosted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg><div><b>Kept current by the host</b><p>Updated by Dana R., host, on Dec 9. Sign-up 6:00 PM at the bar. No cover.</p></div></div></div><div class="wrap bg"><h2>Next dates</h2><p>Sun Dec 13 · <s>Sun Dec 20</s> skipped · Sun Dec 27</p></div></body></html>

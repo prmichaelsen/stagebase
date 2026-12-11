@@ -25,7 +25,7 @@ svg{display:block}.wrap{padding:0 16px}
 .hosted{display:flex;gap:10px;align-items:flex-start}.hosted svg{width:24px;height:24px;flex:none;color:var(--ink1);margin-top:2px}
 .hosted b{display:block;font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:5}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:4px solid var(--ink1);padding:14px 16px 24px;max-height:90vh;overflow:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:4px solid var(--ink1);padding:14px 16px 24px;max-height:96vh;overflow:auto}
 .fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
 .fh h3{font:400 22px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 0;color:var(--ink1);position:relative;isolation:isolate}
 .fh h3::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
@@ -62,7 +62,20 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
-.tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}`;
+.tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
+.mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
+.mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
+.mail .bd{padding:16px 14px}.mail .bd p{margin:0 0 12px;line-height:1.5}
+.mail .note{border-left:4px solid var(--ink1);padding:4px 0 4px 12px;color:var(--muted);font-style:italic;margin:0 0 12px}
+.phone{padding:16px 14px}.phone .who{text-align:center;font:800 13px Archivo;letter-spacing:1px;color:var(--muted);margin-bottom:14px}
+.bub{max-width:86%;background:var(--tint);border-radius:18px 18px 18px 4px;padding:11px 14px;line-height:1.45;font-size:15px;margin-bottom:8px}
+.bub a{color:var(--ink1);font-weight:600;word-break:break-all}
+.ask{font:800 15px Archivo;margin:2px 0 14px;line-height:1.4}
+.ch{display:block;width:100%;text-align:left;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 15px Archivo;text-transform:uppercase;letter-spacing:.5px;padding:14px;margin-top:8px}
+.ch small{display:block;font:400 14px Archivo;text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
+.ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
+.sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
+.sub2 .opts{margin-bottom:10px}`;
 const head=(t,close=true)=>`<div class="fh"><h3 data-t="${t}">${t}</h3>${close?`<button class="ib" aria-label="Close">${X}</button>`:''}</div>`;
 const page=(body)=>`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet"><script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;})();</script><style>${css}</style></head><body>${body}</body></html>`;
 const event=(box)=>`<div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2>${box}</div>`;
@@ -78,6 +91,8 @@ const F={
 <label class="lab">Your name</label><input placeholder="As it should appear on the listing" value="Dana R.">
 <span class="lab">You are the</span><div class="opts"><button aria-pressed="true">Host</button><button aria-pressed="false">Venue staff</button><button aria-pressed="false">Booker</button></div>
 <label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
+<label class="lab">Your phone<small>optional, for texts</small></label><input type="tel" placeholder="(602) 555-0100">
+<span class="lab">Weekly check-in by</span><div class="opts"><button aria-pressed="false">Email</button><button aria-pressed="false">Text</button><button aria-pressed="true">Both</button></div>
 ${ways('code')}<button class="send">Next</button></section>`),
  '3-claim-code':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 2 of 2</p>${head('Post this code')}
 <p class="sub">Put it in a post, story highlight, bio or the venue's page, anywhere the public can see it. You can delete it once we've confirmed.</p>
@@ -102,5 +117,24 @@ ${ways('code')}<button class="send">Next</button></section>`),
 <label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
 ${ways('mail')}<button class="send">Next</button></section>`),
 };
+
+const LINK='stagebase.app/c/7fQ2xa';
+const choices=(pick,extra='')=>[['on',"It's happening",'Sun Dec 20, 6:30 PM as usual'],['skip','Skipping this one','Back for the one after'],['pause',"It's paused",'Off until a date, or until further notice'],['end','Discontinued','The mic has ended']].map(([k,t,d])=>`<button class="ch" aria-pressed="${pick===k}">${t}<small>${d}</small></button>${pick===k?extra:''}`).join('');
+const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host check-in</span></div><div class="wrap">
+<h1 class="title">Pho Cao Open Mic</h1><p class="ask">Is it on for the next one, Sunday Dec 20?</p>${choices(pick,extra)}
+<label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
+<button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
+Object.assign(F,{
+ '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
+<p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
+<button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
+<p class="fine">Or open ${LINK}. You get this the morning after each mic. <b>Change how we reach you</b></p></div></div>`),
+ '9-checkin-text':page(`<div class="phone"><div class="who">STAGEBASE</div><div class="bub">Stagebase: Thanks for running Pho Cao Open Mic last night. Is it on for Sun Dec 20? Tap to confirm, skip or pause: <a>${LINK}</a></div><div class="bub" style="background:transparent;padding:0 4px;font-size:13px;color:var(--muted)">Reply STOP to stop texts.</div></div>`),
+ '10-checkin-page':checkin('skip'),
+ '11-checkin-paused':checkin('pause',`<div class="sub2"><div class="opts"><button aria-pressed="true">Until a date</button><button aria-pressed="false">Indefinitely</button></div><input type="date" value="2027-01-10"></div>`),
+ '12-checkin-sent':page(`<div class="top"><span>Stagebase · host check-in</span></div><div class="wrap"><div class="done" style="padding-top:40px"><div class="ok">${CHECK}</div><h3>Sent</h3><p>The listing now says Pho Cao Open Mic is skipping Sun Dec 20. The 14 people with reminders for it get your note today.</p><button class="send" style="margin-top:0">Edit the listing</button></div></div>`),
+ '13-attendee-notice':page(`<div class="phone"><div class="who">STAGEBASE</div><div class="bub">Stagebase: Pho Cao Open Mic is skipping Sun Dec 20. From the host: "Holiday week. See you Dec 27." <a>stagebase.app/e/pho-cao</a></div></div>
+<div class="mail" style="margin-top:4px"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br><b>Pho Cao Open Mic: skipping Sun Dec 20</b></div><div class="bd"><p>The host says this Sunday's mic is off.</p><p class="note">Holiday week. See you Dec 27.</p><p>Next one: <b>Sun Dec 27, 6:30 PM</b>, Pho Cao, Scottsdale.</p><p class="fine">You set a reminder for this mic. <b>Stop reminders</b></p></div></div>`),
+});
 for(const[k,v]of Object.entries(F))fs.writeFileSync(OUT+k+'.html',v);
 module.exports=Object.keys(F);
