@@ -236,7 +236,7 @@ function cmdList(argv) {
            ON lc.id = (
              SELECT id FROM listing_checks
              WHERE series_id = s.id
-               AND (lc.invalid_reason IS NULL OR lc.invalid_reason = '')
+               AND (invalid_reason IS NULL OR invalid_reason = '')
              ORDER BY checked_at DESC LIMIT 1
            )
     ${where}
@@ -346,7 +346,10 @@ function cmdRecordCheck(argv) {
   }
 
   // Guard: source URL must be live (HTTP 2xx). Skip on --local.
-  if (!fetchUrl2xx(sourceUrl)) {
+  // Skip for 'unverified' and 'cancelled' — the URL documents where we looked,
+  // not what proved it. An unreachable or parked domain is itself meaningful
+  // evidence of non-existence or closure.
+  if (status !== 'unverified' && status !== 'cancelled' && !fetchUrl2xx(sourceUrl)) {
     console.error(
       `--source-url did not return HTTP 2xx: ${sourceUrl}\n` +
       `Verify the URL loads in a browser before recording it as evidence.`
