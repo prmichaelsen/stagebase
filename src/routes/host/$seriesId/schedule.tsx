@@ -45,10 +45,20 @@ const checkAuthFn = createServerFn({ method: 'GET' })
 
 export const Route = createFileRoute('/host/$seriesId/schedule')({
   loader: async ({ params }) => {
-    const [auth, schedData] = await Promise.all([
-      checkAuthFn({ data: { seriesId: params.seriesId } }),
-      getHostScheduleFn({ data: { seriesId: params.seriesId } }),
-    ])
+    let auth: { ok: boolean; name: string | null }
+    let schedData: Awaited<ReturnType<typeof getHostScheduleFn>>
+    try {
+      auth = await checkAuthFn({ data: { seriesId: params.seriesId } })
+    } catch (e) {
+      console.error('[schedule loader] checkAuthFn failed:', e)
+      throw e
+    }
+    try {
+      schedData = await getHostScheduleFn({ data: { seriesId: params.seriesId } })
+    } catch (e) {
+      console.error('[schedule loader] getHostScheduleFn failed:', e)
+      throw e
+    }
     return { auth, schedData }
   },
   component: HostSchedulePage,
