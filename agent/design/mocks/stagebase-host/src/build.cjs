@@ -178,7 +178,7 @@ ${ways('code')}<button class="send">Next</button></section>`),
  '7b-list-details-comedy':lp(2,'Details',mode('form')+`
 <label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Friendly room, mostly new comics. Host does a quick set to open.</textarea>
 ${cost('drink')}
-<span class="lab">Set length</span><div class="setlen"><input value="5"><div class="opts"><button aria-pressed="true">Minutes</button><button aria-pressed="false">Songs</button></div></div>
+<span class="lab">Set length</span><div class="setlen"><input value="5"><span class="u">minutes</span></div>
 <span class="lab">Comedy</span><div class="tl">
 <div class="trow"><div><b>Bringer</b><span>Comics bring people to get a spot</span></div><span class="tog"></span></div>
 <div class="trow sub3"><span>People each comic brings</span><div class="step2 sm"><button>&minus;</button><b>2</b><button>+</button></div></div>
@@ -187,7 +187,7 @@ ${cost('drink')}
  '7c-list-details-music':lp(2,'Details',mode('form')+`
 <label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
 ${cost('cover')}
-<span class="lab">Set length<small>either or both</small></span><div class="row2"><div class="setlen"><input value="3"><span class="u">songs</span></div><div class="setlen"><input value="15"><span class="u">minutes</span></div></div>
+<span class="lab">Set length<small>whichever comes first</small></span><div class="setlen"><input value="3"><span class="u">songs</span><span class="u" style="color:var(--muted)">or</span><input value="15"><span class="u">min</span></div>
 
 <label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
  '7d-list-describe':lp(2,'Details',mode('ai')+`
