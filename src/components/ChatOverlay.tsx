@@ -1,15 +1,24 @@
 /**
  * ChatOverlay — shared Ask Stagebase chat panel.
  *
- * ONE instance of this component is used everywhere (home, detail page,
- * any future route). Never redefine ChatOverlay in a route file.
+ * Full-screen on all viewports. Closes on Escape or the X button.
+ * ONE instance is used everywhere (home, detail page, any future route).
+ * Never redefine ChatOverlay in a route file.
  *
  * State lives in localStorage via chat-store.ts so the conversation
  * survives overlay close/reopen and navigation between pages.
+ *
+ * Uses:
+ *   ThinkingDots — animated dots while AI responds
+ *   LinkedReplyText — links referenced mic names in reply text
+ *   RefChipList — paper chips for each referenced event
  */
 
 import { useState, useRef, useEffect } from 'react'
 import { IcoX, IcoChat } from './icons'
+import { ThinkingDots } from './ThinkingDots'
+import { LinkedReplyText } from './LinkedReplyText'
+import { RefChipList } from './RefChip'
 import {
   loadMessages, saveMessages, loadSession, saveSession,
   clearChatStore, sendChatMessage,
@@ -65,7 +74,7 @@ export function ChatOverlay({ onClose }: Props) {
         saveSession(data.session_id)
       }
       if (data.reply) {
-        const withReply: Msg[] = [...next, { role: 'assistant', text: data.reply }]
+        const withReply: Msg[] = [...next, { role: 'assistant', text: data.reply, refs: data.refs }]
         setMsgs(withReply)
         saveMessages(withReply)
       } else {
@@ -90,42 +99,53 @@ export function ChatOverlay({ onClose }: Props) {
   }
 
   return (
-    <div className="chat-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="chat-panel" role="dialog" aria-modal="true" aria-label="Ask Stagebase">
-        <div className="chat-head">
-          <strong>Ask Stagebase</strong>
-          <div className="chat-head-actions">
-            {msgs.length > 0 && (
-              <button type="button" className="chat-new" onClick={newChat}>New chat</button>
-            )}
-            <button type="button" className="chat-close" onClick={onClose} aria-label="Close chat">
-              <IcoX />
-            </button>
-          </div>
-        </div>
-        <div className="chat-msgs" ref={msgsRef}>
-          {msgs.length === 0 && (
-            <p className="chat-msg assistant">What kind of open mic are you looking for tonight?</p>
+    <div className="chat" role="dialog" aria-modal="true" aria-label="Ask Stagebase">
+      <div className="chat-head">
+        <strong data-t="Ask Stagebase">Ask Stagebase</strong>
+        <div className="chat-head-actions">
+          {msgs.length > 0 && (
+            <button type="button" className="chat-new" onClick={newChat}>New chat</button>
           )}
-          {msgs.map((m, i) => (
-            <p key={i} className={`chat-msg ${m.role}`}>{m.text}</p>
-          ))}
-          {busy && <p className="chat-msg assistant busy-dots" role="status" aria-label="Thinking">…</p>}
+          <button type="button" className="chat-x" onClick={onClose} aria-label="Close chat">
+            <IcoX />
+          </button>
         </div>
-        <div className="chat-foot">
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Ask about open mics…"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && send()}
-            disabled={busy}
-            autoFocus
-            style={{ fontSize: '16px' }}
-          />
-          <button type="button" onClick={send} disabled={busy || !input.trim()}>Send</button>
-        </div>
+      </div>
+      <div className="chat-msgs" ref={msgsRef}>
+        {msgs.length === 0 && (
+          <p className="chat-m asst">What kind of open mic are you looking for tonight?</p>
+        )}
+        {msgs.map((m, i) => {
+          const cls = m.role === 'user' ? 'user' : m.role === 'assistant' ? 'asst' : 'err'
+          if (m.role === 'assistant') {
+            return (
+              <div key={i} className="chat-m-block">
+                <p className={`chat-m ${cls}`}>
+                  <LinkedReplyText text={m.text} refs={m.refs} />
+                </p>
+                <RefChipList refs={m.refs} />
+              </div>
+            )
+          }
+          return (
+            <p key={i} className={`chat-m ${cls}`}>{m.text}</p>
+          )
+        })}
+        {busy && <ThinkingDots />}
+      </div>
+      <div className="chat-foot">
+        <input
+          ref={inputRef}
+          type="text"
+          placeholder="Ask about open mics…"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && send()}
+          disabled={busy}
+          autoFocus
+          style={{ fontSize: '16px' }}
+        />
+        <button type="button" onClick={send} disabled={busy || !input.trim()}>Send</button>
       </div>
     </div>
   )

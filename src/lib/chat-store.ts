@@ -40,7 +40,7 @@ function saveRaw(msgs: StoredMessage[]): void {
 }
 
 export function loadMessages(): Msg[] {
-  return loadRaw().map(m => ({ role: m.role as Msg['role'], text: m.text }))
+  return loadRaw().map(m => ({ role: m.role as Msg['role'], text: m.text, refs: m.refs }))
 }
 
 export function saveMessages(msgs: Msg[]): void {
@@ -48,7 +48,7 @@ export function saveMessages(msgs: Msg[]): void {
   const stored: StoredMessage[] = msgs
     .filter((m): m is Msg & { role: 'user' | 'assistant' } =>
       m.role === 'user' || m.role === 'assistant')
-    .map(m => ({ role: m.role, text: m.text }))
+    .map(m => ({ role: m.role, text: m.text, refs: m.refs }))
   saveRaw(stored)
 }
 
