@@ -299,11 +299,15 @@ header.top {
 .card .time { font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1; letter-spacing: -.02em }
 .card .tm { display: flex; align-items: baseline }
 .card .ap { font-family: "Archivo Black", sans-serif; font-size: 17px; margin-left: 4px; color: var(--ink1) }
-.card .cat {
+/* Base category badge — shape, type, padding, tilt. Context overrides colors. */
+.cat {
   flex: none; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;
   font-size: 12px; background: var(--ink1); color: var(--on1);
   padding: 4px 7px; transform: rotate(-2deg); margin-top: 4px;
+  display: inline-block;
 }
+/* Card: indigo-on-white (default from base) */
+.card .cat { margin-top: 4px }
 .card h3 {
   font-family: "Archivo Black", sans-serif; font-weight: 400;
   text-transform: uppercase; font-size: 25px; line-height: .98;
@@ -426,7 +430,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   background: radial-gradient(circle, var(--paper) 1.6px, transparent 2.1px) 0 0 / 7px 7px;
   opacity: .5;
 }
-.det-hero .cat { background: var(--paper); color: var(--text) }
+/* Hero: paper-on-indigo so the badge reads against the dark hero background */
+.det-hero .cat { background: var(--paper); color: var(--text); transform: rotate(-1.5deg) }
 .det-hero h1 {
   font-family: "Archivo Black", sans-serif; font-weight: 400;
   text-transform: uppercase; font-size: 44px; line-height: .9;
@@ -452,6 +457,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 .det-fact svg { flex: none; width: 20px; height: 20px; color: var(--ink1); margin-top: 1px }
 .det-fact b { display: block; font-weight: 800 }
+/* Address on its own line under venue name — no stray separator */
+.det-fact-addr { display: block; font-weight: 600; margin-top: 2px }
 .det-desc { font: 400 17px / 1.55 Archivo, system-ui, sans-serif; margin: 0 }
 .src-box {
   border: 3px solid var(--ink1); background: var(--tint); padding: 14px;
@@ -528,4 +535,43 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   font: 800 13px Archivo, sans-serif; text-transform: uppercase;
   letter-spacing: 1px; color: var(--muted); border-bottom: 3px solid var(--ink1);
   margin: 0;
+}
+
+/* ── SiteFooter ───────────────────────────────────────────────────────── */
+.site-footer {
+  text-align: center; padding: 24px 20px 80px; /* 80px clears the floating Ask btn */
+  font-size: 14px; color: var(--muted); font-family: Archivo, sans-serif;
+}
+.site-footer a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
+.site-footer a:hover { color: var(--ink2) }
+
+/* ── chat-head actions (New chat + close button) ──────────────────────── */
+.chat-head { display: flex; align-items: center; justify-content: space-between }
+.chat-head-actions { display: flex; align-items: center; gap: 8px }
+.chat-new {
+  font: 800 11px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text); background: none; border: 2px solid var(--text);
+  padding: 4px 10px; cursor: pointer;
+}
+.chat-close {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer; color: var(--text);
+}
+.chat-close svg { width: 20px; height: 20px }
+
+/* ── empty-day message ───────────────────────────────────────────────── */
+.empty-day {
+  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px;
+  padding: 24px 0 8px;
+}
+.empty-day p { margin: 0; font: 800 18px "Archivo Black", sans-serif; text-transform: uppercase }
+.empty-day .empty-day-links { display: flex; gap: 16px; flex-wrap: wrap }
+.empty-day .empty-day-links a { font-size: 14px; font-weight: 700; color: var(--ink1); text-decoration: underline }
+.empty-day .next-day-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px }
+.next-day-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--paper); color: var(--ink3);
+  font: 800 11px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  padding: 5px 8px; text-decoration: none; border: 3px solid var(--ink1);
+  box-shadow: 3px 3px 0 var(--ink2); white-space: nowrap;
 }

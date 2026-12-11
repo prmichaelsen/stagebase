@@ -1,4 +1,5 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { SiteFooter } from '../components/SiteFooter'
 
 import appCss from '../styles.css?url'
 
@@ -27,11 +28,21 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  component: RootLayout,
 })
 
 // Inline no-flash script — sets data-theme before CSS paints.
 // Must run synchronously before any stylesheet is applied.
 const NO_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();`
+
+function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <SiteFooter />
+    </>
+  )
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
