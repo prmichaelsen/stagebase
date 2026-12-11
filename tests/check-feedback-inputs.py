@@ -43,22 +43,17 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.goto(URL, wait_until="networkidle", timeout=30_000)
 
-    # Click first event card to get to a detail page
-    first_link = page.query_selector(".card")
-    if first_link:
-        first_link.click()
-        page.wait_for_load_state("networkidle", timeout=10_000)
+    # Navigate directly to a known event detail page
+    page.goto(f"{URL}/e/s_valleybar_su", wait_until="networkidle", timeout=30_000)
 
-        # Click "Something wrong? Tell us" button to open sheet
-        btn = page.query_selector(".det-report")
-        if btn:
-            btn.click()
-            page.wait_for_selector(".fb-sheet", timeout=5_000)
-            check_inputs(page, "correction-sheet")
-        else:
-            failures.append("  [correction-sheet] .det-report button not found on detail page")
+    # Click "Something wrong? Tell us" button to open sheet
+    btn = page.query_selector(".det-report")
+    if btn:
+        btn.click()
+        page.wait_for_selector(".fb-sheet", timeout=5_000)
+        check_inputs(page, "correction-sheet")
     else:
-        failures.append("  [correction-sheet] no .card found on home page")
+        failures.append("  [correction-sheet] .det-report button not found on detail page")
 
     page.close()
 

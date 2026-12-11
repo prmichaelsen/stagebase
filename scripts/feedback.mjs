@@ -38,9 +38,15 @@ function esc(v) {
   return `'${String(v).replace(/'/g, "''")}'`
 }
 
+function flatSql(sql) {
+  // Collapse whitespace so the SQL is a single line — avoids shell
+  // interpretation of \n when passed as a JSON.stringify'd argument.
+  return sql.replace(/\s+/g, ' ').trim()
+}
+
 function query(sql) {
   const result = execSync(
-    `npx wrangler d1 execute ${DB} ${dbFlag()} --json --command ${JSON.stringify(sql)}`,
+    `npx wrangler d1 execute ${DB} ${dbFlag()} --json --command ${JSON.stringify(flatSql(sql))}`,
     { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
   const parsed = JSON.parse(result)
@@ -49,7 +55,7 @@ function query(sql) {
 
 function execute(sql) {
   execSync(
-    `npx wrangler d1 execute ${DB} ${dbFlag()} --command ${JSON.stringify(sql)}`,
+    `npx wrangler d1 execute ${DB} ${dbFlag()} --command ${JSON.stringify(flatSql(sql))}`,
     { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   )
 }
@@ -61,8 +67,8 @@ function cmdList(argv) {
   const status = getArg(argv, '--status') ?? 'open'
   const limit  = parseInt(getArg(argv, '--limit') ?? '50', 10)
 
-  const clauses = [`status = ${esc(status)}`]
-  if (kind) clauses.push(`kind = ${esc(kind)}`)
+  const clauses = [`f.status = ${esc(status)}`]
+  if (kind) clauses.push(`f.kind = ${esc(kind)}`)
 
   const sql = `
     SELECT f.id, f.kind, f.series_id, f.reasons, f.body,
