@@ -98,8 +98,8 @@ ${ways('code')}<button class="send">Next</button></section>`),
 <p class="sub">Put it in a post, story highlight, bio or the venue's page, anywhere the public can see it. You can delete it once we've confirmed.</p>
 <div class="code"><strong>SB-4K7Q</strong><button class="ib" aria-label="Copy code">${COPY}</button></div>
 <label class="lab">Where did you post it?</label><input placeholder="Link to the post or page">
-<button class="send">Check it</button><p class="fine">We look for the code on that page. If it isn't public, we can't see it.</p></section>`),
- '4-claim-sent':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok">${CHECK}</div><h3>Almost there</h3><p>We'll check for the code within a day and email you a sign-in link to edit Pho Cao Open Mic.</p><button class="send" style="margin-top:0">Done</button></div></section>`),
+<button class="send">Send for review</button><p class="fine">A person at Stagebase checks the post by hand, usually within a day. Keep it up until you hear back.</p></section>`),
+ '4-claim-sent':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok">${CHECK}</div><h3>Almost there</h3><p>We'll look at your post within a day and email you a sign-in link to edit Pho Cao Open Mic.</p><button class="send" style="margin-top:0">Done</button></div></section>`),
  '5-host-edit':page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic</span></div><div class="wrap">
 <h1 class="title">Pho Cao Open Mic</h1><p class="meta" style="color:var(--muted)">You're the host. Changes go live right away.</p>
 <div class="row2"><div><label class="lab">Day</label><select><option>Sundays</option></select></div><div><label class="lab">Starts</label><input value="6:30 PM"></div></div>
@@ -125,6 +125,12 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 <label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
 <button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
 Object.assign(F,{
+ '14-review-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: hi@stagebase.app<br><b>Claim to check: Pho Cao Open Mic</b></div><div class="bd">
+<p><b>Dana R.</b> (host) says they run <b>Pho Cao Open Mic</b> and posted code <b>SB-4K7Q</b> here:</p>
+<p><a style="color:var(--ink1);font-weight:600;word-break:break-all">instagram.com/p/C9xk2Lm</a></p>
+<p class="fine" style="margin:0 0 14px">Email: dana@example.com · Phone: (602) 555-0100 · Check-ins by both</p>
+<button class="send" style="margin:0 0 8px">Approve claim</button><button class="send" style="margin:0;background:var(--paper);color:var(--text)">Reject</button>
+<p class="fine">Approving emails Dana a sign-in link. Rejecting tells them we couldn't find the code.</p></div></div>`),
  '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
 <p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
 <button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
