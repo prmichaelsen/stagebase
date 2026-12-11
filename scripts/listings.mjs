@@ -3,12 +3,13 @@
  * Stagebase data script — write path for stagebase-scout and stagebase-validator.
  *
  * Subcommands:
- *   list          List series with status, evidence, last check (JSON output)
- *   propose       Propose a new pending series from a JSON file
- *   record-check  Record a validation verdict for a series
- *   series list   Alias: list
- *   series update Alias: record-check
- *   <file.json>   Shorthand for propose <file.json>
+ *   list            List series with status, evidence, last check (JSON output)
+ *   propose         Propose a new pending series from a JSON file
+ *   record-check    Record a validation verdict for a series
+ *   series list     Alias: list
+ *   series update   Alias: record-check
+ *   series promote  Promote a verified series from pending → active
+ *   <file.json>     Shorthand for propose <file.json>
  *
  * Global flags: --local   use local D1 (for tests)
  *
@@ -22,6 +23,7 @@
  *   node scripts/listings.mjs series list --status unverified
  *   node scripts/listings.mjs series update --id s_foo --status cancelled \
  *     --source-url https://example.com --source-text "venue closed"
+ *   node scripts/listings.mjs series promote --id s_81aa4270
  */
 
 import { execSync } from 'node:child_process'
@@ -261,13 +263,52 @@ function cmdRecordCheck(argv) {
   }))
 }
 
+// ── series promote ────────────────────────────────────────────────────────
+// Promote a series from lifecycle 'pending' → 'active'.
+// Guard: series must have at least one listing_check with
+// new_status IN ('likely', 'confirmed') — prevents bypassing validation.
+
+function cmdSeriesPromote(argv) {
+  const id = getArg(argv, '--id')
+  if (!id) { console.error('--id is required'); process.exit(1) }
+
+  const existing = query(`SELECT id, name, status FROM series WHERE id = ${esc(id)}`)
+  if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
+  const { name, status: currentStatus } = existing[0]
+
+  if (currentStatus === 'active') {
+    console.log(JSON.stringify({ promoted: false, reason: 'already active', series_id: id, name }))
+    return
+  }
+
+  // Guard: at least one check with new_status IN ('likely', 'confirmed')
+  const checks = query(
+    `SELECT id, new_status FROM listing_checks WHERE series_id = ${esc(id)}
+     AND new_status IN ('likely', 'confirmed') LIMIT 1`
+  )
+  if (!checks.length) {
+    console.error(
+      `Cannot promote ${id} (${name}): no verified check (likely or confirmed) on record.\n` +
+      `Run the validator with record-check --status likely|confirmed first.`
+    )
+    process.exit(1)
+  }
+
+  exec(`UPDATE series SET status = 'active', updated_at = unixepoch() WHERE id = ${esc(id)};`)
+  console.log(JSON.stringify({
+    promoted: true, series_id: id, name,
+    old_status: currentStatus, new_status: 'active',
+    verified_by: checks[0].new_status,
+  }))
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2).filter(a => a !== '--local')
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
-  console.error('Subcommands: list, propose, record-check, series list, series update')
+  console.error('Subcommands: list, propose, record-check, series list, series update, series promote')
   process.exit(1)
 }
 
@@ -283,12 +324,13 @@ if (sub === 'list') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))
   else if (sub2 === 'update') cmdRecordCheck(args.slice(2))
+  else if (sub2 === 'promote') cmdSeriesPromote(args.slice(2))
   else { console.error(`Unknown series subcommand: ${sub2}`); process.exit(1) }
 } else if (sub.endsWith('.json') || sub.includes('/')) {
   // Shorthand: node scripts/listings.mjs <file.json> → propose
   cmdPropose(args)
 } else {
   console.error(`Unknown subcommand: ${sub}`)
-  console.error('Subcommands: list, propose, record-check, series list, series update')
+  console.error('Subcommands: list, propose, record-check, series list, series update, series promote')
   process.exit(1)
 }
