@@ -69,6 +69,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
 .step2 span{margin-left:12px;font-weight:800}
 .sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
+.setlen{display:flex;gap:10px;align-items:center}.setlen input{width:84px;flex:none}.setlen .u{font-weight:800}
+.tl{border:3px solid var(--ink1)}.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px}.trow+.trow{border-top:2px solid var(--tint)}
+.trow b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px}.trow div>span{font-size:14px;color:var(--muted)}
+.trow.sub3{background:var(--tint);font-weight:600;font-size:15px}.step2.sm button{width:38px;height:38px}.step2.sm b{width:42px;height:38px}
+.sub3b{margin-top:8px}.trow .step2 b{display:flex;margin:0;font:800 16px Archivo;letter-spacing:0}
+.parsed{border:3px solid var(--ink1)}.prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px}.prow+.prow{border-top:2px solid var(--tint)}
+.prow b{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}.prow span{line-height:1.4}.prow .ib{width:40px;height:40px}.prow .ib svg{width:18px;height:18px}
+.prow.miss{background:var(--tint)}.prow.miss span{color:var(--muted);font-style:italic}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -112,6 +120,15 @@ ${body}
 <label class="lab">Cost</label><input value="Free">
 <label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
 <button class="send">Save</button><p class="fine" style="margin-bottom:24px">To skip one date, use the check-in we send after each mic. Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
+
+const CAL=sv('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>');
+const PEN=sv('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>');
+const lp=(n,t,body,btn,after='')=>page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>List your mic · step ${n} of 3</span></div><div class="wrap">
+<div class="fh" style="margin-top:14px"><h3 data-t="${t}">${t}</h3></div>${body}<button class="send">${btn}</button>${after}<div style="height:24px"></div></div>`);
+const mode=m=>`<div class="opts" style="margin:6px 0 4px"><button aria-pressed="${m==='form'}">Fill in the form</button><button aria-pressed="${m==='ai'}">Just describe it</button></div>`;
+const cost=pick=>`<span class="lab">Cost</span><div class="opts"><button aria-pressed="${pick==='free'}">Free</button><button aria-pressed="${pick==='cover'}">Cover</button><button aria-pressed="${pick==='drink'}">Buy something</button></div>
+<div class="sub3b">${pick==='cover'?'<div class="setlen"><span class="u">$</span><input value="5"><span class="u">at the door</span></div>':'<input value="One drink minimum">'}</div>`;
+const pr=(k,v,miss)=>`<div class="prow${miss?' miss':''}"><div><b>${k}</b><span>${v}</span></div><button class="ib" aria-label="Edit ${k}">${miss?'<b style="font:800 12px Archivo">ADD</b>':PEN}</button></div>`;
 const F={
  '1-claim-entry':page(event(unverifiedBox)+`<div class="wrap"><div class="hostrow"><p><b>Run this mic?</b> Claim it to keep the day, time and sign-up current.</p><button class="btn">Claim it</button></div></div>`),
  '2-claim-who':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 1 of 2</p>${head('Claim this mic')}
@@ -139,13 +156,45 @@ ${ways('code')}<button class="send">Next</button></section>`),
  '5b-cadence-date':cad('month','date'),
  '5c-cadence-weeks':cad('week'),
  '6-event-hosted':page(event(hostedBox)+`<div class="wrap bg"><h2>Next dates</h2><p>Sun Dec 13 · <s>Sun Dec 20</s> skipped · Sun Dec 27</p></div>`),
- '7-host-submit':page(`<div class="wrap bg"><h2>Friday</h2><p>Nothing listed for Friday yet.</p></div><div class="scrim"></div><section class="sheet" role="dialog">${head('List your mic')}
-<p class="sub">You host it, so you can list it now and edit it any time.</p>
-<label class="lab">Name of the mic</label><input placeholder="e.g. Friday Night Songwriters">
-<label class="lab">Venue</label><input placeholder="Venue name and city">
-<div class="row2"><div><label class="lab">Day</label><input placeholder="Fridays"></div><div><label class="lab">Starts</label><input placeholder="8 PM"></div></div>
+ '7-list-basics':lp(1,'Basics',`<p class="sub">You host it, so you can list it now and edit it any time.</p>
+<label class="lab">Name of the mic</label><input value="Laugh Lab Tuesdays">
+<label class="lab">Venue</label><input value="The Hidden House, Phoenix">
+<span class="lab">What kind</span><div class="opts"><button aria-pressed="true">Comedy</button><button aria-pressed="false">Music</button><button aria-pressed="false">Poetry</button><button aria-pressed="false">Open jam</button><button aria-pressed="false">Variety</button></div>
+<span class="lab">When</span><button class="way" aria-pressed="false">${CAL}<div><b>Every Tuesday, 8:00 PM</b><span>Sign-up 7:30 PM. Tap to change the schedule.</span></div></button>`,'Next'),
+ '7b-list-details-comedy':lp(2,'Details',mode('form')+`
+<label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Friendly room, mostly new comics. Host does a quick set to open.</textarea>
+${cost('drink')}
+<span class="lab">Set length</span><div class="setlen"><input value="5"><div class="opts"><button aria-pressed="true">Minutes</button><button aria-pressed="false">Songs</button></div></div>
+<span class="lab">Comedy</span><div class="tl">
+<div class="trow"><div><b>Bringer</b><span>Comics bring people to get a spot</span></div><span class="tog"></span></div>
+<div class="trow sub3"><span>People each comic brings</span><div class="step2 sm"><button>&minus;</button><b>2</b><button>+</button></div></div>
+<div class="trow"><div><b>Bucket mic</b><span>Names drawn at random, not first come</span></div><span class="tog no"></span></div></div>
+<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Clean sets only. Light at 4:30."></textarea>`,'Next'),
+ '7c-list-details-music':lp(2,'Details',mode('form')+`
+<label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
+${cost('cover')}
+<span class="lab">Set length<small>either or both</small></span><div class="row2"><div class="setlen"><input value="3"><span class="u">songs</span></div><div class="setlen"><input value="15"><span class="u">minutes</span></div></div>
+
+<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
+ '7d-list-describe':lp(2,'Details',mode('ai')+`
+<p class="sub">Write it the way you'd tell a friend. We'll pull out the details and show you before anything is saved.</p>
+<textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 people and you're guaranteed a spot. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
+`,'Read it for me'),
+ '7e-list-parsed':lp(2,"Here's what we got",`<p class="sub">From your description. Tap anything that's wrong.</p>
+<div class="parsed">
+${pr('When','Every Tuesday, show 8:00 PM, sign-up 7:30 PM')}
+${pr('Description','Mostly newer comics, super supportive room.')}
+${pr('Cost','Free, one drink minimum')}
+${pr('Set length','5 minutes')}
+${pr('Bringer','Yes, 2 people each')}
+${pr('Bucket mic','Not mentioned',true)}
+${pr('Other notes','Light at 4:30. Bring 2 and your spot is guaranteed.')}
+</div>`,'Looks right','<button class="send" style="margin-top:8px;background:var(--paper);color:var(--text)">Edit the description</button>'),
+ '7f-list-contact':lp(3,'You',`<label class="lab">Your name</label><input value="Dana R.">
 <label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
-${ways('mail')}<button class="send">Next</button></section>`),
+<label class="lab">Your phone<small>optional, for texts</small></label><input type="tel" placeholder="(602) 555-0100">
+<span class="lab">Weekly check-in by</span><div class="opts"><button aria-pressed="false">Email</button><button aria-pressed="false">Text</button><button aria-pressed="true">Both</button></div>
+${ways('code')}`,'Finish sign-up','<p class="fine">Your listing shows as pending until we\'ve checked it\'s yours.</p>'),
 };
 
 const LINK='stagebase.app/c/7fQ2xa';

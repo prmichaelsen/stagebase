@@ -56,6 +56,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
 .step2 span{margin-left:12px;font-weight:800}
 .sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
+.setlen{display:flex;gap:10px;align-items:center}.setlen input{width:84px;flex:none}.setlen .u{font-weight:800}
+.tl{border:3px solid var(--ink1)}.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px}.trow+.trow{border-top:2px solid var(--tint)}
+.trow b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px}.trow div>span{font-size:14px;color:var(--muted)}
+.trow.sub3{background:var(--tint);font-weight:600;font-size:15px}.step2.sm button{width:38px;height:38px}.step2.sm b{width:42px;height:38px}
+.sub3b{margin-top:8px}.trow .step2 b{display:flex;margin:0;font:800 16px Archivo;letter-spacing:0}
+.parsed{border:3px solid var(--ink1)}.prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px}.prow+.prow{border-top:2px solid var(--tint)}
+.prow b{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}.prow span{line-height:1.4}.prow .ib{width:40px;height:40px}.prow .ib svg{width:18px;height:18px}
+.prow.miss{background:var(--tint)}.prow.miss span{color:var(--muted);font-style:italic}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -69,12 +77,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .ch small{display:block;font:400 14px Archivo;text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
 .ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
 .sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
-.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h2>Friday</h2><p>Nothing listed for Friday yet.</p></div><div class="scrim"></div><section class="sheet" role="dialog"><div class="fh"><h3 data-t="List your mic">List your mic</h3><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-<p class="sub">You host it, so you can list it now and edit it any time.</p>
-<label class="lab">Name of the mic</label><input placeholder="e.g. Friday Night Songwriters">
-<label class="lab">Venue</label><input placeholder="Venue name and city">
-<div class="row2"><div><label class="lab">Day</label><input placeholder="Fridays"></div><div><label class="lab">Starts</label><input placeholder="8 PM"></div></div>
-<label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
-<span class="lab">Prove it's yours</span>
-<button class="way" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg><div><b>Post a code</b><span>Put a short code on the mic's Instagram, Facebook, X, Bluesky or website.</span></div></button>
-<button class="way" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><div><b>Email from the venue</b><span>We send a link to an address at the venue's own website.</span></div></button><button class="send">Next</button></section></body></html>
+.sub2 .opts{margin-bottom:10px}</style></head><body><div class="top"><button class="ib" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span>List your mic · step 2 of 3</span></div><div class="wrap">
+<div class="fh" style="margin-top:14px"><h3 data-t="Details">Details</h3></div><div class="opts" style="margin:6px 0 4px"><button aria-pressed="true">Fill in the form</button><button aria-pressed="false">Just describe it</button></div>
+<label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
+<span class="lab">Cost</span><div class="opts"><button aria-pressed="false">Free</button><button aria-pressed="true">Cover</button><button aria-pressed="false">Buy something</button></div>
+<div class="sub3b"><div class="setlen"><span class="u">$</span><input value="5"><span class="u">at the door</span></div></div>
+<span class="lab">Set length<small>either or both</small></span><div class="row2"><div class="setlen"><input value="3"><span class="u">songs</span></div><div class="setlen"><input value="15"><span class="u">minutes</span></div></div>
+
+<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea><button class="send">Next</button><div style="height:24px"></div></div></body></html>
