@@ -1,5 +1,5 @@
 /**
- * Cloudflare Cron handler for StageBase.
+ * Cloudflare Cron handler for Stagebase.
  *
  * Runs daily (see wrangler.jsonc crons trigger).
  * Two jobs:

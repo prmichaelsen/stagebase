@@ -101,6 +101,6 @@ for (const s of SERIES) {
   }
 }
 
-console.log(`-- StageBase event seed: ${inserts.length} events, ${today} to ${horizon}`)
+console.log(`-- Stagebase event seed: ${inserts.length} events, ${today} to ${horizon}`)
 console.log(inserts.join('\n'))
 console.log(`-- Done`)

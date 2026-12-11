@@ -198,7 +198,7 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
     return `[${s.category.toUpperCase()}] ${s.name}${rrule}${time} @ ${s.venue_name}, ${s.venue_city}`
   }).join('\n')
 
-  const systemPrompt = `You are the StageBase assistant — a helpful guide for finding open mics, comedy mics, blues jams, and music events around the Phoenix metro (the Valley). Answer questions using ONLY the data below. Never invent events or venues not in the list.
+  const systemPrompt = `You are the Stagebase assistant — a helpful guide for finding open mics, comedy mics, blues jams, and music events around the Phoenix metro (the Valley). Answer questions using ONLY the data below. Never invent events or venues not in the list.
 
 Today's date: ${today}
 
@@ -275,7 +275,7 @@ function buildIcs(event: {
   const description = event.series_description ?? ''
 
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//StageBase//EN', 'CALSCALE:GREGORIAN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stagebase//EN', 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTART:${dtstart}`,

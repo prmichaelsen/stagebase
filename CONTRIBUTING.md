@@ -1,4 +1,4 @@
-# Contributing to StageBase
+# Contributing to Stagebase
 
 Thanks for your interest in contributing.
 
@@ -17,7 +17,7 @@ You confirm that:
 - The contribution does not knowingly infringe any third-party
   intellectual property rights.
 
-This grant preserves the option to take StageBase private or
+This grant preserves the option to take Stagebase private or
 relicense it in the future while ensuring contributors retain all
 rights to their own work outside of this grant.
 

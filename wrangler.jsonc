@@ -30,6 +30,10 @@
   "triggers": {
     "crons": ["0 8 * * *"]
   },
+  // Serve files from public/ as static assets (favicons, manifests, etc.)
+  "assets": {
+    "binding": "ASSETS"
+  },
   "placement": {
     "mode": "smart"
   },

@@ -1,4 +1,4 @@
-# StageBase
+# Stagebase
 
 Phoenix metro open mic and jam listing site — [stagebase.app](https://stagebase.app)
 
@@ -32,7 +32,7 @@ pnpm deploy
 
 ## License
 
-StageBase is open source under the
+Stagebase is open source under the
 [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
 
 You are free to use, study, modify and distribute this software under those
@@ -41,6 +41,66 @@ as a service, you must make the modified source available to users.
 
 The copyright holder (Patrick Michaelsen) reserves the right to release
 future versions under different terms, including proprietary ones.
+
+## Data scripts
+
+`scripts/listings.mjs` — write path for stagebase-scout and stagebase-validator.
+Neither track may run raw SQL; all data writes go through this script.
+
+```bash
+# List all series with status and last check evidence
+node scripts/listings.mjs list
+node scripts/listings.mjs list --status unverified
+node scripts/listings.mjs list --due-within-days 7
+
+# Propose a new pending series from a JSON file
+node scripts/listings.mjs propose candidate.json
+# or shorthand:
+node scripts/listings.mjs candidate.json
+
+# Record a validation verdict (stagebase-validator)
+node scripts/listings.mjs record-check \
+  --id s_foo \
+  --status likely \
+  --source-url https://venue.example/events \
+  --source-text "open mic every Tuesday 7–10pm" \
+  --checked-at 2026-12-11T16:00:00Z
+
+# Aliases used by stagebase-validator
+node scripts/listings.mjs series list
+node scripts/listings.mjs series update --id s_foo --status cancelled \
+  --source-url https://venue.example --source-text "venue closed"
+
+# Use --local to test against local D1
+node scripts/listings.mjs list --local
+```
+
+**Input format for `propose`** (`candidate.json`):
+
+```json
+{
+  "venue": {
+    "name": "SanTan Brewing",
+    "address": "495 E Warner Rd, Chandler, AZ 85225",
+    "city": "Chandler",
+    "website": "https://santanbrewing.com"
+  },
+  "series": {
+    "name": "SanTan Brewing Open Mic Night",
+    "category": "music_mic",
+    "tags": "[\"free\"]",
+    "rrule": "FREQ=WEEKLY;BYDAY=TU",
+    "start_time": "17:00",
+    "duration_min": 180,
+    "source_url": "https://santanbrewing.com/chandler/events",
+    "source_text": "Open mic every Tuesday 5–8 pm"
+  }
+}
+```
+
+If a series with the same venue + day + start time (within 30 min) already exists,
+`propose` returns `{ "duplicate": true, "existing_id": "...", "existing_name": "..." }`
+and does not write. The validator sets status via `record-check`.
 
 ## Migrations
 

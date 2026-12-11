@@ -1,5 +1,5 @@
 /**
- * Parsing and salvage logic for the Ask StageBase chat JSON response.
+ * Parsing and salvage logic for the Ask Stagebase chat JSON response.
  *
  * The gateway returns JSON shaped like:
  *   {"text":"<reply>","refs":[{"id":"...","name":"...","date":"..."},…]}

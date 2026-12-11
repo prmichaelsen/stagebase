@@ -1,4 +1,4 @@
-// StageBase domain types — mirrors the D1 schema in migrations/0001_initial_schema.sql
+// Stagebase domain types — mirrors the D1 schema in migrations/0001_initial_schema.sql
 // Tags are stored as JSON arrays in D1; hydrated to string[] by db.ts helpers.
 
 export type EventCategory =

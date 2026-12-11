@@ -8,10 +8,17 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'color-scheme', content: 'light dark' },
-      { title: 'StageBase' },
+      { title: 'Stagebase' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
+      // Favicons
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+      { rel: 'icon', href: '/favicon-192.png', type: 'image/png', sizes: '192x192' },
+      { rel: 'icon', href: '/favicon-512.png', type: 'image/png', sizes: '512x512' },
+      { rel: 'manifest', href: '/site.webmanifest' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       {
         rel: 'stylesheet',

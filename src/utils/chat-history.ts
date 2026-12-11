@@ -1,12 +1,12 @@
 /**
- * Shared utilities for Ask StageBase conversation history.
+ * Shared utilities for Ask Stagebase conversation history.
  *
  * Used by:
  *  - api-handler.ts (server): sanitizeHistory validates client-sent history
  *  - Chat components (client): buildHistoryForSend, buildChatRequestBody
  *
  * Ported from patrickslist.blog/src/utils/chat-history.ts; adapted for
- * StageBase (event refs instead of recommendation refs).
+ * Stagebase (event refs instead of recommendation refs).
  */
 
 export const HISTORY_CAP = 10 // max prior turns to include in each request

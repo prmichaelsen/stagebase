@@ -1,4 +1,4 @@
-// D1 query functions for StageBase.
+// D1 query functions for Stagebase.
 // All functions return hydrated JS objects (tags: string[], not tags: string).
 // Schema: migrations/0001_initial_schema.sql
 

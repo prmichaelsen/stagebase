@@ -1,5 +1,5 @@
 /**
- * RRULE expander for StageBase — handles FREQ=WEEKLY;BYDAY=X patterns.
+ * RRULE expander for Stagebase — handles FREQ=WEEKLY;BYDAY=X patterns.
  * Phoenix stays at UTC-7 year-round (no DST). All times stored as local.
  *
  * Supported rrule format:

@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+/**
+ * Stagebase data script — write path for stagebase-scout and stagebase-validator.
+ *
+ * Subcommands:
+ *   list          List series with status, evidence, last check (JSON output)
+ *   propose       Propose a new pending series from a JSON file
+ *   record-check  Record a validation verdict for a series
+ *   series list   Alias: list
+ *   series update Alias: record-check
+ *   <file.json>   Shorthand for propose <file.json>
+ *
+ * Global flags: --local   use local D1 (for tests)
+ *
+ * Examples:
+ *   node scripts/listings.mjs list --status unverified
+ *   node scripts/listings.mjs list --due-within-days 7
+ *   node scripts/listings.mjs propose candidate.json
+ *   node scripts/listings.mjs record-check --id s_foo --status likely \
+ *     --source-url https://example.com --source-text "every Tuesday, 7pm" \
+ *     --checked-at 2026-12-11T16:00:00Z
+ *   node scripts/listings.mjs series list --status unverified
+ *   node scripts/listings.mjs series update --id s_foo --status cancelled \
+ *     --source-url https://example.com --source-text "venue closed"
+ */
+
+import { execSync } from 'node:child_process'
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+const DB = 'stagebase-db'
+const VALID_CHECK_STATUSES = ['confirmed', 'likely', 'unverified', 'cancelled']
+
+// ── helpers ───────────────────────────────────────────────────────────────
+
+function isLocal() { return process.argv.includes('--local') }
+function dbFlag() { return isLocal() ? '--local' : '--remote' }
+
+function getArg(argv, flag) {
+  const i = argv.indexOf(flag)
+  return i !== -1 && i + 1 < argv.length ? argv[i + 1] : null
+}
+
+function esc(v) {
+  if (v == null) return 'NULL'
+  return `'${String(v).replace(/'/g, "''")}'`
+}
+
+function nanoid8() {
+  return randomUUID().replace(/-/g, '').slice(0, 8)
+}
+
+function byDay(rrule) {
+  const m = (rrule ?? '').match(/BYDAY=([A-Z,]+)/)
+  return m ? m[1] : ''
+}
+
+function timeToMin(t) {
+  if (!t) return null
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Run a SELECT query, return rows as array.
+ *  Uses --command (single statement, inline) so wrangler outputs clean JSON. */
+function query(sql) {
+  // Collapse whitespace for the --command argument
+  const oneLiner = sql.replace(/\s+/g, ' ').trim()
+  try {
+    const raw = execSync(
+      `wrangler d1 execute ${DB} ${dbFlag()} --command ${JSON.stringify(oneLiner)} --json`,
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
+    )
+    const parsed = JSON.parse(raw.trim())
+    return parsed[0]?.results ?? []
+  } catch (e) {
+    throw new Error(`Query failed:\n${oneLiner.slice(0, 200)}\n${e.message}`)
+  }
+}
+
+/** Run one or more SQL statements (no return value). */
+function exec(sql) {
+  const f = join(tmpdir(), `stagebase-w-${randomUUID()}.sql`)
+  try {
+    writeFileSync(f, sql)
+    execSync(
+      `wrangler d1 execute ${DB} ${dbFlag()} --file ${JSON.stringify(f)}`,
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] }
+    )
+  } finally {
+    try { unlinkSync(f) } catch {}
+  }
+}
+
+// ── list / series list ────────────────────────────────────────────────────
+// series.status = lifecycle ('active'|'cancelled'|'pending'|'paused')
+// validation_status = last listing_check.new_status, or 'unverified' if no check
+// --status filters by validation_status
+
+function cmdList(argv) {
+  const statusFilter = getArg(argv, '--status')
+  const checkedBefore = getArg(argv, '--checked-before')
+  const dueWithinDays = getArg(argv, '--due-within-days')
+
+  const wheres = [`s.status != 'cancelled'`]  // hide lifecycle-cancelled by default
+  if (statusFilter) {
+    if (statusFilter === 'unverified') {
+      // 'unverified' = no check on record OR last check was 'unverified'
+      wheres.push(`(lc.new_status IS NULL OR lc.new_status = 'unverified')`)
+    } else {
+      wheres.push(`lc.new_status = ${esc(statusFilter)}`)
+    }
+  }
+  if (checkedBefore) {
+    const ep = Math.floor(new Date(checkedBefore).getTime() / 1000)
+    wheres.push(`(s.last_confirmed_at IS NULL OR s.last_confirmed_at < ${ep})`)
+  }
+  if (dueWithinDays) {
+    const cutoff = Math.floor(Date.now() / 1000) - parseInt(dueWithinDays, 10) * 86400
+    wheres.push(`(s.last_confirmed_at IS NULL OR s.last_confirmed_at < ${cutoff})`)
+  }
+  const where = `WHERE ${wheres.join(' AND ')}`
+
+  const rows = query(`
+    SELECT s.id, s.name, s.category, s.status AS lifecycle_status, s.rrule, s.start_time,
+           s.source_url, s.last_confirmed_at,
+           COALESCE(lc.new_status, 'unverified') AS validation_status,
+           v.name AS venue_name, v.address, v.city,
+           lc.source_url AS last_check_url,
+           lc.source_text AS last_check_text,
+           lc.checked_by AS last_check_by,
+           lc.checked_at AS last_check_at
+    FROM series s
+    JOIN venues v ON v.id = s.venue_id
+    LEFT JOIN listing_checks lc
+           ON lc.id = (
+             SELECT id FROM listing_checks
+             WHERE series_id = s.id
+             ORDER BY checked_at DESC LIMIT 1
+           )
+    ${where}
+    ORDER BY COALESCE(lc.new_status, 'unverified'), v.name, s.name
+  `)
+
+  console.log(JSON.stringify(rows, null, 2))
+}
+
+// ── propose / <file.json> ─────────────────────────────────────────────────
+
+function cmdPropose(argv) {
+  const fileArg = argv.find(a => !a.startsWith('-') && (a.endsWith('.json') || a.includes('/')))
+  if (!fileArg) {
+    console.error('propose requires a JSON file argument: node scripts/listings.mjs propose <file.json>')
+    process.exit(1)
+  }
+
+  let input
+  try { input = JSON.parse(readFileSync(fileArg, 'utf8')) } catch (e) {
+    console.error(`Cannot parse ${fileArg}: ${e.message}`)
+    process.exit(1)
+  }
+
+  const { venue, series } = input
+  if (!venue || !series) { console.error('JSON must have "venue" and "series" keys'); process.exit(1) }
+  if (!series.source_url) { console.error('series.source_url is required'); process.exit(1) }
+  if (!series.rrule) { console.error('series.rrule is required'); process.exit(1) }
+
+  const venueId = venue.id ?? `v_${nanoid8()}`
+
+  // Near-duplicate check: same venue + overlapping BYDAY + start_time within 30 min
+  const bd = byDay(series.rrule)
+  if (bd) {
+    const existing = query(
+      `SELECT id, name, start_time FROM series WHERE venue_id = ${esc(venueId)} AND rrule LIKE ${esc(`%BYDAY=${bd}%`)}`
+    )
+    const seriesMin = timeToMin(series.start_time)
+    for (const r of existing) {
+      const diff = Math.abs((seriesMin ?? 0) - (timeToMin(r.start_time) ?? 0))
+      if (diff < 30) {
+        console.log(JSON.stringify({ duplicate: true, existing_id: r.id, existing_name: r.name }))
+        return
+      }
+    }
+  }
+
+  const seriesId = series.id ?? `s_${nanoid8()}`
+  const sql = []
+
+  if (!venue.id) {
+    sql.push(`INSERT OR IGNORE INTO venues (id, name, address, city, website, source_url, created_at, updated_at)
+  VALUES (${esc(venueId)}, ${esc(venue.name)}, ${esc(venue.address ?? null)},
+          ${esc(venue.city ?? 'Phoenix')}, ${esc(venue.website ?? null)},
+          ${esc(series.source_url)}, unixepoch(), unixepoch());`)
+  }
+
+  sql.push(`INSERT OR IGNORE INTO series
+  (id, venue_id, name, category, tags, rrule, start_time, duration_min, status,
+   source_url, created_at, updated_at)
+  VALUES (${esc(seriesId)}, ${esc(venueId)}, ${esc(series.name)}, ${esc(series.category)},
+          ${esc(series.tags ?? '[]')}, ${esc(series.rrule)}, ${esc(series.start_time ?? null)},
+          ${series.duration_min != null ? series.duration_min : 'NULL'}, 'pending',
+          ${esc(series.source_url)}, unixepoch(), unixepoch());`)
+
+  exec(sql.join('\n'))
+  console.log(JSON.stringify({ proposed: true, series_id: seriesId, venue_id: venueId }))
+}
+
+// ── record-check / series update ─────────────────────────────────────────
+
+function cmdRecordCheck(argv) {
+  const id = getArg(argv, '--id')
+  const status = getArg(argv, '--status')
+  const sourceUrl = getArg(argv, '--source-url')
+  const sourceText = getArg(argv, '--source-text')
+  const checkedAt = getArg(argv, '--checked-at')
+  const checkedBy = getArg(argv, '--checked-by') ?? 'stagebase-validator'
+
+  if (!id) { console.error('--id is required'); process.exit(1) }
+  if (!status || !VALID_CHECK_STATUSES.includes(status)) {
+    console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`); process.exit(1)
+  }
+  if (status === 'confirmed' && (!sourceUrl || !sourceText)) {
+    console.error('--source-url and --source-text are required for --status confirmed'); process.exit(1)
+  }
+  if (!sourceUrl) { console.error('--source-url is required'); process.exit(1) }
+
+  const existing = query(`SELECT id, status FROM series WHERE id = ${esc(id)}`)
+  if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
+  const oldStatus = existing[0].status
+
+  const checkedAtEpochSql = checkedAt
+    ? String(Math.floor(new Date(checkedAt).getTime() / 1000))
+    : 'unixepoch()'
+  const checkId = `chk_${nanoid8()}`
+
+  // For 'cancelled': set lifecycle status to 'cancelled' (stops event generation)
+  // For 'likely'/'confirmed': update last_confirmed_at so cron generates events as 'likely'
+  // For 'unverified': no lifecycle/confirmed change — just audit
+  const seriesUpdate = status === 'cancelled'
+    ? `UPDATE series SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(id)};`
+    : ['confirmed', 'likely'].includes(status)
+      ? `UPDATE series SET last_confirmed_at = ${checkedAtEpochSql}, updated_at = unixepoch() WHERE id = ${esc(id)};`
+      : `-- unverified: no series row change needed`
+
+  exec(`
+BEGIN;
+INSERT INTO listing_checks
+  (id, series_id, old_status, new_status, source_url, source_text, fetched_at, checked_by, checked_at)
+  VALUES (${esc(checkId)}, ${esc(id)}, ${esc(oldStatus)}, ${esc(status)},
+          ${esc(sourceUrl)}, ${esc(sourceText ?? null)}, ${esc(checkedAt ?? null)},
+          ${esc(checkedBy)}, ${checkedAtEpochSql});
+${seriesUpdate}
+COMMIT;
+`)
+
+  console.log(JSON.stringify({
+    recorded: true, check_id: checkId, series_id: id,
+    old_status: oldStatus, new_status: status,
+  }))
+}
+
+// ── main ──────────────────────────────────────────────────────────────────
+
+const args = process.argv.slice(2).filter(a => a !== '--local')
+
+if (args.length === 0) {
+  console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
+  console.error('Subcommands: list, propose, record-check, series list, series update')
+  process.exit(1)
+}
+
+const sub = args[0]
+
+if (sub === 'list') {
+  cmdList(args.slice(1))
+} else if (sub === 'propose') {
+  cmdPropose(args.slice(1))
+} else if (sub === 'record-check') {
+  cmdRecordCheck(args.slice(1))
+} else if (sub === 'series') {
+  const sub2 = args[1]
+  if (sub2 === 'list') cmdList(args.slice(2))
+  else if (sub2 === 'update') cmdRecordCheck(args.slice(2))
+  else { console.error(`Unknown series subcommand: ${sub2}`); process.exit(1) }
+} else if (sub.endsWith('.json') || sub.includes('/')) {
+  // Shorthand: node scripts/listings.mjs <file.json> → propose
+  cmdPropose(args)
+} else {
+  console.error(`Unknown subcommand: ${sub}`)
+  console.error('Subcommands: list, propose, record-check, series list, series update')
+  process.exit(1)
+}

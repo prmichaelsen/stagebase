@@ -162,7 +162,7 @@ function ChatOverlay({ onClose }: { onClose: () => void }) {
     <div className="chat-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="chat-panel">
         <div className="chat-head">
-          <strong>Ask StageBase</strong>
+          <strong>Ask Stagebase</strong>
           <button type="button" onClick={onClose}>Close</button>
         </div>
         <div className="chat-msgs" ref={msgsRef}>
@@ -260,7 +260,7 @@ function Home() {
   return (
     <div className="wrap">
       <header className="top">
-        <a className="brand mis" data-t="StageBase" href="/">StageBase</a>
+        <a className="brand mis" data-t="Stagebase" href="/">Stagebase</a>
         <div className="theme" role="group" aria-label="Theme">
           {(['system', 'light', 'dark'] as const).map(v => (
             <button key={v} type="button" data-v={v} aria-pressed={theme === v} onClick={() => setTheme(v)}
