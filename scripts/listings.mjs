@@ -130,8 +130,16 @@ function cmdList(argv) {
   const statusFilter = getArg(argv, '--status')
   const checkedBefore = getArg(argv, '--checked-before')
   const dueWithinDays = getArg(argv, '--due-within-days')
+  // --skip-hosted: exclude series managed by an approved host (they keep their own data current)
+  const skipHosted = argv.includes('--skip-hosted')
 
   const wheres = [`s.status != 'cancelled'`]  // hide lifecycle-cancelled by default
+  if (skipHosted) {
+    // Exclude series that have an approved host claim.
+    // Guard with a subquery; if host_claims table doesn't exist this will error — apply only
+    // after migration 0008 has been run on the target environment.
+    wheres.push(`s.id NOT IN (SELECT series_id FROM host_claims WHERE status = 'approved')`)
+  }
   if (statusFilter) {
     if (statusFilter === 'unverified') {
       // 'unverified' = no check on record OR last check was 'unverified'

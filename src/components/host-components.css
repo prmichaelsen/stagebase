@@ -343,6 +343,232 @@
   width: 56px;
   height: 56px;
   margin: 0 auto 12px;
+/* ── ClaimRow (screen 1: event detail page) ───────────────────────── */
+
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  border: 2px dashed var(--ink1);
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.cl-row-text {
+  font-size: 14px;
+  color: var(--muted);
+  flex: 1;
+  line-height: 1.4;
+}
+.cl-row-text strong { color: var(--text); font-weight: 800 }
+.cl-claim-btn {
+  flex: none;
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  color: var(--on1);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ── Hosted source box (screen 6) ─────────────────────────────────── */
+
+.src-hosted {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.src-hosted-ico {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink1);
+  color: var(--on1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.src-hosted-ico svg { width: 14px; height: 14px }
+.src-hosted-body { flex: 1; min-width: 0 }
+.src-hosted-label {
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--ink1);
+  margin: 0 0 2px;
+}
+.src-hosted-note { font-size: 14px; color: var(--muted); margin: 0 }
+
+/* ── ClaimSheet (screens 2, 3, 4) ─────────────────────────────────── */
+
+.cl-step {
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin: 0 0 2px;
+}
+.cl-sub {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 4px 0 16px;
+  line-height: 1.4;
+}
+.cl-label {
+  display: block;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+.cl-label-opt {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.cl-hint {
+  display: block;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 6px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cl-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.cl-chip {
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cl-chip[aria-pressed="true"] {
+  background: var(--ink1);
+  color: var(--on1);
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.cl-methods { display: flex; flex-direction: column; gap: 8px; margin-top: 6px }
+.cl-method {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 3px solid var(--muted);
+  background: var(--paper);
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  opacity: .75;
+}
+.cl-method[aria-pressed="true"] {
+  border-color: var(--ink1);
+  opacity: 1;
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.cl-method-ico { flex: none; color: var(--ink1); margin-top: 2px }
+.cl-method-ico svg { width: 20px; height: 20px; display: block }
+.cl-method-body { flex: 1; min-width: 0 }
+.cl-method-name {
+  display: block;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text);
+  margin: 0 0 3px;
+}
+.cl-method-desc { display: block; font-size: 13px; color: var(--muted); line-height: 1.4 }
+.cl-input {
+  width: 100%;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 16px;
+  padding: 11px 12px;
+  outline: none;
+}
+.cl-input::placeholder { color: var(--muted); opacity: 1 }
+
+/* Code display box (screens 3 and 4b) */
+.cl-code-box {
+  border: 3px solid var(--ink1);
+  background: var(--tint);
+  padding: 14px 14px 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.cl-code-num {
+  font-family: "Archivo Black", sans-serif;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--ink1);
+  position: relative;
+  isolation: isolate;
+}
+.cl-code-num::before {
+  content: attr(data-t);
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  white-space: nowrap;
+  color: var(--mis);
+  mix-blend-mode: var(--blend);
+  z-index: -1;
+}
+.cl-copy-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cl-copy-btn:hover { color: var(--ink1) }
+.cl-copy-btn svg { width: 20px; height: 20px }
+
+/* Done state (screen 4) */
+.cl-sent { text-align: center; padding: 24px 4px 8px }
+.cl-sent-ico {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
   border-radius: 50%;
   background: var(--ink1);
   color: var(--on1);
@@ -720,3 +946,46 @@
 .hc-auth-msg { color: var(--muted); margin-bottom: 16px }
 .hc-muted { color: var(--muted) }
 .hc-404 { padding-top: 32px }
+.cl-sent-ico svg { width: 28px; height: 28px }
+.cl-sent h3 {
+  font-family: "Archivo Black", sans-serif;
+  font-weight: 400;
+  font-size: 26px;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  color: var(--text);
+}
+.cl-sent p { font-size: 15px; color: var(--muted); margin: 0 0 20px; line-height: 1.5 }
+
+/* ── Host pending page (screen 4b) ───────────────────────────────── */
+
+.cl-pending-pg { padding-bottom: 100px }
+.cl-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--tint);
+  border: 3px solid var(--ink1);
+  color: var(--ink1);
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 6px 10px;
+  margin: 14px 0 8px;
+}
+.cl-pending-badge svg { width: 16px; height: 16px; flex: none }
+.cl-pending-txt {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 0 0 4px;
+  line-height: 1.4;
+}
+.cl-venue-email {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.4;
+}
+.cl-venue-email a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }

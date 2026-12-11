@@ -818,8 +818,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .rm-done-ico svg { width: 20px; height: 20px }
 
 /* ── Detail NotFound ──────────────────────────────────────────────────── */
-.det-404 { padding-top: 40px }
+.det-top-pad { padding-top: 40px }
+.det-404-crumb {
+  display: flex; align-items: center; gap: 4px;
+  font: 800 14px var(--font-body); text-transform: uppercase;
+  letter-spacing: 1px; text-decoration: none; color: var(--text);
+}
+.det-404-crumb svg { width: 20px; height: 20px }
 .det-404-msg {
   margin-top: 32px; font-family: var(--font-display);
   font-size: 24px; text-transform: uppercase; margin-bottom: 0;
 }
+
+/* Host claim and pending page CSS → host-components.css */

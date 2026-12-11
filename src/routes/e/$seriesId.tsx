@@ -5,6 +5,8 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { ChatOverlay, AskButton } from '../../components/ChatOverlay'
 import { CorrectionSheet } from '../../components/CorrectionSheet'
 import { RemindMeSheet } from '../../components/RemindMeSheet'
+import { ClaimRow } from '../../components/ClaimRow'
+import { ClaimSheet } from '../../components/ClaimSheet'
 import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
 } from '../../components/icons'
@@ -12,6 +14,16 @@ import { CAT_LABEL, STATUS_DESC } from '../../lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '../../lib/dates'
 import { sourceDomain } from '../../lib/sources'
 import { describeSchedule, type ScheduleRule } from '../../lib/schedule'
+
+function IcoCheckCircle() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9 12l2 2 4-4" />
+    </svg>
+  )
+}
 
 export const Route = createFileRoute('/e/$seriesId')({
   loader: async ({ params }) => {
@@ -21,6 +33,7 @@ export const Route = createFileRoute('/e/$seriesId')({
     ])
     return { ...detail, smsEnabled }
   },
+  // loaderData includes: series, upcoming, hostInfo, smsEnabled
   head: ({ loaderData }) => {
     const series = loaderData?.series
     if (!series) return {}
@@ -50,10 +63,8 @@ export const Route = createFileRoute('/e/$seriesId')({
 
 function NotFound() {
   return (
-    <div className="wrap det-404">
-      <div className="det-crumb">
-        <a href="/"><IcoBack /> All events</a>
-      </div>
+    <div className="wrap det-top-pad">
+      <a href="/" className="det-404-crumb"><IcoBack /> All events</a>
       <p className="det-404-msg">Event not found</p>
     </div>
   )
@@ -62,10 +73,11 @@ function NotFound() {
 // ── EventDetail ───────────────────────────────────────────────────────────────
 
 function EventDetail() {
-  const { series, upcoming, smsEnabled, occurrenceExceptions } = Route.useLoaderData()
-  const [chatOpen, setChatOpen]           = useState(false)
+  const { series, upcoming, hostInfo, smsEnabled, occurrenceExceptions } = Route.useLoaderData()
+  const [chatOpen, setChatOpen]             = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
-  const [remindOpen, setRemindOpen]       = useState(false)
+  const [remindOpen, setRemindOpen]         = useState(false)
+  const [claimOpen, setClaimOpen]           = useState(false)
 
   if (!series) return <NotFound />
 
@@ -176,14 +188,32 @@ function EventDetail() {
             Where this comes from
             <StatusBadge status={status} />
           </h2>
-          <p className="src-why">{STATUS_DESC[status] ?? ''}</p>
-          <a className="src-lk" href={series.source_url} target="_blank" rel="noopener noreferrer">
-            <IcoExtLink />
-            {series.source_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-          </a>
-          <div className="src-meta">
-            {srcDomain ?? 'Source'}{series.last_confirmed_at ? ` · checked ${checkedDate}` : ' · not yet checked'}
-          </div>
+
+          {hostInfo ? (
+            <div className="src-hosted">
+              <span className="src-hosted-ico"><IcoCheckCircle /></span>
+              <div className="src-hosted-body">
+                <p className="src-hosted-label">Kept current by the host</p>
+                <p className="src-hosted-note">
+                  {series.description
+                    ? `Updated by ${hostInfo.name}, host.`
+                    : `Maintained by ${hostInfo.name}, host.`}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="src-why">{STATUS_DESC[status] ?? ''}</p>
+              <a className="src-lk" href={series.source_url} target="_blank" rel="noopener noreferrer">
+                <IcoExtLink />
+                {series.source_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+              </a>
+              <div className="src-meta">
+                {srcDomain ?? 'Source'}{series.last_confirmed_at ? ` · checked ${checkedDate}` : ' · not yet checked'}
+              </div>
+              <ClaimRow seriesName={series.name} onClick={() => setClaimOpen(true)} />
+            </>
+          )}
         </section>
 
         {futureDates.length > 0 && (
@@ -234,6 +264,14 @@ function EventDetail() {
           nextDate={nextEvent?.date ?? null}
           smsEnabled={smsEnabled}
           onClose={() => setRemindOpen(false)}
+        />
+      )}
+      {claimOpen && (
+        <ClaimSheet
+          seriesId={series.id}
+          seriesName={series.name}
+          smsEnabled={smsEnabled}
+          onClose={() => setClaimOpen(false)}
         />
       )}
     </div>

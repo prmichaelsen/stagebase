@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ESeriesIdRouteImport } from './routes/e/$seriesId'
 import { Route as HostSeriesIdScheduleRouteImport } from './routes/host/$seriesId/schedule'
 import { Route as HostSeriesIdSkipDatesRouteImport } from './routes/host/$seriesId/skip-dates'
+import { Route as HostClaimIdRouteImport } from './routes/host/$claimId'
+import { Route as HostSigninRouteImport } from './routes/host/signin'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const HostSeriesIdSkipDatesRoute = HostSeriesIdSkipDatesRouteImport.update({
   path: '/host/$seriesId/skip-dates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostClaimIdRoute = HostClaimIdRouteImport.update({
+  id: '/host/$claimId',
+  path: '/host/$claimId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostSigninRoute = HostSigninRouteImport.update({
+  id: '/host/signin',
+  path: '/host/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
+  '/host/$claimId': typeof HostClaimIdRoute
+  '/host/signin': typeof HostSigninRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
+  '/host/$claimId': typeof HostClaimIdRoute
+  '/host/signin': typeof HostSigninRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,6 +69,8 @@ export interface FileRoutesById {
   '/e/$seriesId': typeof ESeriesIdRoute
   '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
+  '/host/$claimId': typeof HostClaimIdRoute
+  '/host/signin': typeof HostSigninRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -61,18 +79,24 @@ export interface FileRouteTypes {
     | '/e/$seriesId'
     | '/host/$seriesId/schedule'
     | '/host/$seriesId/skip-dates'
+    | '/host/$claimId'
+    | '/host/signin'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/e/$seriesId'
     | '/host/$seriesId/schedule'
     | '/host/$seriesId/skip-dates'
+    | '/host/$claimId'
+    | '/host/signin'
   id:
     | '__root__'
     | '/'
     | '/e/$seriesId'
     | '/host/$seriesId/schedule'
     | '/host/$seriesId/skip-dates'
+    | '/host/$claimId'
+    | '/host/signin'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,6 +104,8 @@ export interface RootRouteChildren {
   ESeriesIdRoute: typeof ESeriesIdRoute
   HostSeriesIdScheduleRoute: typeof HostSeriesIdScheduleRoute
   HostSeriesIdSkipDatesRoute: typeof HostSeriesIdSkipDatesRoute
+  HostClaimIdRoute: typeof HostClaimIdRoute
+  HostSigninRoute: typeof HostSigninRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -112,6 +138,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HostSeriesIdSkipDatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/host/$claimId': {
+      id: '/host/$claimId'
+      path: '/host/$claimId'
+      fullPath: '/host/$claimId'
+      preLoaderRoute: typeof HostClaimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/host/signin': {
+      id: '/host/signin'
+      path: '/host/signin'
+      fullPath: '/host/signin'
+      preLoaderRoute: typeof HostSigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -120,6 +160,8 @@ const rootRouteChildren: RootRouteChildren = {
   ESeriesIdRoute: ESeriesIdRoute,
   HostSeriesIdScheduleRoute: HostSeriesIdScheduleRoute,
   HostSeriesIdSkipDatesRoute: HostSeriesIdSkipDatesRoute,
+  HostClaimIdRoute: HostClaimIdRoute,
+  HostSigninRoute: HostSigninRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

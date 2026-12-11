@@ -99,7 +99,7 @@ export const getSmsEnabledFn = createServerFn({ method: 'GET' })
     return { smsEnabled: Boolean(env?.SMS_FROM_NUMBER) }
   })
 
-/** Series detail page: series + upcoming events. */
+/** Series detail page: series + upcoming events + host status. */
 export const getSeriesDetailFn = createServerFn({ method: 'GET' })
   .validator((data: { seriesId: string }) => data)
   .handler(async ({ data }): Promise<{
@@ -110,6 +110,7 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
       status: 'skipped' | 'paused' | 'ended'
       note: string | null
     }>
+    hostInfo: { name: string; updated_at: number | null } | null
   }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
@@ -126,5 +127,20 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
         note: string | null
       }>(),
     ])
-    return { series, upcoming, occurrenceExceptions: exResult.results ?? [] }
+    // Look up approved host for this series (host_claims table may not exist yet)
+    let hostInfo: { name: string; updated_at: number | null } | null = null
+    try {
+      const row = await env.DB.prepare(`
+        SELECT h.name, hc.decided_at AS updated_at
+        FROM host_claims hc
+        JOIN hosts h ON h.id = hc.host_id
+        WHERE hc.series_id = ? AND hc.status = 'approved'
+        ORDER BY hc.decided_at DESC
+        LIMIT 1
+      `).bind(data.seriesId).first<{ name: string; updated_at: number | null }>()
+      if (row) hostInfo = row
+    } catch {
+      // Table doesn't exist yet — ignore
+    }
+    return { series, upcoming, occurrenceExceptions: exResult.results ?? [], hostInfo }
   })

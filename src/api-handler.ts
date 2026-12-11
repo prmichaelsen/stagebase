@@ -9,6 +9,14 @@ import { parseChatResponse } from './utils/parse-chat-response'
 import { sanitizeHistory } from './utils/chat-history'
 import type { HistoryTurn } from './utils/chat-history'
 import { notifyReminderSubscribers } from './lib/reminders'
+import {
+  createSigninToken, redeemSigninToken,
+  sessionCookieHeader, SESSION_TTL_S,
+} from './lib/host-session'
+import { generateHostCode } from './lib/host-code'
+import {
+  sendSigninEmail, sendReviewEmail, sendDecisionEmail,
+} from './lib/host-emails'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -411,6 +419,42 @@ export async function handleApi(
     return handleNotifyChange(request, env)
   }
 
+  // ── Host routes ───────────────────────────────────────────────────────────
+
+  // POST /api/host/signup
+  if (path === '/api/host/signup' && request.method === 'POST') {
+    return handleHostSignup(request, env)
+  }
+
+  // GET /api/host/signin/:token
+  const signinMatch = path.match(/^\/api\/host\/signin\/([^/]+)$/)
+  if (signinMatch && request.method === 'GET') {
+    return handleHostSignin(signinMatch[1], env)
+  }
+
+  // POST /api/host/claim/:id/submit
+  const claimSubmitMatch = path.match(/^\/api\/host\/claim\/([^/]+)\/submit$/)
+  if (claimSubmitMatch && request.method === 'POST') {
+    return handleClaimSubmit(claimSubmitMatch[1], request, env)
+  }
+
+  // GET /api/host/claim/:id/approve/:token
+  const claimApproveMatch = path.match(/^\/api\/host\/claim\/([^/]+)\/approve\/([^/]+)$/)
+  if (claimApproveMatch && request.method === 'GET') {
+    return handleClaimDecide(claimApproveMatch[1], claimApproveMatch[2], 'approve', env)
+  }
+
+  // GET /api/host/claim/:id/reject/:token
+  const claimRejectMatch = path.match(/^\/api\/host\/claim\/([^/]+)\/reject\/([^/]+)$/)
+  if (claimRejectMatch && request.method === 'GET') {
+    return handleClaimDecide(claimRejectMatch[1], claimRejectMatch[2], 'reject', env)
+  }
+
+  // POST /api/host/venue-email — trigger venue-email verification
+  if (path === '/api/host/venue-email' && request.method === 'POST') {
+    return handleVenueEmail(request, env)
+  }
+
   return err('Not found', 404)
 }
 
@@ -673,4 +717,330 @@ async function handleNotifyChange(request: Request, env: Env): Promise<Response>
     console.error('[api/notify-change] error', e)
     return err('Internal error', 500)
   }
+}
+
+// ── Host: sign up ─────────────────────────────────────────────────────────────
+
+async function handleHostSignup(request: Request, env: Env): Promise<Response> {
+  if (!env.MANDRILL_API_KEY) return err('Email not configured', 503)
+
+  let body: {
+    series_id?: string
+    name?: string
+    email?: string
+    phone?: string | null
+    role?: string
+    channel?: string
+    method?: string
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const seriesId = (body.series_id ?? '').trim()
+  const name     = (body.name     ?? '').trim()
+  const email    = (body.email    ?? '').trim().toLowerCase()
+  const phone    = (body.phone    ?? '').trim() || null
+  const role     = body.role   ?? 'host'
+  const method   = body.method ?? 'code'
+
+  if (!seriesId) return err('series_id required', 400)
+  if (!name)     return err('name required', 400)
+  if (!email || !email.includes('@')) return err('valid email required', 400)
+  if (!['host', 'venue_staff', 'booker'].includes(role))
+    return err('invalid role', 400)
+  if (!['code', 'venue_email'].includes(method))
+    return err('invalid method', 400)
+
+  // Look up series
+  const series = await env.DB.prepare(`SELECT id, name FROM series WHERE id = ?`)
+    .bind(seriesId).first<{ id: string; name: string }>()
+  if (!series) return err('Series not found', 404)
+
+  // Upsert host (email is unique key)
+  const hostId = crypto.randomUUID()
+  await env.DB.prepare(`
+    INSERT INTO hosts (id, name, email, phone)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(email) DO UPDATE SET name = excluded.name, phone = excluded.phone
+  `).bind(hostId, name, email, phone).run()
+
+  // Get the actual host id (may differ if upserted)
+  const host = await env.DB.prepare(`SELECT id FROM hosts WHERE email = ?`)
+    .bind(email).first<{ id: string }>()
+  if (!host) return err('Internal error', 500)
+
+  // Check for existing pending claim on this series
+  const existing = await env.DB.prepare(`
+    SELECT id, status FROM host_claims
+    WHERE host_id = ? AND series_id = ? AND status IN ('pending', 'approved')
+  `).bind(host.id, seriesId).first<{ id: string; status: string }>()
+  if (existing?.status === 'approved') {
+    return err('You already manage this listing.', 409)
+  }
+  if (existing?.status === 'pending') {
+    // Re-send signin email and return existing claim
+    const signinToken = await createSigninToken(env.DB, host.id)
+    const signinUrl   = `https://stagebase.app/api/host/signin/${signinToken}`
+    await sendSigninEmail({ to: email, hostName: name, signinUrl, apiKey: env.MANDRILL_API_KEY })
+    return json({ claim_id: existing.id, code: null })
+  }
+
+  // Generate code for code method
+  const code = method === 'code' ? generateHostCode() : null
+
+  // Create claim
+  const claimId = crypto.randomUUID()
+  await env.DB.prepare(`
+    INSERT INTO host_claims (id, host_id, series_id, role, method, code)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(claimId, host.id, seriesId, role, method, code).run()
+
+  // Send sign-in link to host
+  const signinToken = await createSigninToken(env.DB, host.id)
+  const signinUrl   = `https://stagebase.app/api/host/signin/${signinToken}`
+  await sendSigninEmail({ to: email, hostName: name, signinUrl, apiKey: env.MANDRILL_API_KEY })
+
+  // For venue_email: send review email immediately (no code needed)
+  if (method === 'venue_email') {
+    // Look up venue email domain
+    const venue = await env.DB.prepare(`
+      SELECT v.website AS domain FROM venues v
+      JOIN series s ON s.venue_id = v.id WHERE s.id = ?
+    `).bind(seriesId).first<{ domain: string | null }>()
+
+    const approveToken = crypto.randomUUID()
+    const rejectToken  = crypto.randomUUID()
+    const expires72h   = Math.floor(Date.now() / 1000) + 72 * 3600
+
+    await env.DB.prepare(`
+      INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'approve', ?)
+    `).bind(approveToken, claimId, expires72h).run()
+    await env.DB.prepare(`
+      INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'reject', ?)
+    `).bind(rejectToken, claimId, expires72h).run()
+
+    const base = 'https://stagebase.app'
+    await sendReviewEmail({
+      claimId, hostName: name, hostEmail: email, hostPhone: phone,
+      seriesName: series.name, role, method,
+      code: venue?.domain ? `venue domain: ${venue.domain}` : null,
+      approveUrl: `${base}/api/host/claim/${claimId}/approve/${approveToken}`,
+      rejectUrl:  `${base}/api/host/claim/${claimId}/reject/${rejectToken}`,
+      apiKey: env.MANDRILL_API_KEY,
+    })
+  }
+
+  console.log(JSON.stringify({ event: 'host_signup', claim_id: claimId, series_id: seriesId, method }))
+  return json({ claim_id: claimId, code })
+}
+
+// ── Host: sign in (token redeem) ──────────────────────────────────────────────
+
+async function handleHostSignin(token: string, env: Env): Promise<Response> {
+  const result = await redeemSigninToken(env.DB, token)
+  if (!result) {
+    return new Response(
+      `<!DOCTYPE html><html><head><title>Sign-in link expired</title></head>
+<body style="font-family:system-ui,sans-serif;padding:40px;max-width:480px;background:#0f0f11;color:#e8e8ea">
+  <h2 style="font-size:20px">Sign-in link expired or already used</h2>
+  <p style="color:#a0a0b8">Request a new one from <a href="mailto:hi@stagebase.app" style="color:#8080ff">hi@stagebase.app</a></p>
+  <p><a href="/" style="color:#8080ff">Back to Stagebase</a></p>
+</body></html>`,
+      { status: 400, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+    )
+  }
+
+  // Find the host's most recent claim to redirect to
+  const claim = await env.DB.prepare(`
+    SELECT id FROM host_claims WHERE host_id = ? ORDER BY created_at DESC LIMIT 1
+  `).bind(result.host.id).first<{ id: string }>()
+
+  const redirectTo = claim ? `/host/${claim.id}` : '/'
+  const h = new Headers({
+    Location: redirectTo,
+    'Set-Cookie': sessionCookieHeader(result.sessionToken, SESSION_TTL_S),
+  })
+  return new Response(null, { status: 302, headers: h })
+}
+
+// ── Host: submit proof URL for a claim ────────────────────────────────────────
+
+async function handleClaimSubmit(claimId: string, request: Request, env: Env): Promise<Response> {
+  if (!env.MANDRILL_API_KEY) return err('Email not configured', 503)
+
+  let body: { proof_url?: string | null }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const proofUrl = (body.proof_url ?? '').trim() || null
+
+  const claim = await env.DB.prepare(`
+    SELECT hc.id, hc.host_id, hc.series_id, hc.role, hc.method, hc.code, hc.status,
+           h.name AS host_name, h.email AS host_email, h.phone AS host_phone,
+           s.name AS series_name
+    FROM host_claims hc
+    JOIN hosts h ON h.id = hc.host_id
+    JOIN series s ON s.id = hc.series_id
+    WHERE hc.id = ?
+  `).bind(claimId).first<{
+    id: string; host_id: string; series_id: string
+    role: string; method: string; code: string | null; status: string
+    host_name: string; host_email: string; host_phone: string | null
+    series_name: string
+  }>()
+  if (!claim) return err('Claim not found', 404)
+  if (claim.status !== 'pending') return err('Claim is not pending', 409)
+
+  // Update proof_url
+  await env.DB.prepare(`
+    UPDATE host_claims SET proof_url = ? WHERE id = ?
+  `).bind(proofUrl, claimId).run()
+
+  // Send review email to hi@stagebase.app
+  const approveToken = crypto.randomUUID()
+  const rejectToken  = crypto.randomUUID()
+  const expires72h   = Math.floor(Date.now() / 1000) + 72 * 3600
+
+  await env.DB.prepare(`
+    INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'approve', ?)
+  `).bind(approveToken, claimId, expires72h).run()
+  await env.DB.prepare(`
+    INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'reject', ?)
+  `).bind(rejectToken, claimId, expires72h).run()
+
+  const base = 'https://stagebase.app'
+  await sendReviewEmail({
+    claimId, hostName: claim.host_name, hostEmail: claim.host_email,
+    hostPhone: claim.host_phone, seriesName: claim.series_name,
+    role: claim.role, method: claim.method, code: claim.code,
+    approveUrl: `${base}/api/host/claim/${claimId}/approve/${approveToken}`,
+    rejectUrl:  `${base}/api/host/claim/${claimId}/reject/${rejectToken}`,
+    apiKey: env.MANDRILL_API_KEY,
+  })
+
+  console.log(JSON.stringify({ event: 'host_claim_submitted', claim_id: claimId }))
+  return json({ ok: true })
+}
+
+// ── Host: admin approve or reject ─────────────────────────────────────────────
+
+async function handleClaimDecide(
+  claimId: string,
+  token: string,
+  action: 'approve' | 'reject',
+  env: Env,
+): Promise<Response> {
+  const now = Math.floor(Date.now() / 1000)
+
+  const rt = await env.DB.prepare(`
+    SELECT id, action, expires_at, used_at FROM host_review_tokens
+    WHERE id = ? AND claim_id = ? AND action = ?
+  `).bind(token, claimId, action).first<{
+    id: string; action: string; expires_at: number; used_at: number | null
+  }>()
+
+  if (!rt) return htmlPage('Invalid link', 'This link is not valid.', 400)
+  if (rt.used_at) return htmlPage('Already used', 'This link has already been used.', 400)
+  if (rt.expires_at < now) return htmlPage('Expired', 'This link has expired.', 400)
+
+  // Mark token used
+  await env.DB.prepare(`UPDATE host_review_tokens SET used_at = ? WHERE id = ?`)
+    .bind(now, rt.id).run()
+
+  const newStatus = action === 'approve' ? 'approved' : 'rejected'
+  await env.DB.prepare(`
+    UPDATE host_claims SET status = ?, decided_at = ? WHERE id = ?
+  `).bind(newStatus, now, claimId).run()
+
+  // Notify host
+  if (env.MANDRILL_API_KEY) {
+    const claim = await env.DB.prepare(`
+      SELECT hc.id, hc.series_id,
+             h.name AS host_name, h.email AS host_email, s.name AS series_name
+      FROM host_claims hc
+      JOIN hosts h ON h.id = hc.host_id
+      JOIN series s ON s.id = hc.series_id
+      WHERE hc.id = ?
+    `).bind(claimId).first<{
+      id: string; series_id: string
+      host_name: string; host_email: string; series_name: string
+    }>()
+    if (claim) {
+      await sendDecisionEmail({
+        to: claim.host_email, hostName: claim.host_name,
+        seriesName: claim.series_name,
+        decision: action === 'approve' ? 'approved' : 'rejected',
+        hostPendingUrl: `https://stagebase.app/host/${claimId}`,
+        apiKey: env.MANDRILL_API_KEY,
+      })
+    }
+  }
+
+  console.log(JSON.stringify({ event: 'host_claim_decided', claim_id: claimId, action }))
+  return htmlPage(
+    action === 'approve' ? 'Approved' : 'Rejected',
+    action === 'approve'
+      ? 'The host claim has been approved. The host has been notified.'
+      : 'The host claim has been rejected. The host has been notified.',
+    200
+  )
+}
+
+function htmlPage(title: string, body: string, status: number): Response {
+  return new Response(
+    `<!DOCTYPE html><html><head><title>${title} · Stagebase</title></head>
+<body style="font-family:system-ui,sans-serif;padding:40px;max-width:480px;background:#0f0f11;color:#e8e8ea">
+  <h2 style="font-size:20px">${title}</h2>
+  <p style="color:#a0a0b8">${body}</p>
+  <p><a href="/" style="color:#8080ff">Back to Stagebase</a></p>
+</body></html>`,
+    { status, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+  )
+}
+
+// ── Host: venue-email verification trigger ────────────────────────────────────
+
+async function handleVenueEmail(request: Request, env: Env): Promise<Response> {
+  // For now: re-send the review email with the venue-email method noted.
+  // Full venue-email verification (send link to venue@domain) is Build C scope.
+  if (!env.MANDRILL_API_KEY) return err('Email not configured', 503)
+
+  let body: { claim_id?: string }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+  const claimId = (body.claim_id ?? '').trim()
+  if (!claimId) return err('claim_id required', 400)
+
+  const claim = await env.DB.prepare(`
+    SELECT hc.id, hc.host_id, hc.series_id, hc.role, hc.method, hc.code, hc.status,
+           h.name AS host_name, h.email AS host_email, h.phone AS host_phone,
+           s.name AS series_name
+    FROM host_claims hc JOIN hosts h ON h.id = hc.host_id JOIN series s ON s.id = hc.series_id
+    WHERE hc.id = ?
+  `).bind(claimId).first<{
+    id: string; host_id: string; series_id: string
+    role: string; method: string; code: string | null; status: string
+    host_name: string; host_email: string; host_phone: string | null
+    series_name: string
+  }>()
+  if (!claim) return err('Claim not found', 404)
+
+  const approveToken = crypto.randomUUID()
+  const rejectToken  = crypto.randomUUID()
+  const expires72h   = Math.floor(Date.now() / 1000) + 72 * 3600
+  await env.DB.prepare(`
+    INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'approve', ?)
+  `).bind(approveToken, claimId, expires72h).run()
+  await env.DB.prepare(`
+    INSERT INTO host_review_tokens (id, claim_id, action, expires_at) VALUES (?, ?, 'reject', ?)
+  `).bind(rejectToken, claimId, expires72h).run()
+
+  const base = 'https://stagebase.app'
+  await sendReviewEmail({
+    claimId, hostName: claim.host_name, hostEmail: claim.host_email,
+    hostPhone: claim.host_phone, seriesName: claim.series_name,
+    role: claim.role, method: 'venue_email', code: null,
+    approveUrl: `${base}/api/host/claim/${claimId}/approve/${approveToken}`,
+    rejectUrl:  `${base}/api/host/claim/${claimId}/reject/${rejectToken}`,
+    apiKey: env.MANDRILL_API_KEY,
+  })
+
+  return json({ ok: true })
 }
