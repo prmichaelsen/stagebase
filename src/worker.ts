@@ -1,8 +1,10 @@
 // Custom Cloudflare Worker entry for stagebase.app
 // Routes /api/* to api-handler.ts; all other requests to TanStack Start SSR.
+// Also exports scheduled handler for the daily event-generator cron.
 
 import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
+import { runCron } from './cron-handler'
 
 declare global {
   // Module-scope env set before each request so server functions can read it.
@@ -24,5 +26,9 @@ export default {
 
     // SSR pages via TanStack Start
     return serverEntry.fetch(request)
+  },
+
+  async scheduled(_controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runCron(env))
   },
 }

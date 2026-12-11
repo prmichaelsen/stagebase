@@ -27,6 +27,9 @@
     "CHAT_ENABLED": "1",
     "MONTHLY_SPEND_CAP_USD": "50"
   },
+  "triggers": {
+    "crons": ["0 8 * * *"]
+  },
   "placement": {
     "mode": "smart"
   },

@@ -196,7 +196,14 @@ function ChatOverlay({ onClose }: { onClose: () => void }) {
 function Home() {
   const { events, cats } = Route.useLoaderData()
 
-  const [activeDay, setActiveDay] = useState(0)
+  // Pre-compute days strip so we can initialize activeDay to the first
+  // day that has events (avoids "Nothing here" on days with no open mics).
+  const days = Array.from({ length: 7 }, (_, i) => todayPlusDays(i))
+
+  const [activeDay, setActiveDay] = useState(() => {
+    const f = days.findIndex(date => events.some(e => e.date === date))
+    return f >= 0 ? f : 0
+  })
   const [activeCat, setActiveCat] = useState('all')
   const [q, setQ] = useState('')
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system')
@@ -221,9 +228,6 @@ function Home() {
       try { localStorage.removeItem('stagebase-theme') } catch {}
     }
   }, [theme])
-
-  // Compute 7-day strip
-  const days = Array.from({ length: 7 }, (_, i) => todayPlusDays(i))
 
   function matchesSearch(e: Event) {
     if (!q) return true
@@ -308,7 +312,7 @@ function Home() {
 
       <main className="grid">
         {filtered.length === 0
-          ? <p className="empty">Nothing here yet</p>
+          ? <p className="empty">{events.length > 0 ? 'No open mics this day' : 'Nothing here yet'}</p>
           : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
         }
       </main>
