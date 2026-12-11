@@ -105,12 +105,26 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<{
     series: Series | null
     upcoming: Event[]
+    occurrenceExceptions: Array<{
+      date: string
+      status: 'skipped' | 'paused' | 'ended'
+      note: string | null
+    }>
   }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const [series, upcoming] = await Promise.all([
+    const today = new Date().toISOString().slice(0, 10)
+    const [series, upcoming, exResult] = await Promise.all([
       getSeriesById(env.DB, data.seriesId),
       getSeriesUpcomingEvents(env.DB, data.seriesId, 6),
+      env.DB.prepare(
+        `SELECT date, status, note FROM occurrence_exceptions
+         WHERE series_id = ? AND date >= ? ORDER BY date ASC`
+      ).bind(data.seriesId, today).all<{
+        date: string
+        status: 'skipped' | 'paused' | 'ended'
+        note: string | null
+      }>(),
     ])
-    return { series, upcoming }
+    return { series, upcoming, occurrenceExceptions: exResult.results ?? [] }
   })

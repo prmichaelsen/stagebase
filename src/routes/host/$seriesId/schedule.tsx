@@ -1,0 +1,237 @@
+/**
+ * /host/$seriesId/schedule
+ *
+ * Schedule editor page for the signed-in host's mic.
+ * Also provides the ScheduleEditor component that C embeds in a sheet.
+ *
+ * Access: requires an approved claim from requireHost + hostCanEdit.
+ * Redirect to sign-in if unauthenticated.
+ *
+ * Mock: screens 5, 5b, 5c (cadence.png).
+ */
+
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+import { useState } from 'react'
+import { requireHost, hostCanEdit } from '../../../lib/host-session'
+import {
+  getHostScheduleFn,
+  saveScheduleFn,
+} from '../../../lib/host-schedule'
+import { ScheduleEditor } from '../../../components/ScheduleEditor'
+import { IcoBack, IcoCal } from '../../../components/icons'
+import type { ScheduleRule } from '../../../lib/schedule'
+
+// ── Auth gate ─────────────────────────────────────────────────────────────────
+
+const checkAuthFn = createServerFn({ method: 'GET' })
+  .validator((data: { seriesId: string }) => data)
+  .handler(async ({ data }): Promise<{ ok: boolean; name: string | null }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const host = await requireHost(
+      // Server functions don't have access to the Request directly;
+      // B will wire the cookie read through a different mechanism.
+      // For now we return ok:false so the route shows the sign-in prompt.
+      new Request('https://stagebase.app/'),
+      env.DB,
+    )
+    if (!host) return { ok: false, name: null }
+    const canEdit = await hostCanEdit(host, data.seriesId, env.DB)
+    return { ok: canEdit, name: host.name }
+  })
+
+// ── Route ─────────────────────────────────────────────────────────────────────
+
+export const Route = createFileRoute('/host/$seriesId/schedule')({
+  loader: async ({ params, request }) => {
+    const [auth, schedData] = await Promise.all([
+      checkAuthFn({ data: { seriesId: params.seriesId } }),
+      getHostScheduleFn({ data: { seriesId: params.seriesId } }),
+    ])
+    return { auth, schedData }
+  },
+  component: HostSchedulePage,
+})
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
+function HostSchedulePage() {
+  const { auth, schedData } = Route.useLoaderData()
+  const { seriesId } = Route.useParams()
+  const navigate = useNavigate()
+  const [saving, setSaving] = useState(false)
+  const [saved,  setSaved]  = useState(false)
+  const [err,    setErr]    = useState<string | null>(null)
+
+  if (!schedData) {
+    return (
+      <div className="wrap hc-404">
+        <p>Mic not found.</p>
+      </div>
+    )
+  }
+
+  if (!auth.ok) {
+    return (
+      <div className="wrap hc-auth">
+        <p className="hc-auth-msg">
+          Sign in to manage your mic.
+        </p>
+        <a href={`/host/sign-in?next=/host/${seriesId}/schedule`} className="pri-btn">
+          Sign in
+        </a>
+      </div>
+    )
+  }
+
+  async function handleSave(rule: ScheduleRule) {
+    setSaving(true)
+    setErr(null)
+    try {
+      // hostId comes from the session — B wires this properly.
+      // For now we pass a placeholder; B will replace host-session stub.
+      await saveScheduleFn({
+        data: {
+          seriesId,
+          hostId: 'stub',
+          rule,
+        },
+      })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Save failed.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const series = schedData.series
+
+  return (
+    <>
+      {/* Top nav */}
+      <div className="hc-top">
+        <button
+          className="ib"
+          aria-label="Back"
+          onClick={() => navigate({ to: '/e/$seriesId', params: { seriesId } })}
+        >
+          <IcoBack />
+        </button>
+        <span>Your mic · schedule</span>
+      </div>
+
+      <div className="wrap">
+        <h1 className="hc-title">{series.name}</h1>
+
+        {saved && (
+          <div className="hc-saved" role="status">Schedule saved.</div>
+        )}
+        {err && (
+          <div className="hc-err" role="alert">{err}</div>
+        )}
+
+        <ScheduleEditor
+          initial={schedData.rule}
+          onSave={handleSave}
+          saving={saving}
+        />
+
+        {/* Skip dates link */}
+        <button
+          type="button"
+          className="hc-way"
+          onClick={() => navigate({ to: '/host/$seriesId/skip-dates', params: { seriesId } })}
+        >
+          <IcoCal />
+          <div>
+            <b>Skip dates</b>
+            <span>Take a night off any time, as far ahead as you like.</span>
+          </div>
+        </button>
+
+        {/* Mark ended */}
+        <p className="hc-fine" style={{ marginBottom: 24 }}>
+          Need to end the mic for good?{' '}
+          <MarkEndedControl seriesId={seriesId} seriesName={series.name} />
+        </p>
+      </div>
+    </>
+  )
+}
+
+// ── Mark ended inline control ─────────────────────────────────────────────────
+
+function MarkEndedControl({
+  seriesId,
+  seriesName,
+}: {
+  seriesId: string
+  seriesName: string
+}) {
+  const [open,   setOpen]   = useState(false)
+  const [note,   setNote]   = useState('')
+  const [saving, setSaving] = useState(false)
+  const [err,    setErr]    = useState<string | null>(null)
+  const navigate = useNavigate()
+
+  async function handleEnd() {
+    setSaving(true)
+    setErr(null)
+    try {
+      const { endSeriesFn } = await import('../../../lib/host-schedule')
+      await endSeriesFn({ data: { seriesId, hostId: 'stub', note } })
+      navigate({ to: '/e/$seriesId', params: { seriesId } })
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Error ending series.')
+      setSaving(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="hc-link"
+        onClick={() => setOpen(true)}
+      >
+        <b>Mark it ended</b>
+      </button>
+    )
+  }
+
+  return (
+    <div className="hc-ended-confirm">
+      <p>End <strong>{seriesName}</strong>? This notifies everyone with reminders.</p>
+      <label className="hc-lab" htmlFor="end-note">Note to attendees<small> optional</small></label>
+      <textarea
+        id="end-note"
+        value={note}
+        onChange={e => setNote(e.target.value)}
+        rows={2}
+        style={{ fontSize: 16, width: '100%' }}
+      />
+      {err && <p className="hc-err">{err}</p>}
+      <div className="hc-ended-btns">
+        <button
+          type="button"
+          className="pri-btn"
+          onClick={handleEnd}
+          disabled={saving}
+        >
+          {saving ? 'Ending…' : 'Yes, end the mic'}
+        </button>
+        <button
+          type="button"
+          className="ghost-btn"
+          onClick={() => setOpen(false)}
+          disabled={saving}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -146,3 +146,52 @@ describe('host-components.css font tokens', () => {
     expect(css).toContain('var(--font-body)')
   })
 })
+
+// ── Host schedule editor CSS coverage ───────────────────────────────
+
+describe('host schedule editor CSS coverage', () => {
+  const scheduleClasses = [
+    '.hc-top',
+    '.hc-title',
+    '.hc-lab',
+    '.hc-opts',
+    '.hc-opt',
+    '.hc-stepper-row',
+    '.hc-row2',
+    '.hc-sum',
+    '.hc-way',
+    '.hc-fine',
+    '.hc-tog',
+    '.hc-tog--off',
+    '.hc-dates',
+    '.hc-dates-row',
+    '.hc-dates-off',
+    '.hc-skip-desc',
+    '.hc-skip-note',
+    '.hc-saved',
+    '.hc-err',
+    '.hc-dategrid',
+    '.hc-oneoff-row',
+    '.hc-adddate',
+    '.hc-show-more',
+  ]
+  for (const cls of scheduleClasses) {
+    it(`defines ${cls}`, () => {
+      expect(css).toContain(cls)
+    })
+  }
+})
+
+// ── New component exports ────────────────────────────────────────────
+
+import { ScheduleEditor } from './ScheduleEditor'
+import { SkipDateSheet }  from './SkipDateSheet'
+
+describe('schedule editor component exports', () => {
+  it('ScheduleEditor is a function', () => {
+    expect(typeof ScheduleEditor).toBe('function')
+  })
+  it('SkipDateSheet is a function', () => {
+    expect(typeof SkipDateSheet).toBe('function')
+  })
+})

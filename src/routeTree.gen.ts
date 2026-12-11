@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ESeriesIdRouteImport } from './routes/e/$seriesId'
+import { Route as HostSeriesIdScheduleRouteImport } from './routes/host/$seriesId/schedule'
+import { Route as HostSeriesIdSkipDatesRouteImport } from './routes/host/$seriesId/skip-dates'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +24,62 @@ const ESeriesIdRoute = ESeriesIdRouteImport.update({
   path: '/e/$seriesId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostSeriesIdScheduleRoute = HostSeriesIdScheduleRouteImport.update({
+  id: '/host/$seriesId/schedule',
+  path: '/host/$seriesId/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostSeriesIdSkipDatesRoute = HostSeriesIdSkipDatesRouteImport.update({
+  id: '/host/$seriesId/skip-dates',
+  path: '/host/$seriesId/skip-dates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/e/$seriesId': typeof ESeriesIdRoute
+  '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/e/$seriesId': typeof ESeriesIdRoute
+  '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/e/$seriesId': typeof ESeriesIdRoute
+  '/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/e/$seriesId'
+  fullPaths:
+    | '/'
+    | '/e/$seriesId'
+    | '/host/$seriesId/schedule'
+    | '/host/$seriesId/skip-dates'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/e/$seriesId'
-  id: '__root__' | '/' | '/e/$seriesId'
+  to:
+    | '/'
+    | '/e/$seriesId'
+    | '/host/$seriesId/schedule'
+    | '/host/$seriesId/skip-dates'
+  id:
+    | '__root__'
+    | '/'
+    | '/e/$seriesId'
+    | '/host/$seriesId/schedule'
+    | '/host/$seriesId/skip-dates'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ESeriesIdRoute: typeof ESeriesIdRoute
+  HostSeriesIdScheduleRoute: typeof HostSeriesIdScheduleRoute
+  HostSeriesIdSkipDatesRoute: typeof HostSeriesIdSkipDatesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +98,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ESeriesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/host/$seriesId/schedule': {
+      id: '/host/$seriesId/schedule'
+      path: '/host/$seriesId/schedule'
+      fullPath: '/host/$seriesId/schedule'
+      preLoaderRoute: typeof HostSeriesIdScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/host/$seriesId/skip-dates': {
+      id: '/host/$seriesId/skip-dates'
+      path: '/host/$seriesId/skip-dates'
+      fullPath: '/host/$seriesId/skip-dates'
+      preLoaderRoute: typeof HostSeriesIdSkipDatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ESeriesIdRoute: ESeriesIdRoute,
+  HostSeriesIdScheduleRoute: HostSeriesIdScheduleRoute,
+  HostSeriesIdSkipDatesRoute: HostSeriesIdSkipDatesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

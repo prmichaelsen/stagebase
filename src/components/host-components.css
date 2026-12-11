@@ -368,3 +368,355 @@
   gap: 10px;
   margin-top: 4px;
 }
+
+/* ── Host schedule page / ScheduleEditor ───────────────────────────── */
+
+/* Page top nav bar */
+.hc-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 3px solid var(--ink1);
+}
+.hc-top span {
+  font: 800 13px var(--font-body);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* Page title */
+.hc-title {
+  font: 400 30px/1.05 var(--font-display);
+  text-transform: uppercase;
+  margin: 16px 0 6px;
+  color: var(--ink1);
+  text-shadow: 3px 2px 0 var(--mis);
+}
+
+/* Section label */
+.hc-lab {
+  display: block;
+  font: 800 12px var(--font-body);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+.hc-lab small {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* Repeats / by toggle chips */
+.hc-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hc-opt {
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font: 800 13px var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.hc-opt[aria-pressed=true] {
+  background: var(--ink1);
+  color: var(--on1);
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.hc-opt--sm {
+  font-size: 12px;
+  padding: 6px 7px;
+}
+
+/* Every N weeks stepper row */
+.hc-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hc-unit {
+  font-weight: 800;
+}
+
+/* Times row */
+.hc-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+.hc-row2 input {
+  width: 100%;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font: 400 16px var(--font-body);
+  padding: 11px 12px;
+}
+
+/* Live summary box */
+.hc-sum {
+  border: 3px solid var(--ink1);
+  background: var(--tint);
+  padding: 12px;
+  margin-top: 16px;
+}
+.hc-sum b {
+  display: block;
+  font: 800 15px var(--font-body);
+  margin-bottom: 4px;
+}
+.hc-sum span {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Skip dates / way link */
+.hc-way {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  padding: 12px;
+  margin-top: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.hc-way svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink1);
+}
+.hc-way b {
+  display: block;
+  font: 800 14px var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 3px;
+}
+.hc-way span {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Fine print / mark ended link */
+.hc-fine {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.hc-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ink1);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Mark ended confirm block */
+.hc-ended-confirm {
+  margin-top: 12px;
+  border: 3px solid var(--ink1);
+  padding: 14px;
+  background: var(--tint);
+}
+.hc-ended-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* One-off date input */
+.hc-oneoff-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.hc-oneoff-row input {
+  flex: 1;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font: 400 16px var(--font-body);
+  padding: 10px 12px;
+}
+.hc-adddate {
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  color: var(--on1);
+  font: 800 13px var(--font-body);
+  text-transform: uppercase;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.hc-oneoff-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 3px solid var(--ink1);
+}
+.hc-oneoff-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.hc-oneoff-list li + li { border-top: 2px solid var(--tint) }
+.hc-removedate {
+  background: none;
+  border: none;
+  color: var(--ink1);
+  font: 800 18px var(--font-body);
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+/* Date grid (month by date) */
+.hc-dategrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hc-dategrid .hc-opt {
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Skip-dates page */
+.hc-skip-hint {
+  color: var(--muted);
+  margin: 14px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hc-skip-month-label {
+  font: 800 12px var(--font-body);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 20px 0 8px;
+  color: var(--muted);
+}
+.hc-dates {
+  border: 3px solid var(--ink1);
+}
+.hc-dates-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  font-weight: 600;
+}
+.hc-dates-row + .hc-dates-row { border-top: 2px solid var(--tint) }
+.hc-dates-row--off { background: var(--tint) }
+.hc-dates-info { flex: 1; min-width: 0 }
+.hc-dates-info small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.hc-dates-off {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Toggle switch */
+.hc-tog {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  position: relative;
+  cursor: pointer;
+}
+.hc-tog::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+}
+.hc-tog--off { background: var(--paper) }
+.hc-tog--off::after { right: auto; left: 2px; background: var(--ink1) }
+
+.hc-show-more {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font: 800 13px var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+/* Skip sheet */
+.hc-skip-desc {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.hc-skip-note {
+  width: 100%;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font: 400 16px var(--font-body);
+  padding: 11px 12px;
+  min-height: 72px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.hc-skip-note::placeholder { color: var(--muted); opacity: 1 }
+
+/* Status messages */
+.hc-saved {
+  background: var(--tint);
+  border: 3px solid var(--ink1);
+  color: var(--ink1);
+  font: 800 13px var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.hc-err {
+  background: var(--paper);
+  border: 3px solid var(--ink1);
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.hc-auth { padding-top: 32px }
+.hc-auth-msg { color: var(--muted); margin-bottom: 16px }
+.hc-muted { color: var(--muted) }
+.hc-404 { padding-top: 32px }

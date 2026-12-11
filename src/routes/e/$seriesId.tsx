@@ -62,7 +62,7 @@ function NotFound() {
 // ── EventDetail ───────────────────────────────────────────────────────────────
 
 function EventDetail() {
-  const { series, upcoming, smsEnabled } = Route.useLoaderData()
+  const { series, upcoming, smsEnabled, occurrenceExceptions } = Route.useLoaderData()
   const [chatOpen, setChatOpen]           = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [remindOpen, setRemindOpen]       = useState(false)
@@ -190,12 +190,21 @@ function EventDetail() {
           <section className="det-more">
             <h2>Next dates</h2>
             <ul>
-              {futureDates.map(e => (
-                <li key={e.id}>
-                  {fmtDate(e.date)}
-                  <span>{e.start_time ? fmtTime(e.start_time) : 'TBA'}</span>
-                </li>
-              ))}
+              {futureDates.map(e => {
+                const ex = occurrenceExceptions?.find(x => x.date === e.date)
+                const isSkipped = ex?.status === 'skipped'
+                return (
+                  <li key={e.id} className={isSkipped ? 'det-more__skipped' : ''}>
+                    {fmtDate(e.date)}
+                    {isSkipped
+                      ? <span className="det-more__skip-label">
+                          skipped{ex?.note ? ` · ${ex.note}` : ''}
+                        </span>
+                      : <span>{e.start_time ? fmtTime(e.start_time) : 'TBA'}</span>
+                    }
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )}
