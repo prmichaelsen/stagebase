@@ -210,7 +210,7 @@ ${cost('cover')}
 
 <label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
  '7d-list-describe':lp(2,'Details',mode('ai')+`
-<p class="sub">Write it the way you'd tell a friend. We'll pull out the details and show you before anything is saved.</p>
+<p class="sub">We'll pull out the details and show you before anything is saved.</p>
 <span class="lab">Things to mention<small>checked ones we can already see</small></span><div class="mcs"><span class="mc on">${CHECK}When</span><span class="mc on">${CHECK}Sign-up time</span><span class="mc on">${CHECK}Cost</span><span class="mc on">${CHECK}Set length</span><span class="mc on">${CHECK}Bringer</span><span class="mc">Bucket mic</span><span class="mc">Clean mic</span><span class="mc">Do Better</span><span class="mc on">${CHECK}What the room is like</span></div><span class="lab">Your description</span>
 <textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 people and you're guaranteed a spot. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
 `,'Pull out the details'),
