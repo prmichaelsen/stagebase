@@ -11,7 +11,8 @@
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "pnpm run build && wrangler deploy"
+    "deploy": "pnpm run build && wrangler deploy",
+    "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
@@ -30,6 +31,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
+    "vitest": "^3.2.0",
     "wrangler": "^4.70.0"
   },
   "pnpm": {

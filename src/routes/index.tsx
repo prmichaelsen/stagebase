@@ -14,7 +14,7 @@ import {
 } from '../components/icons'
 import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate } from '../lib/dates'
-import { sourceTypeLabel } from '../lib/sources'
+import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
 
 export const Route = createFileRoute('/')({
@@ -75,7 +75,7 @@ function EventCard({
   const [hm, ap] = event.start_time ? fmtTimeParts(event.start_time) : ['TBA', '']
   const catLabel = CAT_LABEL[event.category] ?? event.category
   const detailPath = event.series_id ? `/e/${event.series_id}` : null
-  const srcLabel = sourceTypeLabel(event.source_url)
+  const srcDomain = sourceDomain(event.source_url)
 
   function handleCardClick(e: React.MouseEvent) {
     if ((e.target as HTMLElement).closest('a,button')) return
@@ -124,7 +124,7 @@ function EventCard({
         </button>
       </div>
       <div className="src-line">
-        <span className="src-label"><IcoLink />Source: {srcLabel}</span>
+        {srcDomain && <span className="src-label"><IcoLink />Source: {srcDomain}</span>}
         {detailPath && (
           <a className="det-chip" href={detailPath} onClick={e => e.stopPropagation()}>
             Details <IcoChevronRight />
@@ -325,11 +325,16 @@ function Home() {
         </nav>
       </section>
 
-      <main className="grid">
-        {searching ? (
-          searchResults.length === 0
-            ? <p className="empty">No results for &ldquo;{q}&rdquo;</p>
-            : Object.entries(searchByDate).map(([date, dayEvts]) => (
+      {searching && searchResults.length === 0 && (
+        <p className="empty">No results for &ldquo;{q}&rdquo;</p>
+      )}
+      {!searching && filtered.length === 0 && (
+        <EmptyDay dayLabel={dayLabel} events={events} onSuggest={() => setSuggestOpen(true)} />
+      )}
+      {(searching ? searchResults.length > 0 : filtered.length > 0) && (
+        <main className="grid">
+          {searching
+            ? Object.entries(searchByDate).map(([date, dayEvts]) => (
                 <Fragment key={date}>
                   <h2 className="search-date">{formatSearchDate(date)}</h2>
                   {dayEvts.map((e, i) => (
@@ -341,18 +346,16 @@ function Home() {
                   ))}
                 </Fragment>
               ))
-        ) : (
-          filtered.length === 0
-            ? <EmptyDay dayLabel={dayLabel} events={events} onSuggest={() => setSuggestOpen(true)} />
             : filtered.map((e, i) => (
-              <EventCard
-                key={e.id} event={e} idx={i}
-                smsEnabled={smsEnabled}
-                onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
-              />
-            ))
-        )}
-      </main>
+                <EventCard
+                  key={e.id} event={e} idx={i}
+                  smsEnabled={smsEnabled}
+                  onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
+                />
+              ))
+          }
+        </main>
+      )}
 
       <AskButton onClick={() => setChatOpen(true)} />
       {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}

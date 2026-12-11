@@ -10,7 +10,7 @@ import {
 } from '../../components/icons'
 import { CAT_LABEL, STATUS_DESC } from '../../lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '../../lib/dates'
-import { sourceTypeLabel } from '../../lib/sources'
+import { sourceDomain } from '../../lib/sources'
 
 export const Route = createFileRoute('/e/$seriesId')({
   loader: async ({ params }) => {
@@ -82,7 +82,7 @@ function EventDetail() {
   const catLabel   = CAT_LABEL[series.category] ?? series.category
   const recLabel   = rruleRecurrenceLabel(series.rrule)
   const futureDates = upcoming.slice(1, 4)
-  const srcType    = sourceTypeLabel(series.source_url)
+  const srcDomain  = sourceDomain(series.source_url)
   const checkedDate = fmtCheckedDate(series.last_confirmed_at)
   const calLink    = nextEvent ? `/api/events/${nextEvent.id}/gcal` : null
 
@@ -184,7 +184,7 @@ function EventDetail() {
             {series.source_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
           </a>
           <div className="src-meta">
-            {srcType}{series.last_confirmed_at ? ` · checked ${checkedDate}` : ' · not yet checked'}
+            {srcDomain ?? 'Source'}{series.last_confirmed_at ? ` · checked ${checkedDate}` : ' · not yet checked'}
           </div>
         </section>
 
