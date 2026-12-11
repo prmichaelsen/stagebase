@@ -187,7 +187,7 @@ ${cost('drink')}
  '7c-list-details-music':lp(2,'Details',mode('form')+`
 <label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
 ${cost('cover')}
-<span class="lab">Set length<small>whichever comes first</small></span><div class="setlen"><input value="3"><span class="u">songs</span><span class="u" style="color:var(--muted)">or</span><input value="15"><span class="u">min</span></div>
+<span class="lab">Set length<small>fill in one or both</small></span><div class="setlen"><input value="3"><span class="u">songs</span><span class="u" style="color:var(--muted)">or</span><input value="15"><span class="u">min</span></div><p class="fine" style="margin-top:6px">Leave either box empty. If you fill in both, it's whichever comes first.</p>
 
 <label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
  '7d-list-describe':lp(2,'Details',mode('ai')+`
