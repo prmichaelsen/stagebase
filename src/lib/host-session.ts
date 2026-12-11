@@ -201,4 +201,61 @@ export async function hostCanEdit(
   return row !== null
 }
 
-export { SESSION_TTL_S, SIGNIN_LINK_TTL_S }
+// ── Check-in email confirmation tokens ───────────────────────────────────────
+
+const EMAIL_CONFIRM_TTL_S = 24 * 60 * 60  // 24 hours
+
+/**
+ * Create a one-time token to confirm a new check-in email address.
+ * Stored in host_email_confirm_tokens (migration 0012).
+ * Returns the token id (used as the opaque query-param value).
+ */
+export async function createEmailConfirmToken(
+  db: D1Database,
+  hostId: string,
+  email: string,
+): Promise<string> {
+  const id = uuid()
+  const expiresAt = Math.floor(Date.now() / 1000) + EMAIL_CONFIRM_TTL_S
+  await db.prepare(`
+    INSERT INTO host_email_confirm_tokens (id, host_id, email, expires_at)
+    VALUES (?, ?, ?, ?)
+  `).bind(id, hostId, email, expiresAt).run()
+  return id
+}
+
+/**
+ * Redeem an email confirmation token.
+ * Returns { hostId, email } if valid, unused, and unexpired.
+ * Returns null otherwise.
+ * Marks the token used on success.
+ */
+export async function redeemEmailConfirmToken(
+  db: D1Database,
+  token: string,
+): Promise<{ hostId: string; email: string } | null> {
+  const now = Math.floor(Date.now() / 1000)
+  const row = await db.prepare(`
+    SELECT id, host_id, email, expires_at, used_at
+    FROM host_email_confirm_tokens
+    WHERE id = ?
+  `).bind(token).first<{
+    id: string
+    host_id: string
+    email: string
+    expires_at: number
+    used_at: number | null
+  }>()
+
+  if (!row) return null
+  if (row.used_at !== null) return null
+  if (row.expires_at < now) return null
+
+  await db.prepare(`
+    UPDATE host_email_confirm_tokens SET used_at = ? WHERE id = ?
+  `).bind(now, token).run()
+
+  return { hostId: row.host_id, email: row.email }
+}
+
+export { SESSION_TTL_S, SIGNIN_LINK_TTL_S, EMAIL_CONFIRM_TTL_S }

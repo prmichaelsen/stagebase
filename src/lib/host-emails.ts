@@ -1,11 +1,12 @@
 /**
  * Host-related email templates for Stagebase.
  *
- * Four email types:
+ * Five email types:
  *   1. Sign-in link — sent when a host requests to sign in
  *   2. Review email — sent to hi@stagebase.app when a claim arrives
  *   3. Approval notification — sent to host when claim is approved
  *   4. Rejection notification — sent to host when claim is rejected
+ *   5. Check-in email confirm — sent when a host sets a new check-in email
  *
  * From address: host@stagebase.app
  * Admin inbox:  hi@stagebase.app
@@ -42,6 +43,14 @@ export interface SendDecisionEmailOpts {
   seriesName: string
   decision: 'approved' | 'rejected'
   hostPendingUrl: string
+  apiKey: string
+}
+
+export interface SendCheckinEmailConfirmOpts {
+  to: string        // the new check-in email to confirm
+  hostName: string
+  confirmUrl: string // one-time link
+  reachUrl: string   // how-we-reach-you settings link
   apiKey: string
 }
 
@@ -262,5 +271,66 @@ export async function sendDecisionEmail(
     fromEmail: 'host@stagebase.app',
     fromName: 'Stagebase',
     tags: ['host-decision'],
+  })
+}
+
+// ── Check-in email confirmation ───────────────────────────────────────────────
+
+export async function sendCheckinEmailConfirm(
+  opts: SendCheckinEmailConfirmOpts,
+): Promise<{ ok: boolean; error?: string }> {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Confirm your check-in email</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
+  padding:24px;margin:0;">
+  <div style="max-width:480px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
+    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+      Confirm your check-in email
+    </h1>
+    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+      Hi ${opts.hostName}, click below to confirm this address for
+      Stagebase check-in messages. This link expires in 24 hours.
+    </p>
+    <a href="${opts.confirmUrl}"
+       style="display:inline-block;background:#6b6bf5;color:#fff;
+         padding:12px 24px;border-radius:6px;text-decoration:none;
+         font-weight:600;font-size:15px;">
+      Confirm email
+    </a>
+    <p style="margin:32px 0 8px;font-size:13px;color:#a0a0b8;">
+      Not you? <a href="${opts.reachUrl}"
+        style="color:#8080ff;text-decoration:none;">Change how we reach you</a>.
+    </p>
+    <p style="margin:0;font-size:12px;color:#555570;">
+      If you didn&rsquo;t request this, ignore this email.
+    </p>
+  </div>
+</body>
+</html>`
+
+  const text = [
+    `Confirm your check-in email, ${opts.hostName}`,
+    '',
+    'Click below to confirm this address for Stagebase check-in messages',
+    '(expires in 24 hours):',
+    opts.confirmUrl,
+    '',
+    `Change how we reach you: ${opts.reachUrl}`,
+    '',
+    "If you didn't request this, ignore this email.",
+  ].join('\n')
+
+  return sendEmail(opts.apiKey, {
+    to: opts.to,
+    toName: opts.hostName,
+    subject: 'Confirm your Stagebase check-in email',
+    html,
+    text,
+    fromEmail: 'host@stagebase.app',
+    fromName: 'Stagebase',
+    tags: ['host-checkin-confirm'],
   })
 }

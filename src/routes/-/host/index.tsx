@@ -28,6 +28,9 @@ import type { ReachData } from '~/components/ReachForm'
 export const Route = createFileRoute('/-/host/')({
   validateSearch: (s: Record<string, unknown>) => ({
     reach: s.reach === '1' || s.reach === 1 ? 1 as const : undefined,
+    confirm: s.confirm === 'ok' ? 'ok' as const
+           : s.confirm === 'invalid' ? 'invalid' as const
+           : undefined,
   }),
   head: () => ({ meta: [{ title: 'Your mics · Stagebase' }] }),
   component: HostYourMicsPage,
@@ -141,7 +144,7 @@ type Filter = 'all' | 'claimed' | 'pending'
 
 function HostYourMicsPage() {
   const navigate = useNavigate()
-  const { reach } = Route.useSearch()
+  const { reach, confirm } = Route.useSearch()
 
   const [loading,     setLoading]     = useState(true)
   const [hostData,    setHostData]    = useState<HostMeResponse | null>(null)
@@ -218,6 +221,18 @@ function HostYourMicsPage() {
       </div>
 
       <div className="wrap" style={{ paddingBottom: 48 }}>
+        {/* Check-in email confirmation banner */}
+        {confirm === 'ok' && (
+          <p className="hm-confirm-banner hm-confirm-banner--ok">
+            Check-in email confirmed.
+          </p>
+        )}
+        {confirm === 'invalid' && (
+          <p className="hm-confirm-banner hm-confirm-banner--err">
+            That confirmation link is invalid or has expired.
+          </p>
+        )}
+
         {/* Heading row */}
         <div className="hm-heading-row">
           <h1 className="hm-heading" data-t="Your mics">Your mics</h1>

@@ -1286,6 +1286,24 @@
   line-height: 1.4;
 }
 
+.hm-confirm-banner {
+  font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+.hm-confirm-banner--ok {
+  background: color-mix(in srgb, var(--ink1) 12%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--ink1) 30%, transparent);
+}
+.hm-confirm-banner--err {
+  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--ink2) 30%, transparent);
+}
+
 /* ── FullScreenModal desktop override ─────────────────────────────────
    host-components.css loads after styles.css, so the .fsm base rule
    would otherwise override the @media query in styles.css. These

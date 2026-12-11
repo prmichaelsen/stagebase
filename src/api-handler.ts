@@ -13,10 +13,12 @@ import {
   createSigninToken, redeemSigninToken,
   sessionCookieHeader, SESSION_TTL_S,
   requireHost,
+  createEmailConfirmToken, redeemEmailConfirmToken,
 } from './lib/host-session'
 import { generateHostCode } from './lib/host-code'
 import {
   sendSigninEmail, sendReviewEmail, sendDecisionEmail,
+  sendCheckinEmailConfirm,
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
 
@@ -491,6 +493,11 @@ export async function handleApi(
   // POST /api/host/me/reach — update contact preferences
   if (path === '/api/host/me/reach' && request.method === 'POST') {
     return handleHostReach(request, env)
+  }
+
+  // GET /api/host/confirm-checkin-email?token=... — confirm a pending check-in email
+  if (path === '/api/host/confirm-checkin-email' && request.method === 'GET') {
+    return handleConfirmCheckinEmail(url, env)
   }
 
   return err('Not found', 404)
@@ -1352,13 +1359,88 @@ async function handleHostReach(request: Request, env: Env): Promise<Response> {
     ? body.contact_pref as 'email' | 'text' | 'both'
     : 'email'
 
-  // When same = true, clear checkin_email (null means "use sign-in email")
-  const checkinEmail = body.checkin_email_same ? null
-    : (body.checkin_email?.trim() || null)
+  if (body.checkin_email_same) {
+    // Clear checkin_email (null = use sign-in email) and any pending confirmation.
+    await env.DB.prepare(`
+      UPDATE hosts
+      SET phone = ?, contact_pref = ?,
+          checkin_email = NULL,
+          checkin_email_pending = NULL,
+          checkin_email_pending_at = NULL
+      WHERE id = ?
+    `).bind(phone, contactPref, host.id).run()
+    return json({ ok: true })
+  }
 
+  const newEmail = body.checkin_email?.trim() || null
+
+  // Load current state to detect a changed email.
+  const current = await env.DB.prepare(`
+    SELECT checkin_email, checkin_email_pending FROM hosts WHERE id = ?
+  `).bind(host.id).first<{ checkin_email: string | null; checkin_email_pending: string | null }>()
+
+  const emailChanged = newEmail !== null && newEmail !== (current?.checkin_email ?? null)
+  const alreadyPending = current?.checkin_email_pending === newEmail
+
+  if (emailChanged && !alreadyPending) {
+    // Store as pending and send confirmation email.
+    const now = Math.floor(Date.now() / 1000)
+    await env.DB.prepare(`
+      UPDATE hosts
+      SET phone = ?, contact_pref = ?,
+          checkin_email_pending = ?,
+          checkin_email_pending_at = ?
+      WHERE id = ?
+    `).bind(phone, contactPref, newEmail, now, host.id).run()
+
+    if (env.MANDRILL_API_KEY) {
+      const token = await createEmailConfirmToken(env.DB, host.id, newEmail)
+      const confirmUrl = `https://stagebase.app/api/host/confirm-checkin-email?token=${token}`
+      const reachUrl = `https://stagebase.app/-/host?reach=1`
+      await sendCheckinEmailConfirm({
+        to: newEmail,
+        hostName: host.name,
+        confirmUrl,
+        reachUrl,
+        apiKey: env.MANDRILL_API_KEY,
+      }).catch(e => console.error('[reach] confirm email failed', e))
+    }
+    return json({ ok: true, pending: true })
+  }
+
+  // No new email or same value already pending — just update phone/pref.
   await env.DB.prepare(`
-    UPDATE hosts SET phone = ?, contact_pref = ?, checkin_email = ? WHERE id = ?
-  `).bind(phone, contactPref, checkinEmail, host.id).run()
+    UPDATE hosts SET phone = ?, contact_pref = ? WHERE id = ?
+  `).bind(phone, contactPref, host.id).run()
 
   return json({ ok: true })
+}
+
+// ── GET /api/host/confirm-checkin-email?token=... ─────────────────────────────
+
+async function handleConfirmCheckinEmail(
+  url: URL,
+  env: Env,
+): Promise<Response> {
+  const token = url.searchParams.get('token') ?? ''
+  if (!token) {
+    return new Response('Missing token', { status: 400 })
+  }
+
+  const result = await redeemEmailConfirmToken(env.DB, token)
+  if (!result) {
+    // Invalid, expired, or already used — redirect to reach settings with error flag.
+    return Response.redirect('https://stagebase.app/-/host?reach=1&confirm=invalid', 302)
+  }
+
+  // Confirm: move checkin_email_pending → checkin_email, clear pending state.
+  await env.DB.prepare(`
+    UPDATE hosts
+    SET checkin_email = ?,
+        checkin_email_pending = NULL,
+        checkin_email_pending_at = NULL
+    WHERE id = ? AND checkin_email_pending = ?
+  `).bind(result.email, result.hostId, result.email).run()
+
+  return Response.redirect('https://stagebase.app/-/host?reach=1&confirm=ok', 302)
 }
