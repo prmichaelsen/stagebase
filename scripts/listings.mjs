@@ -244,16 +244,16 @@ function cmdRecordCheck(argv) {
       ? `UPDATE series SET last_confirmed_at = ${checkedAtEpochSql}, updated_at = unixepoch() WHERE id = ${esc(id)};`
       : `-- unverified: no series row change needed`
 
-  exec(`
-BEGIN;
-INSERT INTO listing_checks
+  // D1 via wrangler --file does not support explicit BEGIN/COMMIT transaction
+  // syntax; each statement auto-commits. Run INSERT and optional UPDATE separately.
+  exec(`INSERT INTO listing_checks
   (id, series_id, old_status, new_status, source_url, source_text, fetched_at, checked_by, checked_at)
   VALUES (${esc(checkId)}, ${esc(id)}, ${esc(oldStatus)}, ${esc(status)},
           ${esc(sourceUrl)}, ${esc(sourceText ?? null)}, ${esc(checkedAt ?? null)},
-          ${esc(checkedBy)}, ${checkedAtEpochSql});
-${seriesUpdate}
-COMMIT;
-`)
+          ${esc(checkedBy)}, ${checkedAtEpochSql});`)
+  if (!seriesUpdate.startsWith('--')) {
+    exec(seriesUpdate)
+  }
 
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
