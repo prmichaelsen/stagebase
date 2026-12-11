@@ -14,7 +14,13 @@ const config = defineConfig({
   plugins: [
     tailwindcss(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
-    tanstackStart(),
+    tanstackStart({
+      router: {
+        // The default ignore prefix is "-", which would hide src/routes/-/*.
+        // Override so the /-/ prefix routes are picked up by the generator.
+        routeFileIgnorePrefix: '~',
+      },
+    }),
     viteReact(),
   ],
 })
