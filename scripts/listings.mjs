@@ -236,7 +236,7 @@ function cmdList(argv) {
            ON lc.id = (
              SELECT id FROM listing_checks
              WHERE series_id = s.id
-               AND (lc.invalid_reason IS NULL OR lc.invalid_reason = '')
+               AND (invalid_reason IS NULL OR invalid_reason = '')
              ORDER BY checked_at DESC LIMIT 1
            )
     ${where}
