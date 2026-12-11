@@ -591,11 +591,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .det-more__skipped { background: var(--tint); color: var(--muted) }
 .det-more__skipped > :first-child { text-decoration: line-through }
 .det-more__skip-label { color: var(--muted); font-weight: 400; text-transform: none; font-size: 13px }
-.det-report {
-  display: block; text-align: center; font-weight: 600; font-size: 14px; color: var(--muted);
-  text-decoration: none;
-}
-
 /* ── Home card additions ──────────────────────────────────────────────── */
 .card-link-wrap {
   position: relative; isolation: isolate; display: block; cursor: pointer;
@@ -763,14 +758,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-done-ok svg { width: 28px; height: 28px }
 .fb-done h3 { font: 400 24px var(--font-display); text-transform: uppercase; margin: 0 0 8px }
 .fb-done p { margin: 0 0 16px; color: var(--muted); line-height: 1.5 }
-/* "Something wrong?" link on detail page */
-.det-report {
-  display: inline-flex; align-items: center; gap: 5px;
-  font: 800 13px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
-  color: var(--muted); text-decoration: none; padding: 10px 0;
-  background: transparent; border: none; cursor: pointer;
-}
-.det-report:hover { color: var(--ink1) }
 
 /* ── BottomSheet — step label extension ─────────────────────────────── */
 /* Used for multi-step sheets that show "Step N of M" above the title.  */

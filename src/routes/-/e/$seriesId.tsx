@@ -240,14 +240,16 @@ function EventDetail() {
           </section>
         )}
 
-        <button
-          type="button"
-          className="det-report"
-          onClick={() => setCorrectionOpen(true)}
-        >
-          Something wrong? Tell us
-        </button>
-        <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
+        <div className="empty-day-links">
+          <button
+            type="button"
+            className="empty-day-suggest"
+            onClick={() => setCorrectionOpen(true)}
+          >
+            Something wrong? Tell us
+          </button>
+          <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
+        </div>
       </div>
 
       {correctionOpen && (
