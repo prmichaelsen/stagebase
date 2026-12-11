@@ -90,7 +90,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .fsh h3{font:400 26px/1 "Archivo Black";text-transform:uppercase;margin:4px 0 8px;color:var(--ink1);text-shadow:3px 2px 0 var(--mis)}
 .src{display:inline-flex;align-items:center;gap:6px;color:var(--ink1);font:800 13px Archivo;text-decoration:underline}.src svg{width:15px;height:15px}
 .fsb{flex:1;overflow:auto;padding:4px 16px 32px}.fsb h4{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:20px 0 8px;color:var(--ink1)}
-.fsb p{line-height:1.55;margin:14px 0 0}.fsb ul{margin:0;padding-left:20px}.fsb li{line-height:1.5;margin-bottom:8px}
+.fsb p{line-height:1.55;margin:14px 0 0}.fsb .lede{font-weight:600;margin-top:16px;padding-bottom:16px;border-bottom:3px solid var(--tint)}.fsb .gh{font:400 18px "Archivo Black";letter-spacing:0;color:var(--text)}.fsb ul{margin:0;padding-left:20px}.fsb li{line-height:1.5;margin-bottom:8px}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -237,7 +237,7 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 <label class="lab">Note to attendees<small>optional, shown on the listing and in reminders</small></label><textarea placeholder="e.g. Sign-up moves to 5:45 this week">${pick==='skip'?'Holiday week. See you Dec 27.':''}</textarea>
 <button class="send">Send</button><p class="fine" style="margin-bottom:24px">This link works without signing in and expires after the event.</p></div>`);
 Object.assign(F,{
- '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb">${dbcHtml()}</div></section>`),
+ '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb"><p class="lede">Do Better Comedy is a comedy group focused on making shows where marginalized groups and survivors of trauma aren't the punchline. A Do Better show expects performers to follow the guidelines set by Do Better Comedy, below.</p><h4 class="gh">Performer Guidelines</h4>${dbcHtml()}</div></section>`),
  '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
 <p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
 <button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
