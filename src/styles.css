@@ -14,6 +14,15 @@
   /* ── Structural tokens ─────────────────────────────────────── */
   --border:  3px solid var(--ink1);
   --shadow:  3px 3px 0 var(--ink2);
+  /* ── Type scale ────────────────────────────────────────────── */
+  --text-xs:   12px;   /* labels, metadata, fine print */
+  --text-sm:   13px;   /* small text, hints, error copy */
+  --text-base: 15px;   /* body, secondary, button */
+  --text-lg:   16px;   /* inputs, primary body */
+  --text-xl:   18px;   /* small section headings */
+  --text-2xl:  22px;   /* sheet titles */
+  --text-3xl:  26px;   /* full-screen modal titles */
+  --text-4xl:  30px;   /* page headings */
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -740,6 +749,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   background: transparent; border: none; cursor: pointer;
 }
 .det-report:hover { color: var(--ink1) }
+
+/* ── BottomSheet — step label extension ─────────────────────────────── */
+/* Used for multi-step sheets that show "Step N of M" above the title.  */
+.bs-step {
+  font: 800 var(--text-xs) var(--font-body);
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 4px;
+}
 
 /* ── Remind me bottom sheet ──────────────────────────────────────────── */
 /* Shell (scrim + panel + head) is provided by FeedbackSheet. */

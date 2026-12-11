@@ -2,10 +2,14 @@
  * host-components.css
  *
  * Styles for shared primitive components: IconButton, PrimaryButton,
- * GhostButton, ToggleRow, Stepper, ChipGrid, Modal, ParsedFieldRow.
+ * GhostButton, ToggleRow, Stepper, ChipGrid, Modal, ParsedFieldRow,
+ * FullScreenModal, Field, DoneState.
  *
  * All values use CSS tokens from styles.css (:root). Load order:
  * styles.css first, then this file.
+ *
+ * Font families MUST use var(--font-display) / var(--font-body) —
+ * never raw font family strings.
  */
 
 /* ── IconButton ────────────────────────────────────────────────── */
@@ -39,7 +43,7 @@
   border: 3px solid var(--ink1);
   background: var(--ink1);
   color: var(--on1);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 15px;
   text-transform: uppercase;
@@ -59,7 +63,7 @@
   border: 3px solid var(--ink1);
   background: var(--paper);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 13px;
   text-transform: uppercase;
@@ -87,7 +91,7 @@
 .tog-row__label { flex: 1 }
 .tog-row__label b {
   display: block;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 14px;
   text-transform: uppercase;
@@ -125,7 +129,7 @@
   border: 3px solid var(--ink1);
   background: var(--paper);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 20px;
   display: flex;
@@ -144,7 +148,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 18px;
 }
@@ -165,7 +169,7 @@
   border: 3px solid var(--ink1);
   background: var(--paper);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 14px;
   padding: 9px 0;
@@ -209,7 +213,7 @@
   margin-bottom: 12px;
 }
 .modal-box__title {
-  font-family: "Archivo Black", sans-serif;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 20px;
   text-transform: uppercase;
@@ -253,7 +257,7 @@
 .parsed-row__content { flex: 1; min-width: 0 }
 .parsed-row__label {
   display: block;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 12px;
   letter-spacing: 1.5px;
@@ -262,3 +266,105 @@
 }
 .parsed-row__value { line-height: 1.4 }
 .parsed-row--missing .parsed-row__value { color: var(--muted); font-style: italic }
+
+/* ── FullScreenModal ───────────────────────────────────────────── */
+
+.fsm {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+}
+.fsm-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 3px solid var(--ink1);
+}
+.fsm-head-left { flex: 1; min-width: 0 }
+.fsm-title {
+  font: 400 var(--text-3xl)/1 var(--font-display);
+  text-transform: uppercase;
+  margin: 4px 0 8px;
+  color: var(--ink1);
+  text-shadow: 3px 2px 0 var(--mis);
+}
+.fsm-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink1);
+  font: 800 var(--text-xs) var(--font-body);
+  text-decoration: underline;
+}
+.fsm-src svg { width: 15px; height: 15px; flex: none }
+.fsm-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px 32px;
+}
+.fsm-body h4 {
+  font: 800 var(--text-xs) var(--font-body);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 20px 0 8px;
+  color: var(--ink1);
+}
+.fsm-body p { line-height: 1.55; margin: 14px 0 0 }
+.fsm-body .fsm-lede {
+  font-weight: 600;
+  margin-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--tint);
+}
+.fsm-body ul { margin: 0; padding-left: 20px }
+.fsm-body li { line-height: 1.5; margin-bottom: 8px }
+.fsm-body a { color: var(--ink1); font-weight: 800 }
+
+/* ── Field ─────────────────────────────────────────────────────── */
+
+/* .field wraps the .fb-label + input/textarea/select so callers can
+   stack fields with consistent vertical spacing. */
+.field { margin-top: 0 }
+.field + .field { margin-top: 2px }
+
+/* ── DoneState ─────────────────────────────────────────────────── */
+
+.done-state {
+  text-align: center;
+  padding: 18px 4px 6px;
+}
+.done-state__ok {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--ink1);
+  color: var(--on1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 4px 4px 0 var(--mis);
+}
+.done-state__ok svg { width: 28px; height: 28px }
+.done-state__title {
+  font: 400 24px var(--font-display);
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+.done-state__msg {
+  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.done-state__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
