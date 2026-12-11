@@ -992,6 +992,300 @@
 }
 .cl-venue-email a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
 
+/* ── Your Mics page (/host) ────────────────────────────────────────── */
+
+.hm-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 3px solid var(--ink1);
+}
+.hm-top-label {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  flex: 1;
+}
+.hm-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.hm-heading {
+  font: 400 22px/1 var(--font-display);
+  text-transform: uppercase;
+  margin: 18px 0 6px;
+  color: var(--ink1);
+  position: relative;
+  isolation: isolate;
+}
+.hm-heading::before {
+  content: attr(data-t);
+  position: absolute;
+  left: 3px; top: 2px;
+  white-space: nowrap;
+  color: var(--mis);
+  mix-blend-mode: var(--blend);
+  z-index: -1;
+}
+@media (min-width: 720px) { .hm-heading { font-size: 30px } }
+.hm-list-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--mis);
+  padding: 0 12px;
+  margin-top: 8px;
+  white-space: nowrap;
+  flex: none;
+}
+.hm-list-btn svg { width: 16px; height: 16px; flex: none }
+.hm-reach-box {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 3px solid var(--ink1);
+  background: var(--tint);
+  color: var(--text);
+  padding: 12px;
+  margin-top: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hm-reach-box svg { flex: none; color: var(--ink1) }
+.hm-reach-box-info { flex: 1; min-width: 0 }
+.hm-reach-box-title {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.hm-reach-box-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.hm-reach-box-edit {
+  flex: none;
+  color: var(--ink1);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hm-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.hm-chip {
+  min-height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.hm-chip[aria-pressed="true"] {
+  background: var(--ink1);
+  color: var(--on1);
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.hm-card {
+  border: 3px solid var(--ink1);
+  padding: 14px;
+  margin-top: 14px;
+}
+.hm-card--pend { border-style: dashed }
+.hm-card-name {
+  font: 400 18px/1.15 var(--font-display);
+  text-transform: uppercase;
+}
+.hm-card-sched { font-size: 14px; color: var(--muted); margin-top: 4px }
+.hm-card-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.hm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px dashed var(--ink1);
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hm-status--on { border-style: solid; background: var(--ink1); color: var(--on1) }
+.hm-status--pend { border-style: solid; background: var(--tint); color: var(--text) }
+.hm-card-next { font-weight: 600; font-size: 15px }
+.hm-card-reminders {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.hm-card-reminders svg { width: 16px; height: 16px; color: var(--ink1); flex: none }
+.hm-card-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.hm-card-pend-text {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (min-width: 720px) {
+  .hm-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+    margin-top: 10px;
+  }
+  .hm-col-main { flex: 999 1 480px; min-width: 0 }
+  .hm-col-reach {
+    flex: 1 1 280px;
+    max-width: 340px;
+    border: 3px solid var(--ink1);
+    padding: 16px;
+  }
+  .hm-reach-box { display: none }
+  .hm-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .hm-card-grid .hm-card { margin-top: 0 }
+}
+.hm-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 10;
+}
+.hm-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: var(--paper);
+  border-top: 4px solid var(--ink1);
+  padding: 14px 16px 24px;
+  z-index: 11;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.hm-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (min-width: 720px) {
+  .hm-sheet-scrim { display: none }
+  .hm-sheet { display: none }
+}
+.hm-reach-label {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 20px 0 8px;
+}
+.hm-reach-label small {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.hm-reach-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  padding: 11px 12px;
+}
+.hm-reach-input:disabled { opacity: .55 }
+.hm-reach-cby {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hm-reach-cby button {
+  min-height: 44px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.hm-reach-cby button[aria-pressed="true"] {
+  background: var(--ink1);
+  color: var(--on1);
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.hm-reach-fine {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.hm-reach-pending-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+
 /* ── FullScreenModal desktop override ─────────────────────────────────
    host-components.css loads after styles.css, so the .fsm base rule
    would otherwise override the @media query in styles.css. These

@@ -12,6 +12,7 @@ import { notifyReminderSubscribers } from './lib/reminders'
 import {
   createSigninToken, redeemSigninToken,
   sessionCookieHeader, SESSION_TTL_S,
+  requireHost,
 } from './lib/host-session'
 import { generateHostCode } from './lib/host-code'
 import {
@@ -466,6 +467,21 @@ export async function handleApi(
     return handleListMic(request, env)
   }
 
+  // GET /api/host/me — return the authenticated host's profile
+  if (path === '/api/host/me' && request.method === 'GET') {
+    return handleHostMe(request, env)
+  }
+
+  // GET /api/host/series — return all series for the authenticated host
+  if (path === '/api/host/series' && request.method === 'GET') {
+    return handleHostSeries(request, env)
+  }
+
+  // POST /api/host/me/reach — update contact preferences
+  if (path === '/api/host/me/reach' && request.method === 'POST') {
+    return handleHostReach(request, env)
+  }
+
   return err('Not found', 404)
 }
 
@@ -860,12 +876,7 @@ async function handleHostSignin(token: string, env: Env): Promise<Response> {
     )
   }
 
-  // Find the host's most recent claim to redirect to
-  const claim = await env.DB.prepare(`
-    SELECT id FROM host_claims WHERE host_id = ? ORDER BY created_at DESC LIMIT 1
-  `).bind(result.host.id).first<{ id: string }>()
-
-  const redirectTo = claim ? `/host/${claim.id}` : '/'
+  const redirectTo = '/host'
   const h = new Headers({
     Location: redirectTo,
     'Set-Cookie': sessionCookieHeader(result.sessionToken, SESSION_TTL_S),
@@ -1233,4 +1244,110 @@ async function handleListMic(request: Request, env: Env): Promise<Response> {
     console.error('[list-mic] db error', e)
     return err('Could not submit listing. Please try again.', 500)
   }
+}
+
+// ── GET /api/host/me ──────────────────────────────────────────────────────────
+
+async function handleHostMe(request: Request, env: Env): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+
+  const row = await env.DB.prepare(`
+    SELECT id, name, email, phone,
+           COALESCE(contact_pref, 'email') AS contact_pref,
+           checkin_email,
+           checkin_email_pending
+    FROM hosts WHERE id = ?
+  `).bind(host.id).first<{
+    id: string; name: string; email: string; phone: string | null
+    contact_pref: 'email' | 'text' | 'both'
+    checkin_email: string | null; checkin_email_pending: string | null
+  }>()
+
+  if (!row) return err('Not found', 404)
+  return json(row)
+}
+
+// ── GET /api/host/series ──────────────────────────────────────────────────────
+
+async function handleHostSeries(request: Request, env: Env): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+
+  const rows = await env.DB.prepare(`
+    SELECT
+      hc.id          AS claim_id,
+      hc.status      AS claim_status,
+      hc.code        AS claim_code,
+      s.id           AS series_id,
+      s.name,
+      s.start_time,
+      s.rrule,
+      v.name         AS venue_name,
+      v.city         AS venue_city,
+      CASE WHEN sp.id IS NOT NULL THEN 1 ELSE 0 END AS is_paused,
+      (
+        SELECT date(e.start_dt, 'localtime')
+        FROM events e
+        WHERE e.series_id = s.id
+          AND e.start_dt >= datetime('now')
+        ORDER BY e.start_dt ASC LIMIT 1
+      ) AS next_date,
+      (
+        SELECT date(oe.exception_date)
+        FROM occurrence_exceptions oe
+        WHERE oe.series_id = s.id
+          AND oe.exception_type = 'skip'
+          AND oe.exception_date >= date('now')
+        ORDER BY oe.exception_date ASC LIMIT 1
+      ) AS next_skip_date,
+      (
+        SELECT COUNT(*) FROM reminders r
+        WHERE r.series_id = s.id AND r.unsubscribed_at IS NULL
+      ) AS reminder_count
+    FROM host_claims hc
+    JOIN series s ON s.id = hc.series_id
+    LEFT JOIN venues v ON v.id = s.venue_id
+    LEFT JOIN series_pause sp ON sp.series_id = s.id
+    WHERE hc.host_id = ?
+    ORDER BY hc.created_at DESC
+  `).bind(host.id).all<{
+    claim_id: string; claim_status: string; claim_code: string | null
+    series_id: string; name: string; start_time: string | null; rrule: string | null
+    venue_name: string; venue_city: string
+    is_paused: number; next_date: string | null; next_skip_date: string | null
+    reminder_count: number
+  }>()
+
+  return json({ series: rows.results })
+}
+
+// ── POST /api/host/me/reach ───────────────────────────────────────────────────
+
+async function handleHostReach(request: Request, env: Env): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+
+  let body: {
+    phone?: string | null
+    contact_pref?: string
+    checkin_email_same?: boolean
+    checkin_email?: string | null
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const phone = body.phone?.trim() || null
+  const contactPref = ['email','text','both'].includes(body.contact_pref ?? '')
+    ? body.contact_pref as 'email' | 'text' | 'both'
+    : 'email'
+
+  // When same = true, clear checkin_email (null means "use sign-in email")
+  const checkinEmail = body.checkin_email_same ? null
+    : (body.checkin_email?.trim() || null)
+
+  await env.DB.prepare(`
+    UPDATE hosts SET phone = ?, contact_pref = ?, checkin_email = ? WHERE id = ?
+  `).bind(phone, contactPref, checkinEmail, host.id).run()
+
+  return json({ ok: true })
 }
