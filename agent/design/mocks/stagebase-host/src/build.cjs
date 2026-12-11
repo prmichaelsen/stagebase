@@ -125,15 +125,13 @@ const cad=(rep,mode)=>{
 <span class="lab">By</span><div class="opts"><button aria-pressed="${mode==='wd'}">Weekday</button><button aria-pressed="${mode==='date'}">Date</button></div>`+
  (mode==='wd'?`<span class="lab">Which weeks<small>pick any</small></span>${chips(['1st','2nd','3rd','4th','Last'],[0,2],'g5')}<span class="lab">Which day</span>${chips(DAYS,[0])}`
  :`<span class="lab">Which dates<small>pick any</small></span>${chips([...Array(31)].map((_,i)=>i+1).concat(['Last']),[0])}`);
- return page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic</span></div><div class="wrap">
+ return page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic · schedule</span></div><div class="wrap">
 <h1 class="title">Pho Cao Open Mic</h1>
 <span class="lab">Repeats</span><div class="opts"><button aria-pressed="${rep==='week'}">Weekly</button><button aria-pressed="${rep==='month'}">Monthly</button><button aria-pressed="false">One-off dates</button></div>
 ${body}
 <div class="row2"><div><label class="lab">Starts</label><input value="6:30 PM"></div><div><label class="lab">Sign-up</label><input value="6:00 PM"></div></div>
 <div class="sum"><b>${summary}, 6:30 PM</b><span>Next: ${dates.join(' · ')}</span></div>
-<label class="lab">Cost</label><input value="Free">
-<label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
-<button class="send">Save</button><button class="way" aria-pressed="false" style="margin-top:12px">${CAL}<div><b>Skip dates</b><span>Take a night off any time, as far ahead as you like.</span></div></button><p class="fine" style="margin-bottom:24px">Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
+<button class="send">Save schedule</button><button class="way" aria-pressed="false" style="margin-top:12px">${CAL}<div><b>Skip dates</b><span>Take a night off any time, as far ahead as you like.</span></div></button><p class="fine" style="margin-bottom:24px">Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
 
 const CAL=sv('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>');
 const PEN=sv('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>');
@@ -202,7 +200,7 @@ ${cost('drink')}
 <div class="trow"><div><b>Bringer</b><span>Comics bring people to get a spot</span></div><span class="tog"></span></div>
 <div class="trow sub3"><span>People each comic brings</span><div class="step2 sm"><button>&minus;</button><b>2</b><button>+</button></div></div>
 <div class="trow"><div><b>Bucket mic</b><span>Names drawn at random, not first come</span></div><span class="tog no"></span></div><div class="trow"><div><b>Clean mic</b><span>No profanity or explicit material</span></div><span class="tog"></span></div><div class="trow"><div><b class="qrow">Do Better<button class="qb" aria-label="What is Do Better?">${HELP}</button></b><span>Follows the Do Better Comedy guidelines</span></div><span class="tog"></span></div></div>
-<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Light at 4:30. Host closes."></textarea>`,'Next'),
+<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Light at 1 minute. Host closes."></textarea>`,'Next'),
  '7c-list-details-music':lp(2,'Details',mode('form')+`
 <label class="lab">Description<small>what it's like, who it's for</small></label><textarea>Acoustic songwriter night on the patio. Originals and covers welcome.</textarea>
 ${cost('cover')}
@@ -212,7 +210,7 @@ ${cost('cover')}
  '7d-list-describe':lp(2,'Details',mode('ai')+`
 <p class="sub">We'll pull out the details and show you before anything is saved.</p>
 <span class="lab">Things to mention<small>checked ones we can already see</small></span><div class="mcs"><span class="mc on">${CHECK}When</span><span class="mc on">${CHECK}Sign-up time</span><span class="mc on">${CHECK}Cost</span><span class="mc on">${CHECK}Set length</span><span class="mc on">${CHECK}Bringer</span><span class="mc">Bucket mic</span><span class="mc">Clean mic</span><span class="mc">Do Better</span><span class="mc on">${CHECK}What the room is like</span></div><span class="lab">Your description</span>
-<textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 or you get no stage time. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
+<textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 1 minute. It's a bringer, bring 2 or you get no stage time. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
 `,'Pull out the details'),
  '7e-list-parsed':lp(2,"Here's what we got",`<p class="sub">From your description. Tap anything that's wrong.</p>
 <div class="parsed">
@@ -221,7 +219,7 @@ ${pr('Description','Mostly newer comics, super supportive room.')}
 ${pr('Cost','Free, one drink minimum')}
 ${pr('Set length','5 minutes')}
 ${pr('Bringer','Yes, 2 people each')}
-${pr('Other notes','Light at 4:30.')}
+${pr('Other notes','Light at 1 minute.')}
 </div>`,'Looks right'),
  '7f-list-contact':lp(3,'You',`<label class="lab">Your name</label><input value="Dana R.">
 <label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
@@ -239,13 +237,13 @@ const checkin=(pick,extra='')=>page(`<div class="top"><span>Stagebase · host ch
 Object.assign(F,{
  '7g-do-better-modal':page(F['7b-list-details-comedy'].match(/<body>([\s\S]*)<\/body>/)[1]+`<section class="fsm" role="dialog"><div class="fsh"><div><h3>Do Better</h3><a class="src">${LINKI}Source: Do Better Comedy, Performer Guidelines</a></div><button class="ib" aria-label="Close">${X}</button></div><div class="fsb"><p class="lede">Do Better Comedy is a comedy group focused on making shows where marginalized groups and survivors of trauma aren't the punchline. Its shows are anti-racist, anti-misogynist, LGBTQIA+ friendly and respectful. Do Better guidelines don't require performers to be clean, but they must follow the guidelines below.</p><h4 class="gh">Performer Guidelines</h4>${dbcHtml()}</div></section>`),
  '8-checkin-email':page(`<div class="mail"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br>To: Dana R.<br><b>Is Pho Cao Open Mic on Sunday Dec 20?</b></div><div class="bd">
-<p>Hi Dana, thanks for running last night's mic.</p><p>One tap tells everyone with a reminder whether the next one is on.</p>
-<button class="send" style="margin:4px 0 14px">Confirm Sunday Dec 20</button>
-<p class="fine">Or open ${LINK}. You get this the morning after each mic. <b>Change how we reach you</b></p></div></div>`),
+<p>Hi Dana, thanks for running Pho Cao Open Mic last night. Is it on for Sun Dec 20?</p>
+<p>Tap to confirm, skip or pause: <a style="color:var(--ink1);font-weight:600">${LINK}</a></p>
+<p class="fine">You get this the morning after each mic. <b>Change how we reach you</b></p></div></div>`),
  '9-checkin-text':page(`<div class="phone"><div class="who">STAGEBASE</div><div class="bub">Stagebase: Thanks for running Pho Cao Open Mic last night. Is it on for Sun Dec 20? Tap to confirm, skip or pause: <a>${LINK}</a></div><div class="bub" style="background:transparent;padding:0 4px;font-size:13px;color:var(--muted)">Reply STOP to stop texts.</div></div>`),
  '10-checkin-page':checkin('skip'),
  '11-checkin-paused':checkin('pause',`<div class="sub2"><div class="opts"><button aria-pressed="true">Until a date</button><button aria-pressed="false">Indefinitely</button></div><input type="date" value="2027-01-10"></div>`),
- '12-checkin-sent':page(`<div class="top"><span>Stagebase · host check-in</span></div><div class="wrap"><div class="done" style="padding-top:40px"><div class="ok">${CHECK}</div><h3>Sent</h3><p>The listing now says Pho Cao Open Mic is skipping Sun Dec 20. The 14 people with reminders for it get your note today.</p><button class="send" style="margin-top:0">Edit the listing</button></div></div>`),
+ '12-checkin-sent':page(`<div class="top"><span>Stagebase · host check-in</span></div><div class="wrap"><div class="done" style="padding-top:40px"><div class="ok">${CHECK}</div><h3>Sent</h3><p>The listing now says Pho Cao Open Mic is skipping Sun Dec 20. The 14 people with reminders for it get your note today.</p><button class="send" style="margin-top:0">View listing</button><button class="send" style="margin-top:10px;background:var(--paper);color:var(--text)">Edit the listing</button></div></div>`),
  '13-attendee-notice':page(`<div class="phone"><div class="who">STAGEBASE</div><div class="bub">Stagebase: Pho Cao Open Mic is skipping Sun Dec 20. From the host: "Holiday week. See you Dec 27." <a>stagebase.app/e/pho-cao</a></div></div>
 <div class="mail" style="margin-top:4px"><div class="hd"><b>Stagebase</b> &lt;hi@stagebase.app&gt;<br><b>Pho Cao Open Mic: skipping Sun Dec 20</b></div><div class="bd"><p>The host says this Sunday's mic is off.</p><p class="note">Holiday week. See you Dec 27.</p><p>Next one: <b>Sun Dec 27, 6:30 PM</b>, Pho Cao, Scottsdale.</p><p class="fine">You set a reminder for this mic. <b>Stop reminders</b></p></div></div>`),
 });
