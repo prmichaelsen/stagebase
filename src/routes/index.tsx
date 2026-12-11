@@ -6,6 +6,7 @@ import { InfiniteStrip } from '../components/InfiniteStrip'
 import { MonthPicker } from '../components/MonthPicker'
 import { StatusBadge } from '../components/StatusBadge'
 import { ChatOverlay, AskButton } from '../components/ChatOverlay'
+import { SuggestionSheet } from '../components/SuggestionSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight,
@@ -120,7 +121,13 @@ function EventCard({ event, idx }: { event: Event; idx: number }) {
 
 // ── Empty day message ────────────────────────────────────────────────────────
 
-function EmptyDay({ dayLabel, events }: { dayLabel: string; events: Event[] }) {
+function EmptyDay({
+  dayLabel, events, onSuggest,
+}: {
+  dayLabel: string
+  events: Event[]
+  onSuggest: () => void
+}) {
   const today = todayPhoenix()
   // Find next 2 days after today that have events
   const dateSet = new Set(events.map(e => e.date))
@@ -139,7 +146,9 @@ function EmptyDay({ dayLabel, events }: { dayLabel: string; events: Event[] }) {
     <div className="empty-day">
       <p>Nothing listed for {dayLabel} yet</p>
       <div className="empty-day-links">
-        <a href="mailto:hi@stagebase.app?subject=Suggest+an+open+mic">Know one? Tell us</a>
+        <button type="button" className="empty-day-suggest" onClick={onSuggest}>
+          Know one? Tell us
+        </button>
       </div>
       {nextDays.length > 0 && (
         <div className="next-day-chips">
@@ -174,7 +183,8 @@ function Home() {
   const [activeCat, setActiveCat]       = useState('all')
   const [q, setQ]                       = useState('')
   const [theme, setTheme]               = useState<'system' | 'light' | 'dark'>('system')
-  const [chatOpen, setChatOpen]         = useState(false)
+  const [chatOpen, setChatOpen]           = useState(false)
+  const [suggestOpen, setSuggestOpen]     = useState(false)
 
   useEffect(() => {
     try {
@@ -308,13 +318,14 @@ function Home() {
               ))
         ) : (
           filtered.length === 0
-            ? <EmptyDay dayLabel={dayLabel} events={events} />
+            ? <EmptyDay dayLabel={dayLabel} events={events} onSuggest={() => setSuggestOpen(true)} />
             : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
         )}
       </main>
 
       <AskButton onClick={() => setChatOpen(true)} />
       {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
+      {suggestOpen && <SuggestionSheet onClose={() => setSuggestOpen(false)} />}
 
       {pickerOpen && (
         <MonthPicker

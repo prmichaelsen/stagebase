@@ -1,5 +1,5 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
-// Routes: health, events, venues, series, categories, chat, ICS, gcal link
+// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
@@ -390,5 +390,98 @@ export async function handleApi(
     return handleChat(request, env, ctx)
   }
 
+  // POST /api/feedback
+  if (path === '/api/feedback' && request.method === 'POST') {
+    return handleFeedback(request, env)
+  }
+
   return err('Not found', 404)
+}
+
+// ── Feedback ──────────────────────────────────────────────────────────────────
+
+const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+const KV_FB_RL_PREFIX = 'fb:rl:'
+
+async function isFeedbackRateLimited(kv: KVNamespace, ip: string): Promise<boolean> {
+  const key = `${KV_FB_RL_PREFIX}${ip}`
+  const val = await kv.get(key)
+  const count = val ? parseInt(val, 10) : 0
+  if (count >= 5) return true          // 5 submissions per 10 min per IP
+  await kv.put(key, String(count + 1), { expirationTtl: 600 })
+  return false
+}
+
+async function verifyTurnstile(token: string, secret: string, ip: string): Promise<boolean> {
+  if (!token || !secret) return false
+  const body = new URLSearchParams({ secret, response: token, remoteip: ip })
+  try {
+    const res = await fetch(TURNSTILE_VERIFY, { method: 'POST', body })
+    const data = await res.json() as { success?: boolean }
+    return data.success === true
+  } catch {
+    return false
+  }
+}
+
+async function handleFeedback(request: Request, env: Env): Promise<Response> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+
+  // Rate limit: 5 per 10 min per IP
+  if (await isFeedbackRateLimited(env.KV, ip)) {
+    return err('Too many submissions. Please wait a few minutes.', 429)
+  }
+
+  let body: {
+    kind?: string
+    series_id?: string | null
+    reasons?: string[]
+    body?: string
+    source_url?: string | null
+    email?: string | null
+    turnstile_token?: string
+  }
+  try {
+    body = await request.json()
+  } catch {
+    return err('Invalid JSON', 400)
+  }
+
+  const kind = body.kind
+  if (kind !== 'correction' && kind !== 'suggestion') {
+    return err('kind must be correction or suggestion', 400)
+  }
+
+  // Turnstile verification
+  const tsToken  = body.turnstile_token ?? ''
+  const tsSecret = env.TURNSTILE_SECRET ?? ''
+  if (tsSecret) {
+    const ok = await verifyTurnstile(tsToken, tsSecret, ip)
+    if (!ok) return err('Challenge verification failed. Please try again.', 403)
+  }
+
+  // Sanitise inputs
+  const series_id  = body.series_id ?? null
+  const reasons    = JSON.stringify(Array.isArray(body.reasons) ? body.reasons.slice(0, 10).map(String) : [])
+  const bodyText   = String(body.body ?? '').slice(0, 2000)
+  const source_url = body.source_url ? String(body.source_url).slice(0, 500) : null
+  const email      = body.email ? String(body.email).slice(0, 254) : null
+  const id         = nanoidFeedback()
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO feedback (id, kind, series_id, reasons, body, source_url, email)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, kind, series_id, reasons, bodyText, source_url, email).run()
+    return json({ ok: true, id })
+  } catch (e) {
+    console.error('[api/feedback] db error', e)
+    return err('Internal error', 500)
+  }
+}
+
+function nanoidFeedback(): string {
+  const arr = new Uint8Array(6)
+  crypto.getRandomValues(arr)
+  return 'fb_' + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('')
 }

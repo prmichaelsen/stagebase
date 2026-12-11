@@ -25,6 +25,18 @@ export const Route = createRootRoute({
         rel: 'stylesheet',
         href: 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,600;0,800;1,400&display=swap',
       },
+      // Cloudflare Turnstile — loaded for feedback forms
+      {
+        rel: 'preconnect',
+        href: 'https://challenges.cloudflare.com',
+      },
+    ],
+    scripts: [
+      {
+        src: 'https://challenges.cloudflare.com/turnstile/v0/api.js',
+        async: true,
+        defer: true,
+      },
     ],
   }),
   shellComponent: RootDocument,

@@ -7,4 +7,5 @@ interface Env {
   GATEWAY_TOKEN?: string
   CHAT_ENABLED?: string
   MONTHLY_SPEND_CAP_USD?: string
+  TURNSTILE_SECRET?: string
 }

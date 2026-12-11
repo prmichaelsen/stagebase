@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { getSeriesDetailFn } from '../../utils/serverFns'
 import { StatusBadge } from '../../components/StatusBadge'
 import { ChatOverlay, AskButton } from '../../components/ChatOverlay'
+import { CorrectionSheet } from '../../components/CorrectionSheet'
 import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
 } from '../../components/icons'
@@ -64,7 +65,8 @@ function NotFound() {
 
 function EventDetail() {
   const { series, upcoming } = Route.useLoaderData()
-  const [chatOpen, setChatOpen] = useState(false)
+  const [chatOpen, setChatOpen]           = useState(false)
+  const [correctionOpen, setCorrectionOpen] = useState(false)
 
   if (!series) return <NotFound />
 
@@ -193,16 +195,24 @@ function EventDetail() {
           </section>
         )}
 
-        <a
+        <button
+          type="button"
           className="det-report"
-          href={`mailto:hi@stagebase.app?subject=Something+wrong+with+${encodeURIComponent(series.name)}`}
+          onClick={() => setCorrectionOpen(true)}
         >
           Something wrong? Tell us
-        </a>
+        </button>
       </div>
 
       <AskButton onClick={() => setChatOpen(true)} />
       {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
+      {correctionOpen && (
+        <CorrectionSheet
+          seriesId={series.id}
+          seriesName={series.name}
+          onClose={() => setCorrectionOpen(false)}
+        />
+      )}
     </div>
   )
 }
