@@ -82,6 +82,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .qrow{display:flex!important;align-items:center;gap:6px}.qb{width:28px;height:28px;border:0;background:none;color:var(--ink1);padding:0;display:flex;align-items:center;justify-content:center}.qb svg{width:20px;height:20px}
 .modal{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:6;background:var(--paper);border:3px solid var(--ink1);box-shadow:6px 6px 0 var(--mis);padding:16px}
 .modal p{margin:0 0 10px;line-height:1.5}.modal ul{margin:0 0 12px;padding-left:20px;line-height:1.6}.modal a{color:var(--ink1);font-weight:800}
+.mcs{display:flex;flex-wrap:wrap;gap:6px}.mc{display:inline-flex;align-items:center;gap:4px;border:2px dashed var(--ink1);padding:5px 9px;font:600 13px Archivo;color:var(--muted)}
+.mc.on{border-style:solid;background:var(--tint);color:var(--text)}.mc svg{width:14px;height:14px;color:var(--ink1)}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -196,8 +198,9 @@ ${cost('cover')}
 <label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
  '7d-list-describe':lp(2,'Details',mode('ai')+`
 <p class="sub">Write it the way you'd tell a friend. We'll pull out the details and show you before anything is saved.</p>
+<span class="lab">Things to mention<small>checked ones we can already see</small></span><div class="mcs"><span class="mc on">${CHECK}When</span><span class="mc on">${CHECK}Sign-up time</span><span class="mc on">${CHECK}Cost</span><span class="mc on">${CHECK}Set length</span><span class="mc on">${CHECK}Bringer</span><span class="mc">Bucket mic</span><span class="mc">Clean mic</span><span class="mc">Do Better</span><span class="mc on">${CHECK}What the room is like</span></div><span class="lab">Your description</span>
 <textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 people and you're guaranteed a spot. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
-`,'Read it for me'),
+`,'Pull out the details'),
  '7e-list-parsed':lp(2,"Here's what we got",`<p class="sub">From your description. Tap anything that's wrong.</p>
 <div class="parsed">
 ${pr('When','Every Tuesday, show 8:00 PM, sign-up 7:30 PM')}
