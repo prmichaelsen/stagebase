@@ -44,7 +44,7 @@ const checkAuthFn = createServerFn({ method: 'GET' })
 // ── Route ─────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute('/host/$seriesId/schedule')({
-  loader: async ({ params, request }) => {
+  loader: async ({ params }) => {
     const [auth, schedData] = await Promise.all([
       checkAuthFn({ data: { seriesId: params.seriesId } }),
       getHostScheduleFn({ data: { seriesId: params.seriesId } }),

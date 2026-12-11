@@ -73,7 +73,7 @@ export const getHostScheduleFn = createServerFn({ method: 'GET' })
       ).bind(data.seriesId).first<SeriesPauseRow>(),
 
       db.prepare(
-        `SELECT COUNT(*) AS cnt FROM reminders WHERE series_id = ? AND active = 1`
+        `SELECT COUNT(*) AS cnt FROM reminders WHERE series_id = ? AND unsubscribed_at IS NULL`
       ).bind(data.seriesId).first<{ cnt: number }>(),
     ])
 
