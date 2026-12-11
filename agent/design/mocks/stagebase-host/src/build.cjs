@@ -208,9 +208,6 @@ ${pr('Description','Mostly newer comics, super supportive room.')}
 ${pr('Cost','Free, one drink minimum')}
 ${pr('Set length','5 minutes')}
 ${pr('Bringer','Yes, 2 people each')}
-${pr('Bucket mic','Not mentioned',true)}
-${pr('Clean mic','Not mentioned',true)}
-${pr('Do Better','Not mentioned',true)}
 ${pr('Other notes','Light at 4:30. Bring 2 and your spot is guaranteed.')}
 </div>`,'Looks right','<button class="send" style="margin-top:8px;background:var(--paper);color:var(--text)">Edit the description</button>'),
  '7f-list-contact':lp(3,'You',`<label class="lab">Your name</label><input value="Dana R.">
