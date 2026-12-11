@@ -134,7 +134,6 @@ export function CorrectionSheet({ seriesId, seriesName, onClose }: Props) {
         value={body}
         onChange={e => setBody(e.target.value)}
         placeholder="e.g. It moved to Tuesdays at 7 in November"
-        style={{ fontSize: '16px' }}
       />
 
       <label className="fb-label">
@@ -147,7 +146,6 @@ export function CorrectionSheet({ seriesId, seriesName, onClose }: Props) {
         value={sourceUrl}
         onChange={e => setSource(e.target.value)}
         placeholder="Venue post, flyer, website"
-        style={{ fontSize: '16px' }}
       />
 
       <label className="fb-label">
@@ -160,7 +158,6 @@ export function CorrectionSheet({ seriesId, seriesName, onClose }: Props) {
         value={email}
         onChange={e => setEmail(e.target.value)}
         placeholder="you@example.com"
-        style={{ fontSize: '16px' }}
       />
 
       {/* Turnstile widget — invisible/managed mode */}
@@ -198,7 +195,7 @@ export function SentState({ onClose }: { onClose: () => void }) {
       </div>
       <h3>Thanks</h3>
       <p>Got it. We'll check it against the venue and update the listing if it holds up.</p>
-      <button type="button" className="fb-send" style={{ marginTop: 0 }} onClick={onClose}>
+      <button type="button" className="fb-send fb-send--flush" onClick={onClose}>
         Done
       </button>
     </div>

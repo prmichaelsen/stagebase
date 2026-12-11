@@ -49,20 +49,11 @@ export const Route = createFileRoute('/e/$seriesId')({
 
 function NotFound() {
   return (
-    <div className="wrap" style={{ paddingTop: 40 }}>
-      <a href="/" style={{
-        display: 'flex', alignItems: 'center', gap: 4,
-        fontWeight: 800, fontSize: 14, textTransform: 'uppercase',
-        letterSpacing: 1, textDecoration: 'none',
-      }}>
-        <IcoBack /> All events
-      </a>
-      <p style={{
-        marginTop: 32, fontFamily: '"Archivo Black", sans-serif',
-        fontSize: 24, textTransform: 'uppercase',
-      }}>
-        Event not found
-      </p>
+    <div className="wrap det-404">
+      <div className="det-crumb">
+        <a href="/"><IcoBack /> All events</a>
+      </div>
+      <p className="det-404-msg">Event not found</p>
     </div>
   )
 }

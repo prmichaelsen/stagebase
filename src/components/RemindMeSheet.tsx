@@ -1,6 +1,10 @@
 /**
  * RemindMeSheet — bottom sheet for subscribing to event reminders.
  *
+ * Uses FeedbackSheet as its outer shell (scrim, panel, header, close
+ * button) so the structure stays in sync with CorrectionSheet and
+ * SuggestionSheet.
+ *
  * Fields:
  *   - Which: "Just this date" | "Every time it's on"
  *   - How: Email | Text (hidden until SMS_FROM_NUMBER is set) | Both
@@ -12,12 +16,13 @@
  * Done state: check icon + confirmation line.
  *
  * Rules:
- *   - Inputs >= 16px (iOS autozoom prevention)
- *   - Icons are Lucide-style SVG, never emoji
+ *   - Inputs >= 16px (iOS autozoom prevention, enforced by styles.css)
+ *   - Icons are hand-rolled SVG, never emoji
  *   - Light and dark both render correctly
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { FeedbackSheet } from './FeedbackSheet'
 
 interface Props {
   seriesId: string
@@ -41,17 +46,8 @@ function IcoCheck() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-      style={{ width: 20, height: 20 }}>
+      className="rm-ico">
       <path d="M20 6 9 17l-5-5" />
-    </svg>
-  )
-}
-
-function IcoX() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-      strokeLinecap="round" aria-hidden="true" style={{ width: 20, height: 20 }}>
-      <path d="M18 6 6 18" /><path d="m6 6 12 12" />
     </svg>
   )
 }
@@ -64,20 +60,6 @@ export function RemindMeSheet({ seriesId, seriesName, nextDate, smsEnabled, onCl
   const [lead,     setLead]     = useState<Lead>('2h')
   const [tcpa,     setTcpa]     = useState(false)
   const [state,    setState]    = useState<State>({ phase: 'form' })
-
-  // Close on Escape
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  // Trap body scroll
-  useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
 
   const needsPhone = channel === 'sms' || channel === 'both'
   const needsTcpa  = needsPhone
@@ -135,175 +117,164 @@ export function RemindMeSheet({ seriesId, seriesName, nextDate, smsEnabled, onCl
     }
   }
 
-  return (
-    <>
-      <div className="rm-scrim" onClick={onClose} aria-hidden="true" />
-      <section
-        className="rm-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Remind me"
-      >
-        <div className="rm-head">
-          <h3 className="rm-title">Remind me</h3>
-          <button type="button" className="rm-x" onClick={onClose} aria-label="Close">
-            <IcoX />
-          </button>
+  if (state.phase === 'done') {
+    return (
+      <FeedbackSheet title="Remind me" onClose={onClose}>
+        <div className="rm-done">
+          <span className="rm-done-ico"><IcoCheck /></span>
+          <p>{state.message}</p>
         </div>
+      </FeedbackSheet>
+    )
+  }
 
-        {state.phase === 'done' ? (
-          <div className="rm-done">
-            <span className="rm-done-ico"><IcoCheck /></span>
-            <p>{state.message}</p>
+  return (
+    <FeedbackSheet title="Remind me" onClose={onClose}>
+      <form className="rm-form" onSubmit={submit} noValidate>
+        {/* ── Scope ─────────────────────────────────────────────────── */}
+        <fieldset className="rm-fieldset">
+          <legend className="rm-label">Which</legend>
+          <div className="rm-opts">
+            <label className="rm-opt">
+              <input
+                type="radio" name="scope" value="every"
+                checked={scope === 'every'}
+                onChange={() => setScope('every')}
+              />
+              <span>Every time it&apos;s on</span>
+            </label>
+            <label className={`rm-opt${!nextDate ? ' rm-opt-disabled' : ''}`}>
+              <input
+                type="radio" name="scope" value="once"
+                checked={scope === 'once'}
+                onChange={() => setScope('once')}
+                disabled={!nextDate}
+              />
+              <span>Just this date{nextDate ? '' : ' (no upcoming date)'}</span>
+            </label>
           </div>
-        ) : (
-          <form className="rm-form" onSubmit={submit} noValidate>
-            {/* ── Scope ─────────────────────────────────────────────────── */}
-            <fieldset className="rm-fieldset">
-              <legend className="rm-label">Which</legend>
-              <div className="rm-opts">
+        </fieldset>
+
+        {/* ── Channel ───────────────────────────────────────────────── */}
+        <fieldset className="rm-fieldset">
+          <legend className="rm-label">How</legend>
+          <div className="rm-opts">
+            <label className="rm-opt">
+              <input
+                type="radio" name="channel" value="email"
+                checked={channel === 'email'}
+                onChange={() => setChannel('email')}
+              />
+              <span>Email</span>
+            </label>
+            {smsEnabled && (
+              <>
                 <label className="rm-opt">
                   <input
-                    type="radio" name="scope" value="every"
-                    checked={scope === 'every'}
-                    onChange={() => setScope('every')}
+                    type="radio" name="channel" value="sms"
+                    checked={channel === 'sms'}
+                    onChange={() => setChannel('sms')}
                   />
-                  <span>Every time it&apos;s on</span>
-                </label>
-                <label className={`rm-opt${!nextDate ? ' rm-opt-disabled' : ''}`}>
-                  <input
-                    type="radio" name="scope" value="once"
-                    checked={scope === 'once'}
-                    onChange={() => setScope('once')}
-                    disabled={!nextDate}
-                  />
-                  <span>Just this date{nextDate ? '' : ' (no upcoming date)'}</span>
-                </label>
-              </div>
-            </fieldset>
-
-            {/* ── Channel ───────────────────────────────────────────────── */}
-            <fieldset className="rm-fieldset">
-              <legend className="rm-label">How</legend>
-              <div className="rm-opts">
-                <label className="rm-opt">
-                  <input
-                    type="radio" name="channel" value="email"
-                    checked={channel === 'email'}
-                    onChange={() => setChannel('email')}
-                  />
-                  <span>Email</span>
-                </label>
-                {smsEnabled && (
-                  <>
-                    <label className="rm-opt">
-                      <input
-                        type="radio" name="channel" value="sms"
-                        checked={channel === 'sms'}
-                        onChange={() => setChannel('sms')}
-                      />
-                      <span>Text</span>
-                    </label>
-                    <label className="rm-opt">
-                      <input
-                        type="radio" name="channel" value="both"
-                        checked={channel === 'both'}
-                        onChange={() => setChannel('both')}
-                      />
-                      <span>Both</span>
-                    </label>
-                  </>
-                )}
-              </div>
-            </fieldset>
-
-            {/* ── Email ─────────────────────────────────────────────────── */}
-            {(channel === 'email' || channel === 'both') && (
-              <label className="rm-field">
-                <span className="rm-label">Email</span>
-                <input
-                  className="rm-input"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                />
-              </label>
-            )}
-
-            {/* ── Phone ─────────────────────────────────────────────────── */}
-            {needsPhone && (
-              <label className="rm-field">
-                <span className="rm-label">Phone</span>
-                <input
-                  className="rm-input"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="+1 (602) 555-0000"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  required
-                />
-              </label>
-            )}
-
-            {/* ── Lead time ─────────────────────────────────────────────── */}
-            <fieldset className="rm-fieldset">
-              <legend className="rm-label">When</legend>
-              <div className="rm-opts">
-                <label className="rm-opt">
-                  <input
-                    type="radio" name="lead" value="2h"
-                    checked={lead === '2h'}
-                    onChange={() => setLead('2h')}
-                  />
-                  <span>2 hours before</span>
+                  <span>Text</span>
                 </label>
                 <label className="rm-opt">
                   <input
-                    type="radio" name="lead" value="morning"
-                    checked={lead === 'morning'}
-                    onChange={() => setLead('morning')}
+                    type="radio" name="channel" value="both"
+                    checked={channel === 'both'}
+                    onChange={() => setChannel('both')}
                   />
-                  <span>Morning of (10 AM)</span>
+                  <span>Both</span>
                 </label>
-              </div>
-            </fieldset>
-
-            {/* ── TCPA consent ──────────────────────────────────────────── */}
-            {needsTcpa && (
-              <label className="rm-tcpa">
-                <input
-                  type="checkbox"
-                  checked={tcpa}
-                  onChange={e => setTcpa(e.target.checked)}
-                  required
-                />
-                <span>
-                  I agree to receive text message reminders from Stagebase.
-                  Reply STOP to cancel. Message and data rates may apply.
-                </span>
-              </label>
+              </>
             )}
+          </div>
+        </fieldset>
 
-            {state.phase === 'error' && (
-              <p className="rm-error">{state.message}</p>
-            )}
-
-            <button
-              type="submit"
-              className="rm-submit"
-              disabled={state.phase === 'sending'}
-            >
-              {state.phase === 'sending' ? 'Saving…' : 'Set reminder'}
-            </button>
-          </form>
+        {/* ── Email ─────────────────────────────────────────────────── */}
+        {(channel === 'email' || channel === 'both') && (
+          <label className="rm-field">
+            <span className="rm-label">Email</span>
+            <input
+              className="rm-input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+            />
+          </label>
         )}
-      </section>
-    </>
+
+        {/* ── Phone ─────────────────────────────────────────────────── */}
+        {needsPhone && (
+          <label className="rm-field">
+            <span className="rm-label">Phone</span>
+            <input
+              className="rm-input"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+1 (602) 555-0000"
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              required
+            />
+          </label>
+        )}
+
+        {/* ── Lead time ─────────────────────────────────────────────── */}
+        <fieldset className="rm-fieldset">
+          <legend className="rm-label">When</legend>
+          <div className="rm-opts">
+            <label className="rm-opt">
+              <input
+                type="radio" name="lead" value="2h"
+                checked={lead === '2h'}
+                onChange={() => setLead('2h')}
+              />
+              <span>2 hours before</span>
+            </label>
+            <label className="rm-opt">
+              <input
+                type="radio" name="lead" value="morning"
+                checked={lead === 'morning'}
+                onChange={() => setLead('morning')}
+              />
+              <span>Morning of (10 AM)</span>
+            </label>
+          </div>
+        </fieldset>
+
+        {/* ── TCPA consent ──────────────────────────────────────────── */}
+        {needsTcpa && (
+          <label className="rm-tcpa">
+            <input
+              type="checkbox"
+              checked={tcpa}
+              onChange={e => setTcpa(e.target.checked)}
+              required
+            />
+            <span>
+              I agree to receive text message reminders from Stagebase.
+              Reply STOP to cancel. Message and data rates may apply.
+            </span>
+          </label>
+        )}
+
+        {state.phase === 'error' && (
+          <p className="rm-error">{state.message}</p>
+        )}
+
+        <button
+          type="submit"
+          className="fb-send"
+          disabled={state.phase === 'sending'}
+        >
+          {state.phase === 'sending' ? 'Saving…' : 'Set reminder'}
+        </button>
+      </form>
+    </FeedbackSheet>
   )
 }

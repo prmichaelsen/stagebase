@@ -143,7 +143,6 @@ export function ChatOverlay({ onClose }: Props) {
           onKeyDown={e => e.key === 'Enter' && send()}
           disabled={busy}
           autoFocus
-          style={{ fontSize: '16px' }}
         />
         <button type="button" onClick={send} disabled={busy || !input.trim()}>Send</button>
       </div>

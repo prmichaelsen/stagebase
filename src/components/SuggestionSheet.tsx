@@ -106,7 +106,6 @@ export function SuggestionSheet({ onClose }: Props) {
         onChange={e => setName(e.target.value)}
         placeholder="e.g. Saturday afternoon blues jam, venue name"
         autoFocus
-        style={{ fontSize: '16px' }}
       />
 
       <div className="fb-row">
@@ -118,7 +117,6 @@ export function SuggestionSheet({ onClose }: Props) {
             value={day}
             onChange={e => setDay(e.target.value)}
             placeholder="Saturdays"
-            style={{ fontSize: '16px' }}
           />
         </div>
         <div>
@@ -129,7 +127,6 @@ export function SuggestionSheet({ onClose }: Props) {
             value={time}
             onChange={e => setTime(e.target.value)}
             placeholder="3 PM"
-            style={{ fontSize: '16px' }}
           />
         </div>
       </div>
@@ -144,7 +141,6 @@ export function SuggestionSheet({ onClose }: Props) {
         value={link}
         onChange={e => setLink(e.target.value)}
         placeholder="https://"
-        style={{ fontSize: '16px' }}
       />
 
       <label className="fb-label">
@@ -156,7 +152,6 @@ export function SuggestionSheet({ onClose }: Props) {
         value={body}
         onChange={e => setBody(e.target.value)}
         placeholder="Sign-up, cost, how often"
-        style={{ fontSize: '16px' }}
       />
 
       <label className="fb-label">
@@ -169,7 +164,6 @@ export function SuggestionSheet({ onClose }: Props) {
         value={email}
         onChange={e => setEmail(e.target.value)}
         placeholder="you@example.com"
-        style={{ fontSize: '16px' }}
       />
 
       {/* Turnstile widget — invisible/managed mode */}

@@ -8,6 +8,12 @@
   --mis: #a9a9ff; --scrim: rgba(22,21,74,.45);
   --blend: multiply; --grain-op: .35; --blob-op: .9; --shape-op: .35;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* ── Typeface tokens ───────────────────────────────────────── */
+  --font-display: var(--font-display);
+  --font-body:    var(--font-body);
+  /* ── Structural tokens ─────────────────────────────────────── */
+  --border:  3px solid var(--ink1);
+  --shadow:  3px 3px 0 var(--ink2);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -36,7 +42,7 @@
 html, body { margin: 0 }
 body {
   background: var(--paper); color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px; line-height: 1.4;
   overflow-x: hidden; -webkit-text-size-adjust: 100%;
 }
@@ -65,7 +71,7 @@ header.top {
   gap: 10px; padding: 14px 0; border-bottom: 4px solid var(--ink1);
 }
 .brand {
-  font-family: "Archivo Black", sans-serif; font-size: 24px; line-height: 1;
+  font-family: var(--font-display); font-size: 24px; line-height: 1;
   text-decoration: none; letter-spacing: -.5px; text-transform: uppercase;
 }
 .theme { display: flex; border: 3px solid var(--ink1) }
@@ -90,13 +96,13 @@ header.top {
 .month-btn {
   display: flex; align-items: center; gap: 8px;
   border: 3px solid var(--ink1); background: var(--paper);
-  padding: 6px 10px; font: 800 15px Archivo, sans-serif;
+  padding: 6px 10px; font: 800 15px var(--font-body);
   text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
 }
 .month-btn svg { width: 18px; height: 18px; flex: none }
 .today-btn {
   border: 0; background: transparent;
-  font: 800 14px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 14px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   color: var(--ink1); text-decoration: underline; text-decoration-thickness: 3px;
   text-underline-offset: 4px; cursor: pointer; padding: 6px 0;
 }
@@ -119,13 +125,13 @@ header.top {
 }
 .day:last-child { border-right: 0 }
 .day .dw { font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase }
-.day .dn { font-family: "Archivo Black", sans-serif; font-size: 24px; line-height: 1.05 }
+.day .dn { font-family: var(--font-display); font-size: 24px; line-height: 1.05 }
 .day .dots { display: flex; gap: 3px; height: 7px }
 .day .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink2) }
 /* first-of-month tag */
 .day .mo {
   position: absolute; top: -1px; left: 0; right: 0; text-align: center;
-  font: 800 9px Archivo, sans-serif; letter-spacing: 1px;
+  font: 800 9px var(--font-body); letter-spacing: 1px;
   background: var(--ink3); color: var(--paper); padding: 1px 0;
 }
 .day.m1 .dw { margin-top: 8px }
@@ -156,7 +162,7 @@ header.top {
 
 /* ── Month picker sheet ───────────────────────────────────────────────── */
 .pick-scrim {
-  position: fixed; inset: 0; background: rgba(0,0,0,.5);
+  position: fixed; inset: 0; background: var(--scrim);
   z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s;
 }
 .pick-scrim.open { opacity: 1; pointer-events: auto }
@@ -173,10 +179,10 @@ header.top {
 .pick-head-left { display: flex; align-items: center }
 .pick-head-right { display: flex; align-items: center; gap: 6px }
 .pick-title-label {
-  font: 400 20px "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 20px var(--font-display); text-transform: uppercase;
 }
 .pick-cal-label {
-  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 18px var(--font-display); text-transform: uppercase;
   min-width: 7ch; text-align: center;
 }
 .pick-ib {
@@ -187,7 +193,7 @@ header.top {
 .pick-ib svg { width: 20px; height: 20px }
 .pick-back {
   border: 0; background: transparent; display: flex; align-items: center; gap: 4px;
-  font: 800 14px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 14px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   color: var(--ink1); text-decoration: underline; text-decoration-thickness: 3px;
   text-underline-offset: 4px; cursor: pointer; padding: 4px 0;
 }
@@ -200,18 +206,18 @@ header.top {
 .mgrid button {
   border: 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
   background: transparent; padding: 14px 0 10px; border-radius: 0;
-  font: 400 20px "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 20px var(--font-display); text-transform: uppercase;
   cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
   color: var(--text);
 }
-.mgrid button small { font: 800 11px Archivo, sans-serif; letter-spacing: 1px; color: var(--muted) }
+.mgrid button small { font: 800 11px var(--font-body); letter-spacing: 1px; color: var(--muted) }
 .mgrid button[aria-current="true"] { background: var(--ink1); color: var(--on1) }
 .mgrid button[aria-current="true"] small { color: var(--on1) }
 /* calendar */
 .pick-cal { border-left: 3px solid var(--ink1); border-top: 3px solid var(--ink1) }
 .pick-cal .wd, .pick-cal .cells { display: grid; grid-template-columns: repeat(7, 1fr) }
 .pick-cal .wd span {
-  font: 800 11px Archivo, sans-serif; letter-spacing: 1px; text-align: center;
+  font: 800 11px var(--font-body); letter-spacing: 1px; text-align: center;
   padding: 6px 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
   background: var(--tint);
 }
@@ -219,7 +225,7 @@ header.top {
   border: 0; border-right: 3px solid var(--ink1); border-bottom: 3px solid var(--ink1);
   background: transparent; height: 48px; border-radius: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font: 400 17px "Archivo Black", sans-serif; cursor: pointer; color: var(--text);
+  font: 400 17px var(--font-display); cursor: pointer; color: var(--text);
 }
 .pick-cal .cells button .dots { display: flex; gap: 2px; height: 5px }
 .pick-cal .cells button .dots b { width: 5px; height: 5px; border-radius: 50%; background: var(--ink2) }
@@ -229,7 +235,7 @@ header.top {
 .pick-done {
   margin-top: 12px; width: 100%; border: 3px solid var(--ink1); border-radius: 0;
   background: var(--ink1); color: var(--on1); padding: 11px;
-  font: 800 15px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   cursor: pointer;
 }
 
@@ -243,7 +249,7 @@ header.top {
 .blob.a { width: 170px; height: 170px; right: -40px; top: -34px; border-radius: 50%; background: var(--ink2); opacity: var(--blob-op) }
 .blob.b { width: 150px; height: 110px; right: 70px; top: 20px; background: radial-gradient(circle, var(--ink1) 1.6px, transparent 2.1px) 0 0 / 7px 7px; opacity: .55 }
 .poster h1 {
-  font-family: "Archivo Black", sans-serif; font-weight: 400;
+  font-family: var(--font-display); font-weight: 400;
   text-transform: uppercase; margin: 0; line-height: .85;
   font-size: clamp(44px, 13vw, 120px); letter-spacing: -.04em;
 }
@@ -261,7 +267,7 @@ header.top {
 .search svg { width: 22px; height: 22px; stroke: var(--text); flex: none }
 .search input {
   flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-  font: 800 18px Archivo, sans-serif; color: var(--text);
+  font: 800 18px var(--font-body); color: var(--text);
   padding: 11px 0; text-transform: uppercase;
 }
 .search input::placeholder { color: var(--muted); opacity: 1 }
@@ -272,7 +278,7 @@ header.top {
 }
 .cats::-webkit-scrollbar { display: none }
 .cats button {
-  flex: none; font: 800 15px Archivo, sans-serif;
+  flex: none; font: 800 15px var(--font-body);
   text-transform: uppercase; letter-spacing: .5px;
   color: var(--text); background: transparent;
   border: 3px solid var(--ink1); border-radius: 0;
@@ -299,9 +305,9 @@ header.top {
 @media (min-width: 720px) { .card { border-right: 3px solid var(--ink1) } }
 .card .shape { position: absolute; z-index: -1; mix-blend-mode: var(--blend); pointer-events: none }
 .card .r1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px }
-.card .time { font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1; letter-spacing: -.02em }
+.card .time { font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: -.02em }
 .card .tm { display: flex; align-items: baseline }
-.card .ap { font-family: "Archivo Black", sans-serif; font-size: 17px; margin-left: 4px; color: var(--ink1) }
+.card .ap { font-family: var(--font-display); font-size: 17px; margin-left: 4px; color: var(--ink1) }
 /* Base category badge — shape, type, padding, tilt. Context overrides colors. */
 .cat {
   flex: none; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;
@@ -312,7 +318,7 @@ header.top {
 /* Card: indigo-on-white (default from base) */
 .card .cat { margin-top: 4px }
 .card h3 {
-  font-family: "Archivo Black", sans-serif; font-weight: 400;
+  font-family: var(--font-display); font-weight: 400;
   text-transform: uppercase; font-size: 25px; line-height: .98;
   letter-spacing: -.01em; margin: 10px 0 8px; max-width: 16ch;
 }
@@ -343,14 +349,14 @@ header.top {
   text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
 }
 .acts button svg, .acts a.act-btn svg { width: 17px; height: 17px; flex: none }
-.empty { padding: 40px 0; font-family: "Archivo Black", sans-serif; font-size: 26px; text-transform: uppercase; color: var(--text) }
+.empty { padding: 40px 0; font-family: var(--font-display); font-size: 26px; text-transform: uppercase; color: var(--text) }
 
 /* ── Ask button ──────────────────────────────────────────────────────── */
 .ask {
   position: fixed; right: 14px; bottom: 14px; z-index: 90;
   width: 88px; height: 88px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--ask); color: var(--onask);
-  font: 400 19px / 1 "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 19px / 1 var(--font-display); text-transform: uppercase;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: -5px 4px 0 var(--ink1); transform: rotate(-8deg);
 }
@@ -370,7 +376,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   padding-top: max(12px, env(safe-area-inset-top));
 }
 .chat-head strong {
-  font: 400 20px "Archivo Black", sans-serif;
+  font: 400 20px var(--font-display);
   text-transform: uppercase; color: var(--ink1);
   position: relative; isolation: isolate;
 }
@@ -381,7 +387,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 .chat-head-actions { display: flex; align-items: center; gap: 8px }
 .chat-new {
-  font: 800 11px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 11px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   color: var(--text); background: none; border: 2px solid var(--text);
   padding: 4px 10px; cursor: pointer;
 }
@@ -399,7 +405,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .chat-m-block { display: flex; flex-direction: column; align-self: flex-start; max-width: 88%; gap: 6px }
 .chat-m {
   max-width: 88%; padding: 10px 14px;
-  font: 400 17px / 1.5 Archivo, sans-serif; margin: 0;
+  font: 400 17px / 1.5 var(--font-body); margin: 0;
 }
 .chat-m.user {
   align-self: flex-end; background: var(--ink1); color: var(--on1); font-weight: 600;
@@ -419,7 +425,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   display: flex; align-items: center; gap: 2px;
   background: var(--paper); color: var(--ink3);
   border: 3px solid var(--ink1); padding: 6px 6px 6px 10px;
-  font: 800 13px Archivo, sans-serif; text-transform: uppercase;
+  font: 800 13px var(--font-body); text-transform: uppercase;
   letter-spacing: 1px; text-decoration: none;
   box-shadow: 3px 3px 0 var(--ink2);
 }
@@ -451,14 +457,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .chat-foot input {
   flex: 1; min-width: 0; border: 0;
   background: var(--paper); color: var(--text);
-  font: 600 16px Archivo, sans-serif; padding: 16px;
+  font: 600 16px var(--font-body); padding: 16px;
   outline: none;
 }
 .chat-foot input::placeholder { color: var(--muted) }
 .chat-foot button {
   border: 0; border-left: 3px solid var(--ink1);
   background: var(--ink1); color: var(--on1);
-  font: 800 15px Archivo, sans-serif; text-transform: uppercase;
+  font: 800 15px var(--font-body); text-transform: uppercase;
   letter-spacing: 1px; padding: 0 20px; cursor: pointer; flex: none;
 }
 .chat-foot button:disabled { opacity: .5; cursor: default }
@@ -496,18 +502,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 /* Hero: paper-on-indigo so the badge reads against the dark hero background */
 .det-hero .cat { background: var(--paper); color: var(--text); transform: rotate(-1.5deg) }
 .det-hero h1 {
-  font-family: "Archivo Black", sans-serif; font-weight: 400;
+  font-family: var(--font-display); font-weight: 400;
   text-transform: uppercase; font-size: 44px; line-height: .9;
   letter-spacing: -.03em; margin: 14px 0 14px; max-width: 11ch;
 }
-.det-when { font-family: "Archivo Black", sans-serif; font-size: 22px; line-height: 1.1; text-transform: uppercase }
+.det-when { font-family: var(--font-display); font-size: 22px; line-height: 1.1; text-transform: uppercase }
 .det-rec { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-top: 6px }
 .det-body { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; padding-bottom: 130px }
 .det-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .det-btn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--paper); color: var(--text); border: 3px solid var(--ink1);
-  padding: 9px 8px; font: 800 14px Archivo, sans-serif;
+  padding: 9px 8px; font: 800 14px var(--font-body);
   text-transform: uppercase; letter-spacing: .5px; text-decoration: none;
   white-space: nowrap; cursor: pointer;
 }
@@ -522,12 +528,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .det-fact b { display: block; font-weight: 800 }
 /* Address on its own line under venue name — no stray separator */
 .det-fact-addr { display: block; font-weight: 600; margin-top: 2px }
-.det-desc { font: 400 17px / 1.55 Archivo, system-ui, sans-serif; margin: 0 }
+.det-desc { font: 400 17px / 1.55 var(--font-body); margin: 0 }
 .src-box {
   border: 3px solid var(--ink1); background: var(--tint); padding: 14px;
 }
 .src-box h2 {
-  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 18px var(--font-display); text-transform: uppercase;
   margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 10px;
   justify-content: space-between; align-items: center;
 }
@@ -545,7 +551,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .src-lk svg { width: 16px; height: 16px; flex: none; color: var(--ink1) }
 .src-meta { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted) }
 .det-more h2 {
-  font: 400 18px "Archivo Black", sans-serif; text-transform: uppercase; margin: 0 0 8px;
+  font: 400 18px var(--font-display); text-transform: uppercase; margin: 0 0 8px;
 }
 .det-more ul { list-style: none; margin: 0; padding: 0; border: 3px solid var(--ink1) }
 .det-more li {
@@ -579,7 +585,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .det-chip {
   flex: none; display: inline-flex; align-items: center; gap: 4px;
   background: var(--paper); color: var(--ink3);
-  font: 800 11px Archivo, sans-serif; text-transform: uppercase;
+  font: 800 11px var(--font-body); text-transform: uppercase;
   letter-spacing: 1px; padding: 4px 6px 4px 8px; text-decoration: none;
   box-shadow: 3px 3px 0 var(--ink2); white-space: nowrap;
 }
@@ -597,7 +603,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 /* Search results: date heading */
 .search-date {
   grid-column: 1 / -1; padding: 10px 0 2px;
-  font: 800 13px Archivo, sans-serif; text-transform: uppercase;
+  font: 800 13px var(--font-body); text-transform: uppercase;
   letter-spacing: 1px; color: var(--muted); border-bottom: 3px solid var(--ink1);
   margin: 0;
 }
@@ -605,7 +611,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 /* ── SiteFooter ───────────────────────────────────────────────────────── */
 .site-footer {
   text-align: center; padding: 24px 20px 80px; /* 80px clears the floating Ask btn */
-  font-size: 14px; color: var(--muted); font-family: Archivo, sans-serif;
+  font-size: 14px; color: var(--muted); font-family: var(--font-body);
 }
 .site-footer a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
 .site-footer a:hover { color: var(--ink2) }
@@ -615,19 +621,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px;
   padding: 24px 0 8px;
 }
-.empty-day p { margin: 0; font: 800 18px "Archivo Black", sans-serif; text-transform: uppercase }
+.empty-day p { margin: 0; font: 800 18px var(--font-display); text-transform: uppercase }
 .empty-day .empty-day-links { display: flex; gap: 16px; flex-wrap: wrap }
 .empty-day .empty-day-links a { font-size: 14px; font-weight: 700; color: var(--ink1); text-decoration: underline }
 .empty-day-suggest {
   background: transparent; border: none; padding: 0; cursor: pointer;
   font-size: 14px; font-weight: 700; color: var(--ink1); text-decoration: underline;
-  text-underline-offset: 3px; font-family: Archivo, sans-serif;
+  text-underline-offset: 3px; font-family: var(--font-body);
 }
 .empty-day .next-day-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px }
 .next-day-chip {
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--paper); color: var(--ink3);
-  font: 800 11px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 11px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   padding: 5px 8px; text-decoration: none; border: 3px solid var(--ink1);
   box-shadow: 3px 3px 0 var(--ink2); white-space: nowrap;
 }
@@ -639,7 +645,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
   background: var(--paper); border-top: 4px solid var(--ink1);
-  padding: 14px 16px 24px; max-height: 88dvh; overflow-y: auto;
+  padding: 14px 16px 24px; max-height: 92dvh; overflow-y: auto;
 }
 /* Header row */
 .fb-head {
@@ -648,7 +654,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 /* Title with misprint shadow effect — matches mock .fh h3 */
 .fb-title {
-  font: 400 22px/1 "Archivo Black", sans-serif; text-transform: uppercase;
+  font: 400 22px/1 var(--font-display); text-transform: uppercase;
   margin: 4px 0 0; color: var(--ink1);
   position: relative; isolation: isolate;
 }
@@ -668,7 +674,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-sub { font-size: 15px; color: var(--muted); margin: 0 0 14px; line-height: 1.45 }
 /* Labels */
 .fb-label {
-  display: block; font: 800 12px Archivo, sans-serif;
+  display: block; font: 800 12px var(--font-body);
   letter-spacing: 1.5px; text-transform: uppercase; margin: 14px 0 6px;
 }
 .fb-opt { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 6px }
@@ -677,7 +683,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-input, .fb-textarea, .fb-select {
   width: 100%; border: 3px solid var(--ink1);
   background: var(--paper); color: var(--text);
-  font: 400 16px Archivo, sans-serif; padding: 11px 12px;
+  font: 400 16px var(--font-body); padding: 11px 12px;
   outline: none; resize: none;
 }
 .fb-input::placeholder, .fb-textarea::placeholder { color: var(--muted); opacity: 1 }
@@ -685,13 +691,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-textarea { min-height: 96px; resize: vertical; line-height: 1.45 }
 /* Reason chips */
 .fb-reasons-label {
-  display: block; font: 800 12px Archivo, sans-serif;
+  display: block; font: 800 12px var(--font-body);
   letter-spacing: 1.5px; text-transform: uppercase; margin: 14px 0 6px; color: var(--text);
 }
 .fb-chips { display: flex; flex-wrap: wrap; gap: 8px }
 .fb-chip {
   border: 3px solid var(--ink1); background: var(--paper); color: var(--text);
-  font: 800 13px Archivo, sans-serif; text-transform: uppercase; letter-spacing: .5px;
+  font: 800 13px var(--font-body); text-transform: uppercase; letter-spacing: .5px;
   padding: 8px 10px; cursor: pointer; white-space: nowrap;
 }
 .fb-chip.on { background: var(--ink1); color: var(--on1); box-shadow: 3px 3px 0 var(--mis) }
@@ -707,10 +713,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-send {
   margin-top: 18px; width: 100%; border: 3px solid var(--ink1);
   background: var(--ink1); color: var(--on1);
-  font: 800 15px Archivo, sans-serif; text-transform: uppercase;
+  font: 800 15px var(--font-body); text-transform: uppercase;
   letter-spacing: 1px; padding: 13px; cursor: pointer;
 }
 .fb-send:disabled { opacity: .6; cursor: default }
+.fb-send--flush { margin-top: 0 }
 /* Fine print with email fallback */
 .fb-fine { font-size: 13px; color: var(--muted); margin: 10px 0 0; line-height: 1.45 }
 .fb-fine a { color: var(--ink1); text-decoration: underline }
@@ -723,45 +730,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   box-shadow: 4px 4px 0 var(--mis);
 }
 .fb-done-ok svg { width: 28px; height: 28px }
-.fb-done h3 { font: 400 24px "Archivo Black", sans-serif; text-transform: uppercase; margin: 0 0 8px }
+.fb-done h3 { font: 400 24px var(--font-display); text-transform: uppercase; margin: 0 0 8px }
 .fb-done p { margin: 0 0 16px; color: var(--muted); line-height: 1.5 }
 /* "Something wrong?" link on detail page */
 .det-report {
   display: inline-flex; align-items: center; gap: 5px;
-  font: 800 13px Archivo, sans-serif; text-transform: uppercase; letter-spacing: 1px;
+  font: 800 13px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
   color: var(--muted); text-decoration: none; padding: 10px 0;
   background: transparent; border: none; cursor: pointer;
 }
 .det-report:hover { color: var(--ink1) }
 
 /* ── Remind me bottom sheet ──────────────────────────────────────────── */
-.rm-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 200 }
-.rm-sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
-  background: var(--paper); border-top: 4px solid var(--ink1);
-  padding: 14px 16px 32px; max-height: 92dvh; overflow-y: auto;
-}
-.rm-head {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 10px; margin-bottom: 14px;
-}
-.rm-title {
-  font: 400 22px/1 "Archivo Black", sans-serif; text-transform: uppercase;
-  margin: 4px 0 0; color: var(--ink1);
-}
-.rm-x {
-  flex: none; width: 44px; height: 44px; border: 3px solid var(--ink1);
-  background: var(--paper); color: var(--text);
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.rm-x:hover { color: var(--ink1) }
+/* Shell (scrim + panel + head) is provided by FeedbackSheet. */
+/* Only form-specific styles live here. */
+.rm-ico { width: 20px; height: 20px }
 .rm-form { display: flex; flex-direction: column; gap: 2px }
 .rm-fieldset {
   border: none; padding: 0; margin: 10px 0 0;
 }
 .rm-fieldset legend.rm-label { margin-bottom: 6px }
 .rm-label {
-  display: block; font: 800 12px Archivo, sans-serif;
+  display: block; font: 800 12px var(--font-body);
   letter-spacing: 1.5px; text-transform: uppercase;
   margin-bottom: 6px; color: var(--text);
 }
@@ -777,7 +767,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .rm-input {
   width: 100%; border: 3px solid var(--ink1);
   background: var(--paper); color: var(--text);
-  font: 400 16px Archivo, sans-serif; padding: 11px 12px;
+  font: 400 16px var(--font-body); padding: 11px 12px;
   outline: none;
 }
 .rm-input::placeholder { color: var(--muted); opacity: 1 }
@@ -793,13 +783,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .rm-error {
   font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45;
 }
-.rm-submit {
-  margin-top: 18px; width: 100%; border: 3px solid var(--ink1);
-  background: var(--ink1); color: var(--on1);
-  font: 800 15px Archivo, sans-serif; text-transform: uppercase;
-  letter-spacing: 1px; padding: 13px; cursor: pointer;
-}
-.rm-submit:disabled { opacity: .6; cursor: default }
+/* .rm-submit → uses .fb-send shared class */
 .rm-done {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 8px 0 8px; font-size: 16px; color: var(--text); line-height: 1.5;
@@ -809,4 +793,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   flex: none; width: 36px; height: 36px; border-radius: 50%;
   background: var(--ink1); color: var(--on1);
   display: flex; align-items: center; justify-content: center;
+}
+.rm-done-ico svg { width: 20px; height: 20px }
+
+/* ── Detail NotFound ──────────────────────────────────────────────────── */
+.det-404 { padding-top: 40px }
+.det-404-msg {
+  margin-top: 32px; font-family: var(--font-display);
+  font-size: 24px; text-transform: uppercase; margin-bottom: 0;
 }

@@ -17,9 +17,11 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Extra class applied to the sheet panel (fb-sheet). */
+  sheetClassName?: string
 }
 
-export function FeedbackSheet({ title, onClose, children }: Props) {
+export function FeedbackSheet({ title, onClose, children, sheetClassName }: Props) {
   // Close on Escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -44,7 +46,7 @@ export function FeedbackSheet({ title, onClose, children }: Props) {
         aria-hidden="true"
       />
       <section
-        className="fb-sheet"
+        className={sheetClassName ? `fb-sheet ${sheetClassName}` : 'fb-sheet'}
         role="dialog"
         aria-modal="true"
         aria-label={title}
