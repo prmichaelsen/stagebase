@@ -135,7 +135,7 @@ const lp=(n,t,body,btn,after='')=>page(`<div class="top"><button class="ib" aria
 <div class="fh" style="margin-top:14px"><h3 data-t="${t}">${t}</h3></div>${body}<button class="send">${btn}</button>${after}<div style="height:24px"></div></div>`);
 const mode=m=>`<div class="opts" style="margin:6px 0 4px"><button aria-pressed="${m==='form'}">Fill in the form</button><button aria-pressed="${m==='ai'}">Just describe it</button></div>`;
 const cost=pick=>`<span class="lab">Cost</span><div class="opts"><button aria-pressed="${pick==='free'}">Free</button><button aria-pressed="${pick==='cover'}">Cover</button><button aria-pressed="${pick==='drink'}">Buy something</button></div>
-<div class="sub3b">${pick==='cover'?'<div class="setlen"><span class="u">$</span><input value="5"><span class="u">at the door</span></div>':'<input value="One drink minimum">'}</div>`;
+<div class="sub3b">${pick==='cover'?'<input value="$5 at the door">':'<input value="One drink minimum">'}</div>`;
 const pr=(k,v,miss)=>`<div class="prow${miss?' miss':''}"><div><b>${k}</b><span>${v}</span></div><button class="ib" aria-label="Edit ${k}">${miss?'<b style="font:800 12px Archivo">ADD</b>':PEN}</button></div>`;
 
 const months=[['December',[['Sun Dec 20',0]]],['January',[['Sun Jan 3',1,'Holiday week. See you Jan 17.'],['Sun Jan 17',0]]],['February',[['Sun Feb 7',0],['Sun Feb 21',1,'Venue is closed for a private event.']]],['March',[['Sun Mar 7',0],['Sun Mar 21',0]]]];
