@@ -40,7 +40,7 @@ const EV = [
   { slug: 'laugh-lab-open-mic', t: ['7:00', 'PM'], name: 'Laugh Lab Open Mic', venue: 'The Dented Kettle', addr: '418 S Mill Ave, Tempe', city: 'Tempe', cat: 'Comedy', tags: ['free', '21+', 'signup required'], st: 'confirmed',
     rec: 'Every Thursday', signup: 'List opens 6:30 PM at the bar. 5 minutes each.', host: 'Dana R.', cost: 'Free',
     desc: 'A weekly comedy open mic in the back room. New comics welcome; the list fills by 7. Five minutes each, light flashes at four. Food and drinks at the bar.',
-    src: { name: 'thedentedkettle.com/events', kind: 'Venue website', quote: '“Laugh Lab — comedy open mic every Thursday, sign-up 6:30, mic 7pm.”', checked: 'Dec 10, 2026' },
+    src: { name: 'thedentedkettle.com/events', kind: 'Venue website', quote: 'Laugh Lab — comedy open mic every Thursday, sign-up 6:30, mic 7pm.', checked: 'Dec 10, 2026' },
     more: ['Thu Dec 18', 'Thu Dec 25', 'Thu Jan 1'] },
   { slug: 'rust-belt-blues-jam', t: ['8:00', 'PM'], name: 'Rust Belt Blues Jam', venue: 'Brass Gecko Lounge', addr: '2201 N 7th St, Phoenix', city: 'Phoenix', cat: 'Blues jam', tags: ['free', '21+', 'backline'], st: 'likely' },
   { slug: 'wordfire-poetry-night', t: ['8:30', 'PM'], name: 'Wordfire Poetry Night', venue: 'The Paper Moth', addr: '60 W Main St, Mesa', city: 'Mesa', cat: 'Poetry', tags: ['all ages', 'signup required'], st: 'unverified' },
