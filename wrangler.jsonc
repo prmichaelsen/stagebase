@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stagebase",
+  "compatibility_date": "2026-03-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/worker.ts",
+  "routes": [
+    { "pattern": "stagebase.app/*", "zone_id": "615798a6294e8c05582e7f6225e36c26" },
+    { "pattern": "www.stagebase.app/*", "zone_id": "615798a6294e8c05582e7f6225e36c26" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stagebase-db",
+      "database_id": "f3f22538-7365-43ee-a7ee-0d7253bc82db",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "40596d015e0545e78c8ffe0d6cf6f3f7",
+      "preview_id": "40596d015e0545e78c8ffe0d6cf6f3f7"
+    }
+  ],
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true
+    }
+  }
+}
