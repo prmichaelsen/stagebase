@@ -9,10 +9,10 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router'
-import { ListMicFlow } from '../components/ListMicFlow'
-import { PageColumn } from '../components/PageColumn'
+import { ListMicFlow } from '~/components/ListMicFlow'
+import { PageColumn } from '~/components/PageColumn'
 
-export const Route = createFileRoute('/list')({
+export const Route = createFileRoute('/-/list')({
   head: () => ({
     meta: [
       { title: 'List your mic · Stagebase' },

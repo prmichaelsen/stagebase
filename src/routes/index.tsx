@@ -74,7 +74,7 @@ function EventCard({
   const navigate = useNavigate()
   const [hm, ap] = event.start_time ? fmtTimeParts(event.start_time) : ['TBA', '']
   const catLabel = CAT_LABEL[event.category] ?? event.category
-  const detailPath = event.series_id ? `/e/${event.series_id}` : null
+  const detailPath = event.series_id ? `/-/e/${event.series_id}` : null
   const srcDomain = sourceDomain(event.source_url)
 
   function handleCardClick(e: React.MouseEvent) {
@@ -165,7 +165,7 @@ function EmptyDay({
         <button type="button" className="empty-day-suggest" onClick={onSuggest}>
           Know one? Tell us
         </button>
-        <a href="/list" className="lmf-entry-link">Run a mic? List it</a>
+        <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
       {nextDays.length > 0 && (
         <div className="next-day-chips">

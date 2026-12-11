@@ -14,9 +14,9 @@ export function SiteFooter() {
         github
       </a>
       {' • '}
-      <a href="/terms">terms</a>
+      <a href="/-/terms">terms</a>
       {' • '}
-      <a href="/privacy">privacy</a>
+      <a href="/-/privacy">privacy</a>
     </footer>
   )
 }

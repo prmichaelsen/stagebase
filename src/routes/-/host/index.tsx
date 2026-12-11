@@ -16,16 +16,16 @@
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, useEffect, useCallback } from 'react'
-import { YourMicsCard } from '../../components/YourMicsCard'
-import { ReachForm, reachSummary } from '../../components/ReachForm'
-import { IconButton, IcoClose } from '../../components/IconButton'
-import { IcoBack } from '../../components/icons'
-import type { HostSeriesRow } from '../../components/YourMicsCard'
-import type { ReachData } from '../../components/ReachForm'
+import { YourMicsCard } from '~/components/YourMicsCard'
+import { ReachForm, reachSummary } from '~/components/ReachForm'
+import { IconButton, IcoClose } from '~/components/IconButton'
+import { IcoBack } from '~/components/icons'
+import type { HostSeriesRow } from '~/components/YourMicsCard'
+import type { ReachData } from '~/components/ReachForm'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/host/')({
+export const Route = createFileRoute('/-/host/')({
   validateSearch: (s: Record<string, unknown>) => ({
     reach: s.reach === '1' || s.reach === 1 ? 1 as const : undefined,
   }),
@@ -158,7 +158,7 @@ function HostYourMicsPage() {
         fetch('/api/host/series', { credentials: 'same-origin' }),
       ])
       if (meRes.status === 401) {
-        navigate({ to: '/host/signin' })
+        navigate({ to: '/-/host/signin' })
         return
       }
       if (!meRes.ok || !seriesRes.ok) return
@@ -221,7 +221,7 @@ function HostYourMicsPage() {
         {/* Heading row */}
         <div className="hm-heading-row">
           <h1 className="hm-heading" data-t="Your mics">Your mics</h1>
-          <a className="hm-list-btn" href="/list">
+          <a className="hm-list-btn" href="/-/list">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" strokeWidth="3" strokeLinecap="round">
               <path d="M5 12h14"/><path d="M12 5v14"/>
@@ -287,7 +287,7 @@ function HostYourMicsPage() {
                     ? 'No mics yet. '
                     : `No ${filter} mics.`}
                   {filter === 'all' && (
-                    <a href="/list" style={{ color: 'var(--ink1)' }}>
+                    <a href="/-/list" style={{ color: 'var(--ink1)' }}>
                       List one now.
                     </a>
                   )}

@@ -254,9 +254,9 @@ export function RemindMeSheet({ seriesId, seriesName, nextDate, smsEnabled, onCl
               By choosing Text, you agree to receive reminder texts from
               Stagebase. Msg &amp; data rates may apply. Msg frequency varies.
               Reply STOP to cancel, HELP for help.{' '}
-              <a href="/terms" className="rm-disc-link">Terms</a>
+              <a href="/-/terms" className="rm-disc-link">Terms</a>
               {' and '}
-              <a href="/privacy" className="rm-disc-link">Privacy</a>.
+              <a href="/-/privacy" className="rm-disc-link">Privacy</a>.
             </p>
             <label className="rm-tcpa">
               <input

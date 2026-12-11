@@ -1,19 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { getSeriesDetailFn, getSmsEnabledFn } from '../../utils/serverFns'
-import { StatusBadge } from '../../components/StatusBadge'
+import { getSeriesDetailFn, getSmsEnabledFn } from '~/utils/serverFns'
+import { StatusBadge } from '~/components/StatusBadge'
 // ChatPanel is now in __root.tsx — chat state lifted to root layout
-import { CorrectionSheet } from '../../components/CorrectionSheet'
-import { RemindMeSheet } from '../../components/RemindMeSheet'
-import { ClaimRow } from '../../components/ClaimRow'
-import { ClaimSheet } from '../../components/ClaimSheet'
+import { CorrectionSheet } from '~/components/CorrectionSheet'
+import { RemindMeSheet } from '~/components/RemindMeSheet'
+import { ClaimRow } from '~/components/ClaimRow'
+import { ClaimSheet } from '~/components/ClaimSheet'
 import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
-} from '../../components/icons'
-import { CAT_LABEL, STATUS_DESC } from '../../lib/labels'
-import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '../../lib/dates'
-import { sourceDomain } from '../../lib/sources'
-import { describeSchedule, type ScheduleRule } from '../../lib/schedule'
+} from '~/components/icons'
+import { CAT_LABEL, STATUS_DESC } from '~/lib/labels'
+import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '~/lib/dates'
+import { sourceDomain } from '~/lib/sources'
+import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
 
 function IcoCheckCircle() {
   return (
@@ -25,7 +25,7 @@ function IcoCheckCircle() {
   )
 }
 
-export const Route = createFileRoute('/e/$seriesId')({
+export const Route = createFileRoute('/-/e/$seriesId')({
   loader: async ({ params }) => {
     const [detail, { smsEnabled }] = await Promise.all([
       getSeriesDetailFn({ data: { seriesId: params.seriesId } }),
@@ -51,7 +51,7 @@ export const Route = createFileRoute('/e/$seriesId')({
         { property: 'og:image', content: ogImage },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
-        { property: 'og:url', content: `https://stagebase.app/e/${series.id}` },
+        { property: 'og:url', content: `https://stagebase.app/-/e/${series.id}` },
         { name: 'twitter:card', content: 'summary_large_image' },
       ],
     }
@@ -247,7 +247,7 @@ function EventDetail() {
         >
           Something wrong? Tell us
         </button>
-        <a href="/list" className="lmf-entry-link">Run a mic? List it</a>
+        <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
 
       {correctionOpen && (

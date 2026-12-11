@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { TermsContent } from '../components/TermsContent'
-import { PageColumn } from '../components/PageColumn'
+import { TermsContent } from '~/components/TermsContent'
+import { PageColumn } from '~/components/PageColumn'
 
-export const Route = createFileRoute('/terms')({
+export const Route = createFileRoute('/-/terms')({
   head: () => ({
     meta: [
       { title: 'Terms of Service · Stagebase' },

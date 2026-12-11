@@ -67,7 +67,7 @@ export function TermsContent() {
         </ul>
         <p>
           For more on how we handle your phone number, see our{' '}
-          <a href="/privacy">Privacy Policy</a>.
+          <a href="/-/privacy">Privacy Policy</a>.
         </p>
       </section>
 

@@ -15,7 +15,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/host/signin')({
+export const Route = createFileRoute('/-/host/signin')({
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search.token === 'string' ? search.token : '',
   }),
@@ -73,7 +73,7 @@ function HostSignInPage() {
   }
 
   if (data.claimId) {
-    if (typeof window !== 'undefined') window.location.replace(`/host/${data.claimId}`)
+    if (typeof window !== 'undefined') window.location.replace(`/-/host/${data.claimId}`)
   }
 
   return (

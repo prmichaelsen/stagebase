@@ -39,7 +39,7 @@ export function LinkedReplyText({ text, refs }: Props) {
     const match = sorted.find(r => r.name.toLowerCase() === part.toLowerCase())
     if (match) {
       return (
-        <a key={i} href={`/e/${match.id}`} className="chat-ref">
+        <a key={i} href={`/-/e/${match.id}`} className="chat-ref">
           {part}
         </a>
       )

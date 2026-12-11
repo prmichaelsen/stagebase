@@ -13,14 +13,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
-import { requireHost, hostCanEdit } from '../../../lib/host-session'
+import { requireHost, hostCanEdit } from '~/lib/host-session'
 import {
   getHostScheduleFn,
   saveScheduleFn,
-} from '../../../lib/host-schedule'
-import { ScheduleEditor } from '../../../components/ScheduleEditor'
-import { IcoBack, IcoCal } from '../../../components/icons'
-import type { ScheduleRule } from '../../../lib/schedule'
+} from '~/lib/host-schedule'
+import { ScheduleEditor } from '~/components/ScheduleEditor'
+import { IcoBack, IcoCal } from '~/components/icons'
+import type { ScheduleRule } from '~/lib/schedule'
 
 // ── Auth gate ─────────────────────────────────────────────────────────────────
 
@@ -43,7 +43,7 @@ const checkAuthFn = createServerFn({ method: 'GET' })
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/host/$seriesId/schedule')({
+export const Route = createFileRoute('/-/host/$seriesId/schedule')({
   loader: async ({ params }) => {
     const [auth, schedData] = await Promise.all([
       checkAuthFn({ data: { seriesId: params.seriesId } }),
@@ -78,7 +78,7 @@ function HostSchedulePage() {
         <p className="hc-auth-msg">
           Sign in to manage your mic.
         </p>
-        <a href={`/host/sign-in?next=/host/${seriesId}/schedule`} className="pri-btn">
+        <a href={`/-/host/sign-in?next=/-/host/${seriesId}/schedule`} className="pri-btn">
           Sign in
         </a>
       </div>
@@ -116,7 +116,7 @@ function HostSchedulePage() {
         <button
           className="ib"
           aria-label="Back"
-          onClick={() => navigate({ to: '/e/$seriesId', params: { seriesId } })}
+          onClick={() => navigate({ to: '/-/e/$seriesId', params: { seriesId } })}
         >
           <IcoBack />
         </button>
@@ -143,7 +143,7 @@ function HostSchedulePage() {
         <button
           type="button"
           className="hc-way"
-          onClick={() => navigate({ to: '/host/$seriesId/skip-dates', params: { seriesId } })}
+          onClick={() => navigate({ to: '/-/host/$seriesId/skip-dates', params: { seriesId } })}
         >
           <IcoCal />
           <div>
@@ -181,9 +181,9 @@ function MarkEndedControl({
     setSaving(true)
     setErr(null)
     try {
-      const { endSeriesFn } = await import('../../../lib/host-schedule')
+      const { endSeriesFn } = await import('~/lib/host-schedule')
       await endSeriesFn({ data: { seriesId, hostId: 'stub', note } })
-      navigate({ to: '/e/$seriesId', params: { seriesId } })
+      navigate({ to: '/-/e/$seriesId', params: { seriesId } })
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Error ending series.')
       setSaving(false)

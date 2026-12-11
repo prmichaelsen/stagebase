@@ -10,14 +10,14 @@
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { getHostScheduleFn, skipDateFn, unskipDateFn } from '../../../lib/host-schedule'
-import { SkipDateSheet } from '../../../components/SkipDateSheet'
-import { IcoBack } from '../../../components/icons'
-import type { Occurrence } from '../../../lib/schedule'
+import { getHostScheduleFn, skipDateFn, unskipDateFn } from '~/lib/host-schedule'
+import { SkipDateSheet } from '~/components/SkipDateSheet'
+import { IcoBack } from '~/components/icons'
+import type { Occurrence } from '~/lib/schedule'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/host/$seriesId/skip-dates')({
+export const Route = createFileRoute('/-/host/$seriesId/skip-dates')({
   loader: async ({ params }) => {
     const data = await getHostScheduleFn({ data: { seriesId: params.seriesId } })
     return { data }
@@ -115,7 +115,7 @@ function SkipDatesPage() {
         <button
           className="ib"
           aria-label="Back"
-          onClick={() => navigate({ to: '/host/$seriesId/schedule', params: { seriesId } })}
+          onClick={() => navigate({ to: '/-/host/$seriesId/schedule', params: { seriesId } })}
         >
           <IcoBack />
         </button>

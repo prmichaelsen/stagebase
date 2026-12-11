@@ -16,7 +16,7 @@ interface Ref {
 
 export function RefChip({ id, name }: Ref) {
   return (
-    <a href={`/e/${id}`} className="chat-chip">
+    <a href={`/-/e/${id}`} className="chat-chip">
       {name}
       <IcoChevronRight />
     </a>

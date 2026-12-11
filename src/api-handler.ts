@@ -876,7 +876,7 @@ async function handleHostSignin(token: string, env: Env): Promise<Response> {
     )
   }
 
-  const redirectTo = '/host'
+  const redirectTo = '/-/host'
   const h = new Headers({
     Location: redirectTo,
     'Set-Cookie': sessionCookieHeader(result.sessionToken, SESSION_TTL_S),
@@ -990,7 +990,7 @@ async function handleClaimDecide(
         to: claim.host_email, hostName: claim.host_name,
         seriesName: claim.series_name,
         decision: action === 'approve' ? 'approved' : 'rejected',
-        hostPendingUrl: `https://stagebase.app/host/${claimId}`,
+        hostPendingUrl: `https://stagebase.app/-/host/${claimId}`,
         apiKey: env.MANDRILL_API_KEY,
       })
     }

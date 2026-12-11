@@ -16,6 +16,40 @@ declare global {
   var __env__: Env | undefined
 }
 
+// ---------------------------------------------------------------------------
+// Permanent 301 redirects — old page paths → /-/ equivalents.
+// These run before the router so crawlers, shared links, OG images, and
+// emails sent before the rename all keep working. Never remove.
+// ---------------------------------------------------------------------------
+
+const PAGE_REDIRECT_MAP: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+  // /e/:seriesId → /-/e/:seriesId
+  [/^\/e\/([^/?#]+)(.*)$/, m => `/-/e/${m[1]}${m[2]}`],
+  // /list → /-/list
+  [/^\/list(\?.*)?$/, m => `/-/list${m[1] ?? ''}`],
+  // /terms → /-/terms
+  [/^\/terms(\?.*)?$/, m => `/-/terms${m[1] ?? ''}`],
+  // /privacy → /-/privacy
+  [/^\/privacy(\?.*)?$/, m => `/-/privacy${m[1] ?? ''}`],
+  // /host/signin → /-/host/signin
+  [/^\/host\/signin(.*)$/, m => `/-/host/signin${m[1]}`],
+  // /host/:seriesId/schedule → /-/host/:seriesId/schedule
+  [/^\/host\/([^/?#]+)\/schedule(.*)$/, m => `/-/host/${m[1]}/schedule${m[2]}`],
+  // /host/:seriesId/skip-dates → /-/host/:seriesId/skip-dates
+  [/^\/host\/([^/?#]+)\/skip-dates(.*)$/, m => `/-/host/${m[1]}/skip-dates${m[2]}`],
+  // /host/:claimId → /-/host/:claimId (must come after more-specific /host/* patterns)
+  [/^\/host\/([^/?#]+)(.*)$/, m => `/-/host/${m[1]}${m[2]}`],
+]
+
+function legacyRedirect(pathname: string, search: string): string | null {
+  const full = pathname + search
+  for (const [re, fn] of PAGE_REDIRECT_MAP) {
+    const m = full.match(re)
+    if (m) return fn(m)
+  }
+  return null
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     globalThis.__env__ = env
@@ -37,6 +71,16 @@ export default {
     if (url.pathname.startsWith('/og/')) {
       const r = await handleOgImage(request, url, env, ctx)
       if (r) return r
+    }
+
+    // Permanent redirects: old page paths → /-/ equivalents.
+    // Run before TanStack so the 301 is served at the edge.
+    const dest = legacyRedirect(url.pathname, url.search)
+    if (dest) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: dest },
+      })
     }
 
     // SSR pages via TanStack Start

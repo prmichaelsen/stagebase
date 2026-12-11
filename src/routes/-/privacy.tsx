@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PrivacyContent } from '../components/PrivacyContent'
-import { PageColumn } from '../components/PageColumn'
+import { PrivacyContent } from '~/components/PrivacyContent'
+import { PageColumn } from '~/components/PageColumn'
 
-export const Route = createFileRoute('/privacy')({
+export const Route = createFileRoute('/-/privacy')({
   head: () => ({
     meta: [
       { title: 'Privacy Policy · Stagebase' },

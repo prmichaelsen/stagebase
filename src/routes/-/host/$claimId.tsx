@@ -58,7 +58,7 @@ const getClaimFn = createServerFn({ method: 'GET' })
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/host/$claimId')({
+export const Route = createFileRoute('/-/host/$claimId')({
   loader: async ({ params }) => {
     return getClaimFn({ data: { claimId: params.claimId } })
   },
@@ -159,7 +159,7 @@ function HostPendingPage() {
       </header>
 
       <nav className="det-crumb">
-        <a href={`/e/${claim.series_id}`}>
+        <a href={`/-/e/${claim.series_id}`}>
           <IcoBack />Your mic
         </a>
       </nav>
