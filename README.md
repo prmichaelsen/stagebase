@@ -26,9 +26,21 @@ pnpm dev
 
 ```bash
 export CLOUDFLARE_API_TOKEN=...
-export CLOUDFLARE_ACCOUNT_ID=5be58dbe7a541bafc437b00e87457249
+export CLOUDFLARE_ACCOUNT_ID=<your-account-id>
 pnpm deploy
 ```
+
+## License
+
+StageBase is open source under the
+[GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
+
+You are free to use, study, modify and distribute this software under those
+terms. Network use counts as distribution — if you run a modified version
+as a service, you must make the modified source available to users.
+
+The copyright holder (Patrick Michaelsen) reserves the right to release
+future versions under different terms, including proprietary ones.
 
 ## Migrations
 
