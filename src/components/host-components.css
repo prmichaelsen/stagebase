@@ -368,7 +368,7 @@
   border: 3px solid var(--ink1);
   background: var(--ink1);
   color: var(--on1);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 13px;
   text-transform: uppercase;
@@ -401,7 +401,7 @@
 .src-hosted-ico svg { width: 14px; height: 14px }
 .src-hosted-body { flex: 1; min-width: 0 }
 .src-hosted-label {
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 11px;
   text-transform: uppercase;
@@ -414,7 +414,7 @@
 /* ── ClaimSheet (screens 2, 3, 4) ─────────────────────────────────── */
 
 .cl-step {
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 11px;
   text-transform: uppercase;
@@ -430,7 +430,7 @@
 }
 .cl-label {
   display: block;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 12px;
   letter-spacing: 1.5px;
@@ -446,7 +446,7 @@
 }
 .cl-hint {
   display: block;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: 12px;
   color: var(--muted);
@@ -459,7 +459,7 @@
   border: 3px solid var(--ink1);
   background: var(--paper);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 13px;
   text-transform: uppercase;
@@ -496,7 +496,7 @@
 .cl-method-body { flex: 1; min-width: 0 }
 .cl-method-name {
   display: block;
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 13px;
   text-transform: uppercase;
@@ -510,7 +510,7 @@
   border: 3px solid var(--ink1);
   background: var(--paper);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   padding: 11px 12px;
   outline: none;
@@ -529,7 +529,7 @@
   margin: 12px 0 0;
 }
 .cl-code-num {
-  font-family: "Archivo Black", sans-serif;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 36px;
   line-height: 1;
@@ -950,7 +950,7 @@
 .hc-404 { padding-top: 32px }
 .cl-sent-ico svg { width: 28px; height: 28px }
 .cl-sent h3 {
-  font-family: "Archivo Black", sans-serif;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 26px;
   text-transform: uppercase;
@@ -969,7 +969,7 @@
   background: var(--tint);
   border: 3px solid var(--ink1);
   color: var(--ink1);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 12px;
   text-transform: uppercase;

@@ -40,7 +40,6 @@ export interface SeriesPauseRow {
 export interface SeriesBasicRow {
   id: string
   name: string
-  venue_name: string | null
   category: string | null
 }
 
@@ -55,7 +54,7 @@ export const getHostScheduleFn = createServerFn({ method: 'GET' })
 
     const [series, schedRow, exceptions, pauseRow, reminderCount] = await Promise.all([
       db.prepare(
-        `SELECT id, name, venue_name, category FROM series WHERE id = ?`
+        `SELECT id, name, category FROM series WHERE id = ?`
       ).bind(data.seriesId).first<SeriesBasicRow>(),
 
       db.prepare(
