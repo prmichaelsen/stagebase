@@ -77,6 +77,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .parsed{border:3px solid var(--ink1)}.prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px}.prow+.prow{border-top:2px solid var(--tint)}
 .prow b{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}.prow span{line-height:1.4}.prow .ib{width:40px;height:40px}.prow .ib svg{width:18px;height:18px}
 .prow.miss{background:var(--tint)}.prow.miss span{color:var(--muted);font-style:italic}
+.dates div span small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
+.dates .off2{background:var(--tint)}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -119,7 +121,7 @@ ${body}
 <div class="sum"><b>${summary}, 6:30 PM</b><span>Next: ${dates.join(' · ')}</span></div>
 <label class="lab">Cost</label><input value="Free">
 <label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
-<button class="send">Save</button><p class="fine" style="margin-bottom:24px">To skip one date, use the check-in we send after each mic. Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
+<button class="send">Save</button><button class="way" aria-pressed="false" style="margin-top:12px">${CAL}<div><b>Skip dates</b><span>Take a night off any time, as far ahead as you like.</span></div></button><p class="fine" style="margin-bottom:24px">Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
 
 const CAL=sv('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>');
 const PEN=sv('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>');
@@ -129,6 +131,13 @@ const mode=m=>`<div class="opts" style="margin:6px 0 4px"><button aria-pressed="
 const cost=pick=>`<span class="lab">Cost</span><div class="opts"><button aria-pressed="${pick==='free'}">Free</button><button aria-pressed="${pick==='cover'}">Cover</button><button aria-pressed="${pick==='drink'}">Buy something</button></div>
 <div class="sub3b">${pick==='cover'?'<div class="setlen"><span class="u">$</span><input value="5"><span class="u">at the door</span></div>':'<input value="One drink minimum">'}</div>`;
 const pr=(k,v,miss)=>`<div class="prow${miss?' miss':''}"><div><b>${k}</b><span>${v}</span></div><button class="ib" aria-label="Edit ${k}">${miss?'<b style="font:800 12px Archivo">ADD</b>':PEN}</button></div>`;
+
+const months=[['December',[['Sun Dec 20',0]]],['January',[['Sun Jan 3',1,'Holiday week. See you Jan 17.'],['Sun Jan 17',0]]],['February',[['Sun Feb 7',0],['Sun Feb 21',1,'Venue is closed for a private event.']]],['March',[['Sun Mar 7',0],['Sun Mar 21',0]]]];
+const skipList=()=>page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic · skip dates</span></div><div class="wrap">
+<div class="fh" style="margin-top:14px"><h3 data-t="Skip dates">Skip dates</h3></div>
+<p class="sub">1st and 3rd Sunday of every month, 6:30 PM. Turn a date off to skip it. People with reminders hear about it.</p>
+${months.map(([m,ds])=>`<span class="lab">${m}</span><div class="dates">${ds.map(([d,off,note])=>`<div${off?' class="off2"':''}><span><b${off?' class="off"':''}>${d}</b>${off?`<small>Skipped · ${note}</small>`:''}</span><span class="tog${off?' no':''}"></span></div>`).join('')}</div>`).join('')}
+<button class="send" style="background:var(--paper);color:var(--text)">Show more dates</button><div style="height:24px"></div></div>`);
 const F={
  '1-claim-entry':page(event(unverifiedBox)+`<div class="wrap"><div class="hostrow"><p><b>Run this mic?</b> Claim it to keep the day, time and sign-up current.</p><button class="btn">Claim it</button></div></div>`),
  '2-claim-who':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 1 of 2</p>${head('Claim this mic')}
@@ -153,6 +162,11 @@ ${ways('code')}<button class="send">Next</button></section>`),
 <button class="send">Send for review</button>
 <p class="fine">Prefer email? <b>Prove it with an address at the venue's website</b></p></div>`),
  '5-cadence-weekday':cad('month','wd'),
+ '5d-skip-dates':skipList(),
+ '5e-skip-one':page(skipList().match(/<body>([\s\S]*)<\/body>/)[1]+`<div class="scrim"></div><section class="sheet" role="dialog">${head('Skip Sun Jan 17?')}
+<p class="sub">The listing will say it's off that night, and the 9 people with reminders get a heads-up now.</p>
+<label class="lab">Note to attendees<small>optional</small></label><textarea placeholder="e.g. Back on Feb 7"></textarea>
+<button class="send">Skip this date</button></section>`),
  '5b-cadence-date':cad('month','date'),
  '5c-cadence-weeks':cad('week'),
  '6-event-hosted':page(event(hostedBox)+`<div class="wrap bg"><h2>Next dates</h2><p>Sun Dec 13 · <s>Sun Dec 20</s> skipped · Sun Dec 27</p></div>`),
