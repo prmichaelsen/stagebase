@@ -1,31 +1,40 @@
-# stagebase
+# StageBase
 
-A minimal TanStack Start app with one route and plain CSS.
+Phoenix metro open mic and jam listing site — [stagebase.app](https://stagebase.app)
+
+**Stack:** TanStack Start + React + Tailwind | Cloudflare Workers + D1 + KV
+
+**Design doc:** reflection: `agent/design/design.valley-open-mic-list~3ec5f174.md`
+
+## Resources
+
+| Resource        | ID / Name                            |
+|-----------------|--------------------------------------|
+| Worker          | `stagebase`                          |
+| D1 database     | `stagebase-db` (f3f22538-7365-43ee)  |
+| KV namespace    | `40596d015e0545e78c8ffe0d6cf6f3f7`   |
+| CF zone         | `615798a6294e8c05582e7f6225e36c26`   |
+
+## Development
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Edit `src/routes/index.tsx` to get started. Add route files under
-`src/routes`; TanStack Router updates `src/routeTree.gen.ts` for you.
-
-Build the production app with:
+## Deploy
 
 ```bash
-pnpm build
+export CLOUDFLARE_API_TOKEN=...
+export CLOUDFLARE_ACCOUNT_ID=5be58dbe7a541bafc437b00e87457249
+pnpm deploy
 ```
 
-## Deploy to Cloudflare Workers
+## Migrations
 
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
+```bash
+# Apply pending migrations to remote D1
+wrangler d1 migrations apply stagebase-db --remote
+```
 
 
