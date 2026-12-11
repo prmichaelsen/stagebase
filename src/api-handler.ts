@@ -1,5 +1,5 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
-// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback
+// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback, reminders, notify-change
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
@@ -8,6 +8,7 @@ import {
 import { parseChatResponse } from './utils/parse-chat-response'
 import { sanitizeHistory } from './utils/chat-history'
 import type { HistoryTurn } from './utils/chat-history'
+import { notifyReminderSubscribers } from './lib/reminders'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -395,6 +396,21 @@ export async function handleApi(
     return handleFeedback(request, env)
   }
 
+  // POST /api/reminders
+  if (path === '/api/reminders' && request.method === 'POST') {
+    return handleReminder(request, env)
+  }
+
+  // GET /api/unsubscribe?token=...
+  if (path === '/api/unsubscribe' && request.method === 'GET') {
+    return handleUnsubscribe(url, env)
+  }
+
+  // POST /api/notify-change — called by scripts/listings.mjs on status/time changes
+  if (path === '/api/notify-change' && request.method === 'POST') {
+    return handleNotifyChange(request, env)
+  }
+
   return err('Not found', 404)
 }
 
@@ -484,4 +500,177 @@ function nanoidFeedback(): string {
   const arr = new Uint8Array(6)
   crypto.getRandomValues(arr)
   return 'fb_' + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+// ── Reminders ─────────────────────────────────────────────────────────────────
+
+function nanoid(prefix: string): string {
+  const arr = new Uint8Array(8)
+  crypto.getRandomValues(arr)
+  return prefix + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+const KV_RM_RL_PREFIX = 'rm:rl:'
+
+async function isReminderRateLimited(kv: KVNamespace, ip: string): Promise<boolean> {
+  const key = `${KV_RM_RL_PREFIX}${ip}`
+  const val = await kv.get(key)
+  const count = val ? parseInt(val, 10) : 0
+  if (count >= 10) return true
+  await kv.put(key, String(count + 1), { expirationTtl: 3600 })
+  return false
+}
+
+async function handleReminder(request: Request, env: Env): Promise<Response> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+  if (await isReminderRateLimited(env.KV, ip)) {
+    return err('Too many requests. Try again later.', 429)
+  }
+
+  let body: {
+    series_id?: string
+    occurrence_date?: string | null
+    channel?: string
+    lead?: string
+    email?: string | null
+    phone?: string | null
+    tcpa_consent?: boolean
+    tcpa_consent_text?: string | null
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const channel = body.channel ?? 'email'
+  if (!['email', 'sms', 'both'].includes(channel)) {
+    return err('Invalid channel', 400)
+  }
+  const lead = body.lead ?? '2h'
+  if (!['2h', 'morning'].includes(lead)) {
+    return err('Invalid lead time', 400)
+  }
+
+  const needsEmail = channel === 'email' || channel === 'both'
+  const needsPhone = channel === 'sms' || channel === 'both'
+
+  const email = body.email ? String(body.email).slice(0, 254).toLowerCase().trim() : null
+  const phone = body.phone ? String(body.phone).replace(/[^\d+]/g, '').slice(0, 20) : null
+
+  if (needsEmail && !email) return err('Email is required', 400)
+  if (needsPhone && !phone) return err('Phone is required for text reminders', 400)
+  if (needsPhone && !body.tcpa_consent) return err('TCPA consent is required for text reminders', 400)
+  if (!email && !phone) return err('Email or phone required', 400)
+
+  const seriesId = body.series_id ? String(body.series_id).slice(0, 64) : null
+  if (!seriesId) return err('series_id is required', 400)
+
+  // Verify series exists
+  const series = await env.DB.prepare('SELECT id FROM series WHERE id = ?').bind(seriesId).first()
+  if (!series) return err('Series not found', 404)
+
+  const occurrenceDate = body.occurrence_date ?? null
+
+  // Upsert subscriber: match on email+phone combo
+  let subscriberId: string
+  const existing = email
+    ? await env.DB.prepare('SELECT id FROM subscribers WHERE email = ?').bind(email).first<{ id: string }>()
+    : null
+  if (existing) {
+    subscriberId = existing.id
+  } else {
+    subscriberId = nanoid('sub_')
+    const tcpaConsentText = body.tcpa_consent_text ?? null
+    const tcpaAt = needsPhone && body.tcpa_consent ? Math.floor(Date.now() / 1000) : null
+    await env.DB.prepare(
+      `INSERT INTO subscribers (id, email, phone, tcpa_consent, tcpa_consent_at, tcpa_consent_text)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(
+      subscriberId,
+      email,
+      phone,
+      needsPhone && body.tcpa_consent ? 1 : 0,
+      tcpaAt,
+      tcpaConsentText,
+    ).run()
+  }
+
+  // If subscriber already has an identical active reminder for this series, skip
+  const dupCheck = await env.DB.prepare(
+    `SELECT id FROM reminders
+     WHERE subscriber_id = ? AND series_id = ? AND channel = ? AND lead = ?
+       AND (occurrence_date IS NULL OR occurrence_date = ?)
+       AND unsubscribed_at IS NULL`
+  ).bind(subscriberId, seriesId, channel, lead, occurrenceDate).first()
+  if (dupCheck) {
+    return json({ ok: true, id: dupCheck.id, duplicate: true })
+  }
+
+  const reminderId = nanoid('rm_')
+  const unsubToken = nanoid('unsub_')
+  await env.DB.prepare(
+    `INSERT INTO reminders (id, subscriber_id, series_id, occurrence_date, channel, lead, kind, unsub_token)
+     VALUES (?, ?, ?, ?, ?, ?, 'event', ?)`
+  ).bind(reminderId, subscriberId, seriesId, occurrenceDate, channel, lead, unsubToken).run()
+
+  return json({ ok: true, id: reminderId })
+}
+
+async function handleUnsubscribe(url: URL, env: Env): Promise<Response> {
+  const token = url.searchParams.get('token')
+  if (!token) return err('Missing token', 400)
+
+  const reminder = await env.DB.prepare(
+    `SELECT id FROM reminders WHERE unsub_token = ? AND unsubscribed_at IS NULL`
+  ).bind(token).first<{ id: string }>()
+
+  if (!reminder) {
+    // Return a friendly page even if already unsubscribed / token invalid
+    return new Response(
+      `<!DOCTYPE html><html><head><title>Unsubscribed</title></head><body style="font-family:sans-serif;padding:40px;max-width:480px"><h2>Already unsubscribed</h2><p>This reminder has already been cancelled or the link is no longer valid.</p><p><a href="/">Back to Stagebase</a></p></body></html>`,
+      { headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+    )
+  }
+
+  await env.DB.prepare(
+    `UPDATE reminders SET unsubscribed_at = ? WHERE id = ?`
+  ).bind(Math.floor(Date.now() / 1000), reminder.id).run()
+
+  return new Response(
+    `<!DOCTYPE html><html><head><title>Unsubscribed</title></head><body style="font-family:sans-serif;padding:40px;max-width:480px"><h2>You&rsquo;re unsubscribed</h2><p>We won&rsquo;t send you any more reminders for this event.</p><p><a href="/">Back to Stagebase</a></p></body></html>`,
+    { headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+  )
+}
+
+// ── Notify change ─────────────────────────────────────────────────────────────
+
+async function handleNotifyChange(request: Request, env: Env): Promise<Response> {
+  // Simple token auth — NOTIFY_SECRET env var; skip check if unset (dev mode)
+  if (env.NOTIFY_SECRET) {
+    const auth = request.headers.get('Authorization') ?? ''
+    if (auth !== `Bearer ${env.NOTIFY_SECRET}`) {
+      return err('Unauthorized', 401)
+    }
+  }
+
+  let body: {
+    series_id?: string
+    occurrence_date?: string | null
+    change?: string
+    note?: string | null
+  }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  const seriesId = body.series_id ? String(body.series_id).slice(0, 64) : null
+  const change   = body.change   ? String(body.change).slice(0, 500)    : null
+  if (!seriesId) return err('series_id is required', 400)
+  if (!change)   return err('change description is required', 400)
+
+  const occurrenceDate = body.occurrence_date ? String(body.occurrence_date) : null
+  const note           = body.note ? String(body.note).slice(0, 500) : null
+
+  try {
+    await notifyReminderSubscribers(env, seriesId, occurrenceDate, change, note)
+    return json({ ok: true })
+  } catch (e) {
+    console.error('[api/notify-change] error', e)
+    return err('Internal error', 500)
+  }
 }

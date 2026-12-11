@@ -6,6 +6,7 @@
 import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
 import { runCron } from './cron-handler'
+import { runReminderSweep } from './lib/reminders'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
 
 declare global {
@@ -42,7 +43,13 @@ export default {
     return serverEntry.fetch(request)
   },
 
-  async scheduled(_controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runCron(env))
+  async scheduled(controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (controller.cron === '*/15 * * * *') {
+      // 15-minute cron: reminder sweep only (fast)
+      ctx.waitUntil(runReminderSweep(env))
+    } else {
+      // Daily cron: full pipeline (event generation, validation, cleanup, reminders)
+      ctx.waitUntil(runCron(env))
+    }
   },
 }

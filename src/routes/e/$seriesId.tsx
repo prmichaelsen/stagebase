@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { getSeriesDetailFn } from '../../utils/serverFns'
+import { getSeriesDetailFn, getSmsEnabledFn } from '../../utils/serverFns'
 import { StatusBadge } from '../../components/StatusBadge'
 import { ChatOverlay, AskButton } from '../../components/ChatOverlay'
 import { CorrectionSheet } from '../../components/CorrectionSheet'
+import { RemindMeSheet } from '../../components/RemindMeSheet'
 import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
 } from '../../components/icons'
@@ -12,8 +13,13 @@ import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '../../li
 import { sourceTypeLabel } from '../../lib/sources'
 
 export const Route = createFileRoute('/e/$seriesId')({
-  loader: async ({ params }) =>
-    getSeriesDetailFn({ data: { seriesId: params.seriesId } }),
+  loader: async ({ params }) => {
+    const [detail, { smsEnabled }] = await Promise.all([
+      getSeriesDetailFn({ data: { seriesId: params.seriesId } }),
+      getSmsEnabledFn(),
+    ])
+    return { ...detail, smsEnabled }
+  },
   head: ({ loaderData }) => {
     const series = loaderData?.series
     if (!series) return {}
@@ -64,9 +70,10 @@ function NotFound() {
 // ── EventDetail ───────────────────────────────────────────────────────────────
 
 function EventDetail() {
-  const { series, upcoming } = Route.useLoaderData()
+  const { series, upcoming, smsEnabled } = Route.useLoaderData()
   const [chatOpen, setChatOpen]           = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
+  const [remindOpen, setRemindOpen]       = useState(false)
 
   if (!series) return <NotFound />
 
@@ -134,7 +141,7 @@ function EventDetail() {
               <IcoCal />Add to calendar
             </span>
           )}
-          <button type="button" className="det-btn" onClick={() => alert('Reminders coming soon!')}>
+          <button type="button" className="det-btn" onClick={() => setRemindOpen(true)}>
             <IcoBell />Remind me
           </button>
         </div>
@@ -211,6 +218,15 @@ function EventDetail() {
           seriesId={series.id}
           seriesName={series.name}
           onClose={() => setCorrectionOpen(false)}
+        />
+      )}
+      {remindOpen && (
+        <RemindMeSheet
+          seriesId={series.id}
+          seriesName={series.name}
+          nextDate={nextEvent?.date ?? null}
+          smsEnabled={smsEnabled}
+          onClose={() => setRemindOpen(false)}
         />
       )}
     </div>

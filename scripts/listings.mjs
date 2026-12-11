@@ -32,6 +32,31 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
+const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
+const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
+
+/**
+ * Fire-and-forget: tell the Worker that a series changed status/time.
+ * Errors are logged but never fatal — reminder delivery is best-effort.
+ */
+async function notifyChange(seriesId, occurrenceDate, change, note = null) {
+  if (isLocal()) return  // skip on --local runs
+  try {
+    const headers = { 'Content-Type': 'application/json' }
+    if (NOTIFY_SECRET) headers['Authorization'] = `Bearer ${NOTIFY_SECRET}`
+    const res = await fetch(`${NOTIFY_API}/api/notify-change`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ series_id: seriesId, occurrence_date: occurrenceDate, change, note }),
+    })
+    if (!res.ok) {
+      console.error(`[notify-change] HTTP ${res.status}`)
+    }
+  } catch (e) {
+    console.error(`[notify-change] fetch failed: ${e.message}`)
+  }
+}
+
 const DB = 'stagebase-db'
 const VALID_CHECK_STATUSES = ['confirmed', 'likely', 'unverified', 'cancelled']
 
@@ -261,6 +286,14 @@ function cmdRecordCheck(argv) {
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
   }))
+
+  // Notify reminder subscribers if the status changed to something worth surfacing
+  if (status !== oldStatus && ['cancelled', 'unverified'].includes(status)) {
+    const changeDesc = status === 'cancelled'
+      ? 'This event has been cancelled'
+      : 'This event status is now unverified — please check the source for the latest info'
+    await notifyChange(id, null, changeDesc, sourceText ?? null)
+  }
 }
 
 // ── series promote ────────────────────────────────────────────────────────

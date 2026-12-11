@@ -731,3 +731,80 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   background: transparent; border: none; cursor: pointer;
 }
 .det-report:hover { color: var(--ink1) }
+
+/* ── Remind me bottom sheet ──────────────────────────────────────────── */
+.rm-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 200 }
+.rm-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
+  background: var(--paper); border-top: 4px solid var(--ink1);
+  padding: 14px 16px 32px; max-height: 92dvh; overflow-y: auto;
+}
+.rm-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 10px; margin-bottom: 14px;
+}
+.rm-title {
+  font: 400 22px/1 "Archivo Black", sans-serif; text-transform: uppercase;
+  margin: 4px 0 0; color: var(--ink1);
+}
+.rm-x {
+  flex: none; width: 44px; height: 44px; border: 3px solid var(--ink1);
+  background: var(--paper); color: var(--text);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.rm-x:hover { color: var(--ink1) }
+.rm-form { display: flex; flex-direction: column; gap: 2px }
+.rm-fieldset {
+  border: none; padding: 0; margin: 10px 0 0;
+}
+.rm-fieldset legend.rm-label { margin-bottom: 6px }
+.rm-label {
+  display: block; font: 800 12px Archivo, sans-serif;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  margin-bottom: 6px; color: var(--text);
+}
+.rm-opts { display: flex; flex-direction: column; gap: 8px }
+.rm-opt {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16px; color: var(--text); cursor: pointer;
+}
+.rm-opt input[type="radio"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--ink1) }
+.rm-opt-disabled { opacity: .45; cursor: not-allowed }
+.rm-opt-disabled input { pointer-events: none }
+.rm-field { display: flex; flex-direction: column; gap: 6px; margin-top: 10px }
+.rm-input {
+  width: 100%; border: 3px solid var(--ink1);
+  background: var(--paper); color: var(--text);
+  font: 400 16px Archivo, sans-serif; padding: 11px 12px;
+  outline: none;
+}
+.rm-input::placeholder { color: var(--muted); opacity: 1 }
+.rm-tcpa {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 13px; color: var(--muted); line-height: 1.45;
+  margin-top: 10px; cursor: pointer;
+}
+.rm-tcpa input[type="checkbox"] {
+  flex: none; width: 18px; height: 18px; margin-top: 1px;
+  accent-color: var(--ink1);
+}
+.rm-error {
+  font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45;
+}
+.rm-submit {
+  margin-top: 18px; width: 100%; border: 3px solid var(--ink1);
+  background: var(--ink1); color: var(--on1);
+  font: 800 15px Archivo, sans-serif; text-transform: uppercase;
+  letter-spacing: 1px; padding: 13px; cursor: pointer;
+}
+.rm-submit:disabled { opacity: .6; cursor: default }
+.rm-done {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 8px 0 8px; font-size: 16px; color: var(--text); line-height: 1.5;
+}
+.rm-done p { margin: 0 }
+.rm-done-ico {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--ink1); color: var(--on1);
+  display: flex; align-items: center; justify-content: center;
+}

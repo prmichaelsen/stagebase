@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { getHomeDataFn } from '../utils/serverFns'
+import { getHomeDataFn, getSmsEnabledFn } from '../utils/serverFns'
 import type { Event } from '../utils/types'
 import { InfiniteStrip } from '../components/InfiniteStrip'
 import { MonthPicker } from '../components/MonthPicker'
 import { StatusBadge } from '../components/StatusBadge'
 import { ChatOverlay, AskButton } from '../components/ChatOverlay'
 import { SuggestionSheet } from '../components/SuggestionSheet'
+import { RemindMeSheet } from '../components/RemindMeSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight,
@@ -20,7 +21,13 @@ export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>) => ({
     date: typeof search.date === 'string' ? search.date : undefined,
   }),
-  loader: async () => getHomeDataFn(),
+  loader: async () => {
+    const [home, { smsEnabled }] = await Promise.all([
+      getHomeDataFn(),
+      getSmsEnabledFn(),
+    ])
+    return { ...home, smsEnabled }
+  },
   head: () => ({
     meta: [
       { title: 'Stagebase — Open mics and jams around the Valley' },
@@ -58,7 +65,12 @@ function fmtTimeParts(t: string): [string, string] {
 
 // ── Event Card ───────────────────────────────────────────────────────────────
 
-function EventCard({ event, idx }: { event: Event; idx: number }) {
+function EventCard({
+  event, idx, onRemind,
+}: {
+  event: Event; idx: number; smsEnabled: boolean
+  onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
+}) {
   const navigate = useNavigate()
   const [hm, ap] = event.start_time ? fmtTimeParts(event.start_time) : ['TBA', '']
   const catLabel = CAT_LABEL[event.category] ?? event.category
@@ -103,7 +115,11 @@ function EventCard({ event, idx }: { event: Event; idx: number }) {
         <a className="act-btn" href={`/api/events/${event.id}/gcal`} target="_blank" rel="noreferrer">
           <IcoCal /> Add to calendar
         </a>
-        <button type="button" onClick={() => alert('Reminders coming soon!')}>
+        <button
+          type="button"
+          onClick={() => onRemind(event.series_id ?? '', event.name, event.date)}
+          disabled={!event.series_id}
+        >
           <IcoBell /> Remind me
         </button>
       </div>
@@ -166,7 +182,7 @@ function EmptyDay({
 // ── Home ─────────────────────────────────────────────────────────────────────
 
 function Home() {
-  const { events, cats, series } = Route.useLoaderData()
+  const { events, cats, series, smsEnabled } = Route.useLoaderData()
   const { date: urlDate } = Route.useSearch()
   const today = todayPhoenix()
 
@@ -185,6 +201,9 @@ function Home() {
   const [theme, setTheme]               = useState<'system' | 'light' | 'dark'>('system')
   const [chatOpen, setChatOpen]           = useState(false)
   const [suggestOpen, setSuggestOpen]     = useState(false)
+  const [remindState, setRemindState]     = useState<{
+    seriesId: string; seriesName: string; nextDate: string | null
+  } | null>(null)
 
   useEffect(() => {
     try {
@@ -313,19 +332,40 @@ function Home() {
             : Object.entries(searchByDate).map(([date, dayEvts]) => (
                 <Fragment key={date}>
                   <h2 className="search-date">{formatSearchDate(date)}</h2>
-                  {dayEvts.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)}
+                  {dayEvts.map((e, i) => (
+                    <EventCard
+                      key={e.id} event={e} idx={i}
+                      smsEnabled={smsEnabled}
+                      onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
+                    />
+                  ))}
                 </Fragment>
               ))
         ) : (
           filtered.length === 0
             ? <EmptyDay dayLabel={dayLabel} events={events} onSuggest={() => setSuggestOpen(true)} />
-            : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
+            : filtered.map((e, i) => (
+              <EventCard
+                key={e.id} event={e} idx={i}
+                smsEnabled={smsEnabled}
+                onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
+              />
+            ))
         )}
       </main>
 
       <AskButton onClick={() => setChatOpen(true)} />
       {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
       {suggestOpen && <SuggestionSheet onClose={() => setSuggestOpen(false)} />}
+      {remindState && (
+        <RemindMeSheet
+          seriesId={remindState.seriesId}
+          seriesName={remindState.seriesName}
+          nextDate={remindState.nextDate}
+          smsEnabled={smsEnabled}
+          onClose={() => setRemindState(null)}
+        />
+      )}
 
       {pickerOpen && (
         <MonthPicker

@@ -92,6 +92,13 @@ export const searchEventsFn = createServerFn({ method: 'GET' })
     return { events }
   })
 
+/** Returns whether SMS sending is enabled (SMS_FROM_NUMBER is set). */
+export const getSmsEnabledFn = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{ smsEnabled: boolean }> => {
+    const env = globalThis.__env__
+    return { smsEnabled: Boolean(env?.SMS_FROM_NUMBER) }
+  })
+
 /** Series detail page: series + upcoming events. */
 export const getSeriesDetailFn = createServerFn({ method: 'GET' })
   .validator((data: { seriesId: string }) => data)

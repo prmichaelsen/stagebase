@@ -28,7 +28,7 @@
     "MONTHLY_SPEND_CAP_USD": "50"
   },
   "triggers": {
-    "crons": ["0 8 * * *"]
+    "crons": ["0 8 * * *", "*/15 * * * *"]
   },
   // Serve files from public/ as static assets (favicons, manifests, etc.)
   // Browser Rendering — used by og-handler.ts for event OG images.

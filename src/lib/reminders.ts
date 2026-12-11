@@ -1,0 +1,423 @@
+/**
+ * Reminder dispatch logic for Stagebase.
+ *
+ * runReminderSweep() is called by the 15-min cron.
+ * notifyReminderSubscribers() is called by listings.mjs via
+ *   the /api/notify-change endpoint whenever a series status/time changes.
+ */
+
+import { sendEmail, sendSms } from './mandrill'
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface ReminderRow {
+  reminder_id: string
+  subscriber_id: string
+  subscriber_email: string | null
+  subscriber_phone: string | null
+  tcpa_consent: number
+  series_id: string
+  series_name: string
+  venue_name: string | null
+  occurrence_date: string   // which occurrence this reminder covers
+  event_start_time: string | null
+  event_status: string
+  channel: string
+  lead: string
+  unsub_token: string
+}
+
+// ── Time helpers (America/Phoenix, UTC-7, no DST) ─────────────────────────────
+
+function nowPhoenixHHMM(): string {
+  const utc = new Date()
+  const phxMs = utc.getTime() - 7 * 60 * 60 * 1000
+  const phx = new Date(phxMs)
+  return `${String(phx.getUTCHours()).padStart(2, '0')}:${String(phx.getUTCMinutes()).padStart(2, '0')}`
+}
+
+function todayPhoenix(): string {
+  const utc = new Date()
+  const phxMs = utc.getTime() - 7 * 60 * 60 * 1000
+  const phx = new Date(phxMs)
+  return phx.toISOString().slice(0, 10)
+}
+
+/** Returns the next-15-min window end as HH:MM in Phoenix time. */
+function next15MinPhoenix(): string {
+  const utc = new Date()
+  const phxMs = utc.getTime() - 7 * 60 * 60 * 1000 + 15 * 60 * 1000
+  const phx = new Date(phxMs)
+  return `${String(phx.getUTCHours()).padStart(2, '0')}:${String(phx.getUTCMinutes()).padStart(2, '0')}`
+}
+
+/** Given HH:MM start_time, subtract `minutes` and return HH:MM. */
+function subtractMinutes(hhmm: string, minutes: number): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  const total = h * 60 + m - minutes
+  const h2 = Math.floor(((total % 1440) + 1440) % 1440 / 60)
+  const m2 = ((total % 1440) + 1440) % 60
+  return `${String(h2).padStart(2, '0')}:${String(m2).padStart(2, '0')}`
+}
+
+/** Human-friendly date, e.g. "Sun Dec 20". */
+function friendlyDate(yyyyMmDd: string): string {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const [y, mo, d] = yyyyMmDd.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12))
+  return `${days[dt.getUTCDay()]} ${months[mo - 1]} ${d}`
+}
+
+/** Human-friendly time, e.g. "7:30 PM". */
+function friendlyTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  const ap = h >= 12 ? 'PM' : 'AM'
+  const h12 = h % 12 || 12
+  return `${h12}:${String(m).padStart(2, '0')} ${ap}`
+}
+
+// ── nanoid (8-char) ───────────────────────────────────────────────────────────
+
+function nanoid8(): string {
+  const arr = new Uint8Array(16)
+  crypto.getRandomValues(arr)
+  return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('').slice(0, 8)
+}
+
+// ── Email templates ───────────────────────────────────────────────────────────
+
+function reminderEmailHtml(opts: {
+  eventName: string
+  venueName: string | null
+  date: string
+  startTime: string | null
+  unsubUrl: string
+}): string {
+  const when = opts.startTime
+    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    : friendlyDate(opts.date)
+  const where = opts.venueName ?? 'your venue'
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Reminder: ${opts.eventName}</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
+  padding:24px;margin:0;">
+  <div style="max-width:480px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 12px;">Stagebase reminder</p>
+    <h1 style="font-size:22px;margin:0 0 8px;color:#e8e8ea;">
+      ${opts.eventName}
+    </h1>
+    <p style="margin:0 0 4px;color:#a0a0b8;font-size:16px;">
+      ${when}
+    </p>
+    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+      ${where}
+    </p>
+    <a href="https://stagebase.app"
+       style="display:inline-block;background:#6b6bf5;color:#fff;
+         padding:10px 20px;border-radius:6px;text-decoration:none;
+         font-weight:600;font-size:15px;">
+      View on Stagebase
+    </a>
+    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
+      <a href="${opts.unsubUrl}"
+         style="color:#555570;">Unsubscribe from this reminder</a>
+    </p>
+  </div>
+</body>
+</html>`
+}
+
+function reminderEmailText(opts: {
+  eventName: string
+  venueName: string | null
+  date: string
+  startTime: string | null
+  unsubUrl: string
+}): string {
+  const when = opts.startTime
+    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    : friendlyDate(opts.date)
+  const where = opts.venueName ?? 'your venue'
+  return [
+    `Stagebase reminder: ${opts.eventName}`,
+    `${when} at ${where}`,
+    '',
+    'View: https://stagebase.app',
+    '',
+    `Unsubscribe: ${opts.unsubUrl}`,
+  ].join('\n')
+}
+
+function reminderSmsText(opts: {
+  eventName: string
+  venueName: string | null
+  date: string
+  startTime: string | null
+  unsubUrl: string
+}): string {
+  const when = opts.startTime
+    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    : friendlyDate(opts.date)
+  const where = opts.venueName ? ` @ ${opts.venueName}` : ''
+  return `Stagebase: ${opts.eventName} is ${when}${where}. stagebase.app | STOP to unsub`
+}
+
+// ── Main sweep ────────────────────────────────────────────────────────────────
+
+export async function runReminderSweep(env: Env): Promise<void> {
+  if (!env.MANDRILL_API_KEY) {
+    console.log(JSON.stringify({ event: 'reminder_sweep_skip', reason: 'no MANDRILL_API_KEY' }))
+    return
+  }
+
+  const today = todayPhoenix()
+  const nowHHMM = nowPhoenixHHMM()
+  const next15HHMM = next15MinPhoenix()
+
+  console.log(JSON.stringify({ event: 'reminder_sweep_start', today, nowHHMM, next15HHMM }))
+
+  // Load all active reminders for events happening today (or for 'every time' reminders
+  // where the series has an event today), that haven't been sent yet.
+  //
+  // We join: reminders → subscribers → series → events (for today)
+  // Then filter by lead time window client-side (string comparison is fine for HH:MM).
+  const { results: rows } = await env.DB.prepare(`
+    SELECT
+      r.id AS reminder_id,
+      r.subscriber_id,
+      sub.email AS subscriber_email,
+      sub.phone AS subscriber_phone,
+      sub.tcpa_consent,
+      r.series_id,
+      s.name AS series_name,
+      v.name AS venue_name,
+      e.date AS occurrence_date,
+      e.start_time AS event_start_time,
+      e.status AS event_status,
+      r.channel,
+      r.lead,
+      r.unsub_token
+    FROM reminders r
+    JOIN subscribers sub ON sub.id = r.subscriber_id
+    JOIN series s ON s.id = r.series_id
+    JOIN venues v ON v.id = s.venue_id
+    -- Join events for today only (occurrence_date null = every time, matches any event today)
+    JOIN events e ON e.series_id = r.series_id
+      AND e.date = ?
+      AND e.status != 'cancelled'
+    -- Match: specific occurrence OR recurring (occurrence_date IS NULL)
+    WHERE (r.occurrence_date = ? OR r.occurrence_date IS NULL)
+    AND r.unsubscribed_at IS NULL
+    -- Exclude already-sent combinations
+    AND NOT EXISTS (
+      SELECT 1 FROM reminder_sends rs
+      WHERE rs.reminder_id = r.id
+        AND rs.occurrence_date = e.date
+        AND rs.channel = CASE
+          WHEN r.channel = 'email' THEN 'email'
+          WHEN r.channel = 'sms' THEN 'sms'
+          ELSE rs.channel  -- 'both' checked per channel separately
+        END
+    )
+  `).bind(today, today).all<ReminderRow>()
+
+  let sent = 0
+  let skipped = 0
+
+  for (const row of rows) {
+    // Skip cancelled/ended events
+    if (row.event_status === 'cancelled') { skipped++; continue }
+
+    // Check if reminder is due in the current 15-min window
+    const due = isReminderDue(row, nowHHMM, next15HHMM)
+    if (!due) { skipped++; continue }
+
+    const unsubUrl = `https://stagebase.app/api/unsubscribe?token=${row.unsub_token}`
+    const emailOpts = {
+      eventName: row.series_name,
+      venueName: row.venue_name,
+      date: row.occurrence_date,
+      startTime: row.event_start_time,
+      unsubUrl,
+    }
+    const subject = `Reminder: ${row.series_name} is ${
+      row.event_start_time
+        ? `tonight at ${friendlyTime(row.event_start_time)}`
+        : friendlyDate(row.occurrence_date)
+    }`
+
+    const channels = row.channel === 'both' ? ['email', 'sms'] : [row.channel]
+
+    for (const ch of channels) {
+      // Check if this channel was already sent
+      const alreadySent = await env.DB.prepare(`
+        SELECT 1 FROM reminder_sends
+        WHERE reminder_id = ? AND occurrence_date = ? AND channel = ?
+      `).bind(row.reminder_id, row.occurrence_date, ch).first()
+      if (alreadySent) continue
+
+      let result: { ok: boolean; error?: string }
+
+      if (ch === 'email' && row.subscriber_email) {
+        result = await sendEmail(env.MANDRILL_API_KEY!, {
+          to: row.subscriber_email,
+          subject,
+          html: reminderEmailHtml(emailOpts),
+          text: reminderEmailText(emailOpts),
+          tags: ['reminder', 'event'],
+          headers: {
+            'List-Unsubscribe': `<${unsubUrl}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          },
+        })
+      } else if (ch === 'sms' && row.subscriber_phone && env.SMS_FROM_NUMBER
+                 && row.tcpa_consent === 1) {
+        result = await sendSms(env.MANDRILL_API_KEY!, {
+          to: row.subscriber_phone,
+          fromNumber: env.SMS_FROM_NUMBER,
+          body: reminderSmsText(emailOpts),
+        })
+      } else {
+        continue
+      }
+
+      const sendId = `snd_${nanoid8()}`
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO reminder_sends
+          (id, reminder_id, occurrence_date, channel, sent_at, status, error_msg)
+        VALUES (?, ?, ?, ?, unixepoch(), ?, ?)
+      `).bind(
+        sendId, row.reminder_id, row.occurrence_date, ch,
+        result.ok ? 'sent' : 'failed',
+        result.ok ? null : (result.error ?? 'unknown'),
+      ).run()
+
+      if (result.ok) sent++
+      else {
+        skipped++
+        console.error(JSON.stringify({
+          event: 'reminder_send_failed', channel: ch,
+          reminder_id: row.reminder_id, error: result.error,
+        }))
+      }
+    }
+  }
+
+  console.log(JSON.stringify({ event: 'reminder_sweep_done', sent, skipped }))
+}
+
+function isReminderDue(
+  row: ReminderRow,
+  nowHHMM: string,
+  next15HHMM: string,
+): boolean {
+  if (row.lead === 'morning') {
+    // Due at 10:00 AM Phoenix — fires in the 09:45–10:00 window
+    const dueTime = '10:00'
+    return nowHHMM <= dueTime && dueTime <= next15HHMM
+  }
+
+  if (row.lead === '2h') {
+    if (!row.event_start_time) return false
+    // Due at start_time - 2h
+    const dueTime = subtractMinutes(row.event_start_time, 120)
+    return nowHHMM <= dueTime && dueTime <= next15HHMM
+  }
+
+  return false
+}
+
+// ── Change notices ────────────────────────────────────────────────────────────
+
+export async function notifyReminderSubscribers(
+  env: Env,
+  seriesId: string,
+  occurrenceDate: string | null,
+  change: string,
+  note: string | null,
+): Promise<void> {
+  if (!env.MANDRILL_API_KEY) return
+
+  // Find all active subscribers for this series
+  type SubRow = {
+    subscriber_email: string | null
+    subscriber_phone: string | null
+    tcpa_consent: number
+    series_name: string
+    venue_name: string | null
+    channel: string
+    unsub_token: string
+  }
+  const { results: subs } = await env.DB.prepare(`
+    SELECT sub.email AS subscriber_email,
+           sub.phone AS subscriber_phone,
+           sub.tcpa_consent,
+           s.name AS series_name,
+           v.name AS venue_name,
+           r.channel,
+           r.unsub_token
+    FROM reminders r
+    JOIN subscribers sub ON sub.id = r.subscriber_id
+    JOIN series s ON s.id = r.series_id
+    JOIN venues v ON v.id = s.venue_id
+    WHERE r.series_id = ?
+    AND r.unsubscribed_at IS NULL
+    AND (r.occurrence_date = ? OR r.occurrence_date IS NULL OR ? IS NULL)
+  `).bind(seriesId, occurrenceDate, occurrenceDate).all<SubRow>()
+
+  for (const sub of subs) {
+    const unsubUrl = `https://stagebase.app/api/unsubscribe?token=${sub.unsub_token}`
+    const dateStr = occurrenceDate ? ` on ${friendlyDate(occurrenceDate)}` : ''
+    const noteStr = note ? ` Note: ${note}` : ''
+    const subject = `Update: ${sub.series_name}${dateStr}`
+    const body = `The status of ${sub.series_name}${dateStr} has changed: ${change}.${noteStr}`
+
+    if ((sub.channel === 'email' || sub.channel === 'both') && sub.subscriber_email) {
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;padding:24px;margin:0;">
+  <div style="max-width:480px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">
+      Stagebase update</p>
+    <h1 style="font-size:20px;margin:0 0 12px;color:#e8e8ea;">${sub.series_name}</h1>
+    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">${body}</p>
+    <a href="https://stagebase.app" style="display:inline-block;background:#6b6bf5;color:#fff;
+      padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;font-size:15px;">
+      View on Stagebase</a>
+    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
+      <a href="${unsubUrl}" style="color:#555570;">Unsubscribe</a></p>
+  </div>
+</body>
+</html>`
+      await sendEmail(env.MANDRILL_API_KEY!, {
+        to: sub.subscriber_email, subject,
+        html, text: `${body}\n\nView: https://stagebase.app\nUnsubscribe: ${unsubUrl}`,
+        tags: ['change-notice'],
+        headers: {
+          'List-Unsubscribe': `<${unsubUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+      })
+    }
+
+    if ((sub.channel === 'sms' || sub.channel === 'both')
+        && sub.subscriber_phone && env.SMS_FROM_NUMBER && sub.tcpa_consent === 1) {
+      await sendSms(env.MANDRILL_API_KEY!, {
+        to: sub.subscriber_phone,
+        fromNumber: env.SMS_FROM_NUMBER,
+        body: `Stagebase: ${sub.series_name}${dateStr} — ${change}. stagebase.app | STOP to unsub`,
+      })
+    }
+  }
+
+  console.log(JSON.stringify({
+    event: 'change_notice_sent', series_id: seriesId,
+    occurrence_date: occurrenceDate, change, count: subs.length,
+  }))
+}
