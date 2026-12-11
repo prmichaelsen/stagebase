@@ -64,7 +64,10 @@ body::after {
 input, select, textarea { font-size: 16px }
 button { font-family: inherit; color: inherit }
 svg { display: block }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px }
+/* width:100% keeps .wrap filling the flex-column parent (#page-root).
+   Without it, margin:0 auto in a flex column collapses the child to
+   max-content width (the day strip is wide → forces .wrap to 1180px). */
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; width: 100%; box-sizing: border-box }
 
 /* ── MIS (misregistered) text ────────────────────────────────────────── */
 .mis { position: relative; isolation: isolate; color: var(--ink1) }
@@ -302,8 +305,18 @@ header.top {
 /* #page-root is the query container. Its content-box narrows by --sb-panel-w
    when the chat panel is docked, so the grid responds to the actual available
    width, not the window width (e.g. 900px at 1280px viewport with 380px panel
-   → 2 columns, not 3). */
-#page-root { container-type: inline-size; container-name: page-root }
+   → 2 columns, not 3).
+   The flex-column layout and panel-offset transition live here (not inline)
+   so the token audit is clean and this is the single source of truth. */
+#page-root {
+  container-type: inline-size;
+  container-name: page-root;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-right: var(--sb-panel-w, 0px);
+  transition: padding-right var(--sb-panel-dur, 0.2s);
+}
 .grid { display: grid; grid-template-columns: 1fr; margin: 0 0 130px }
 @container page-root (min-width: 720px) {
   .grid {
@@ -971,11 +984,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
    1024px breakpoint: chat → docked right panel.
    ─────────────────────────────────────────────────────────────────── */
 
-/* Page column — 720px max centered column for host/policy pages */
+/* Page column — 720px max centered column for host/policy pages.
+   width:100% same rationale as .wrap above. */
 .page-col {
   max-width: 720px;
   margin: 0 auto;
   padding: 0 16px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Adjust policy-page padding when using page-col instead of .wrap */

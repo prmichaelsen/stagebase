@@ -55,21 +55,8 @@ function RootLayout() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false)
   return (
     <>
-      {/*
-        page-root: pads right by --sb-panel-w (set by ChatPanel) so the
-        list content stays clear of the docked chat panel on desktop.
-        transition duration is set to 0s while the panel is being dragged.
-      */}
-      <div
-        id="page-root"
-        style={{
-          minHeight: '100dvh',
-          display: 'flex',
-          flexDirection: 'column',
-          paddingRight: 'var(--sb-panel-w, 0px)',
-          transition: 'padding-right var(--sb-panel-dur, 0.2s)',
-        }}
-      >
+      {/* page-root: flex column, panel-offset — layout defined in styles.css */}
+      <div id="page-root">
         <Outlet />
         <SiteFooter />
       </div>
