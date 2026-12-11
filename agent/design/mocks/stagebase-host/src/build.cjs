@@ -62,6 +62,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.grid.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 14px Archivo;padding:9px 0;min-width:0}
+.grid button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:2px 2px 0 var(--mis)}
+.step2{display:flex;align-items:center;gap:0}.step2 button{width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 20px Archivo}
+.step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
+.step2 span{margin-left:12px;font-weight:800}
+.sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -84,6 +91,27 @@ const hostedBox=`<div class="bgbox hosted">${BADGE}<div><b>Kept current by the h
 const ways=(pick)=>`<span class="lab">Prove it's yours</span>
 <button class="way" aria-pressed="${pick==='code'}">${HASH}<div><b>Post a code</b><span>Put a short code on the mic's Instagram, Facebook, X, Bluesky or website.</span></div></button>
 <button class="way" aria-pressed="${pick==='mail'}">${MAIL}<div><b>Email from the venue</b><span>We send a link to an address at the venue's own website.</span></div></button>`;
+
+const DAYS=['S','M','T','W','T','F','S'];
+const chips=(arr,on,cls='')=>`<div class="grid ${cls}">${arr.map((d,i)=>`<button aria-pressed="${on.includes(i)}">${d}</button>`).join('')}</div>`;
+const cad=(rep,mode)=>{
+ const summary=rep==='week'?'Every other Sunday':mode==='wd'?'1st and 3rd Sunday of every month':'The 1st of every month';
+ const dates=rep==='week'?['Sun Dec 13','Sun Dec 27','Sun Jan 10','Sun Jan 24']:mode==='wd'?['Sun Dec 20','Sun Jan 3','Sun Jan 17','Sun Feb 7']:['Fri Jan 1','Mon Feb 1','Sun Mar 1','Wed Apr 1'];
+ const body=rep==='week'?`<span class="lab">Every</span><div class="step2"><button>&minus;</button><b>2</b><button>+</button><span>weeks</span></div>
+<span class="lab">On</span>${chips(DAYS,[0])}<label class="lab">Starting</label><input type="date" value="2026-12-13">`
+ :`<span class="lab">Every</span><div class="step2"><button>&minus;</button><b>1</b><button>+</button><span>month</span></div>
+<span class="lab">By</span><div class="opts"><button aria-pressed="${mode==='wd'}">Weekday</button><button aria-pressed="${mode==='date'}">Date</button></div>`+
+ (mode==='wd'?`<span class="lab">Which weeks<small>pick any</small></span>${chips(['1st','2nd','3rd','4th','Last'],[0,2],'g5')}<span class="lab">Which day</span>${chips(DAYS,[0])}`
+ :`<span class="lab">Which dates<small>pick any</small></span>${chips([...Array(31)].map((_,i)=>i+1).concat(['Last']),[0])}`);
+ return page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic</span></div><div class="wrap">
+<h1 class="title">Pho Cao Open Mic</h1>
+<span class="lab">Repeats</span><div class="opts"><button aria-pressed="${rep==='week'}">Weekly</button><button aria-pressed="${rep==='month'}">Monthly</button><button aria-pressed="false">One-off dates</button></div>
+${body}
+<div class="row2"><div><label class="lab">Starts</label><input value="6:30 PM"></div><div><label class="lab">Sign-up</label><input value="6:00 PM"></div></div>
+<div class="sum"><b>${summary}, 6:30 PM</b><span>Next: ${dates.join(' · ')}</span></div>
+<label class="lab">Cost</label><input value="Free">
+<label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
+<button class="send">Save</button><p class="fine" style="margin-bottom:24px">To skip one date, use the check-in we send after each mic. Need to end the mic for good? <b>Mark it ended</b></p></div>`);};
 const F={
  '1-claim-entry':page(event(unverifiedBox)+`<div class="wrap"><div class="hostrow"><p><b>Run this mic?</b> Claim it to keep the day, time and sign-up current.</p><button class="btn">Claim it</button></div></div>`),
  '2-claim-who':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 1 of 2</p>${head('Claim this mic')}
@@ -94,20 +122,22 @@ const F={
 <label class="lab">Your phone<small>optional, for texts</small></label><input type="tel" placeholder="(602) 555-0100">
 <span class="lab">Weekly check-in by</span><div class="opts"><button aria-pressed="false">Email</button><button aria-pressed="false">Text</button><button aria-pressed="true">Both</button></div>
 ${ways('code')}<button class="send">Next</button></section>`),
- '3-claim-code':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 2 of 2</p>${head('Post this code')}
-<p class="sub">Put it in a post, story highlight, bio or the venue's page, anywhere the public can see it. You can delete it once we've confirmed.</p>
+ '3-claim-code':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 2 of 2</p>${head('Your code')}
+<p class="sub">Post it whenever it suits you. Work it into a caption, a story, a bio or the venue's page. It only has to be public, not obvious.</p>
 <div class="code"><strong>SB-4K7Q</strong><button class="ib" aria-label="Copy code">${COPY}</button></div>
+<label class="lab">Already posted it?<small>optional, you can add it later</small></label><input placeholder="Link to the post or page">
+<button class="send">Finish sign-up</button><p class="fine">Your claim stays pending until we've seen the code. Your code and this link box are also on your page.</p></section>`),
+ '4-claim-sent':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok">${CHECK}</div><h3>You're signed up</h3><p>Your claim on Pho Cao Open Mic is pending. Post the code when it suits you, then add the link from your page. We've emailed you a sign-in link.</p><button class="send" style="margin-top:0">Go to your page</button></div></section>`),
+ '4b-claim-pending':page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic</span></div><div class="wrap">
+<h1 class="title">Pho Cao Open Mic</h1>
+<div class="bgbox" style="margin:10px 0 0"><b class="step" style="color:var(--text)">Claim pending</b><p style="margin:4px 0 0;line-height:1.5;font-size:15px;color:var(--muted)">Post your code somewhere public, then add the link. Once we've seen it, you can edit the listing.</p></div>
+<div class="code" style="margin-top:14px"><strong>SB-4K7Q</strong><button class="ib" aria-label="Copy code">${COPY}</button></div>
 <label class="lab">Where did you post it?</label><input placeholder="Link to the post or page">
-<button class="send">Send for review</button><p class="fine">A person at Stagebase checks the post by hand, usually within a day. Keep it up until you hear back.</p></section>`),
- '4-claim-sent':page(event(unverifiedBox)+`<div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok">${CHECK}</div><h3>Almost there</h3><p>We'll look at your post within a day and email you a sign-in link to edit Pho Cao Open Mic.</p><button class="send" style="margin-top:0">Done</button></div></section>`),
- '5-host-edit':page(`<div class="top"><button class="ib" aria-label="Back">${BACK}</button><span>Your mic</span></div><div class="wrap">
-<h1 class="title">Pho Cao Open Mic</h1><p class="meta" style="color:var(--muted)">You're the host. Changes go live right away.</p>
-<div class="row2"><div><label class="lab">Day</label><select><option>Sundays</option></select></div><div><label class="lab">Starts</label><input value="6:30 PM"></div></div>
-<div class="row2"><div><label class="lab">Sign-up</label><input value="6:00 PM"></div><div><label class="lab">Cost</label><input value="Free"></div></div>
-<label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
-<span class="lab">Upcoming dates<small>turn one off to skip it</small></span>
-<div class="dates"><div>Sun Dec 13<span class="tog"></span></div><div class="off">Sun Dec 20<span class="tog no"></span></div><div>Sun Dec 27<span class="tog"></span></div></div>
-<button class="send">Save</button><p class="fine" style="margin-bottom:24px">Need to end the mic for good? <b>Mark it ended</b></p></div>`),
+<button class="send">Send for review</button>
+<p class="fine">Prefer email? <b>Prove it with an address at the venue's website</b></p></div>`),
+ '5-cadence-weekday':cad('month','wd'),
+ '5b-cadence-date':cad('month','date'),
+ '5c-cadence-weeks':cad('week'),
  '6-event-hosted':page(event(hostedBox)+`<div class="wrap bg"><h2>Next dates</h2><p>Sun Dec 13 · <s>Sun Dec 20</s> skipped · Sun Dec 27</p></div>`),
  '7-host-submit':page(`<div class="wrap bg"><h2>Friday</h2><p>Nothing listed for Friday yet.</p></div><div class="scrim"></div><section class="sheet" role="dialog">${head('List your mic')}
 <p class="sub">You host it, so you can list it now and edit it any time.</p>

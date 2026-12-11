@@ -49,6 +49,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.grid.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 14px Archivo;padding:9px 0;min-width:0}
+.grid button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:2px 2px 0 var(--mis)}
+.step2{display:flex;align-items:center;gap:0}.step2 button{width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 20px Archivo}
+.step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
+.step2 span{margin-left:12px;font-weight:800}
+.sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -62,8 +69,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .ch small{display:block;font:400 14px Archivo;text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
 .ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
 .sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
-.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox"><p>We found this on a listing site but have not checked the primary source.</p></div></div><div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 2 of 2</p><div class="fh"><h3 data-t="Post this code">Post this code</h3><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-<p class="sub">Put it in a post, story highlight, bio or the venue's page, anywhere the public can see it. You can delete it once we've confirmed.</p>
+.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox"><p>We found this on a listing site but have not checked the primary source.</p></div></div><div class="scrim"></div><section class="sheet" role="dialog"><p class="step">Step 2 of 2</p><div class="fh"><h3 data-t="Your code">Your code</h3><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<p class="sub">Post it whenever it suits you. Work it into a caption, a story, a bio or the venue's page. It only has to be public, not obvious.</p>
 <div class="code"><strong>SB-4K7Q</strong><button class="ib" aria-label="Copy code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
-<label class="lab">Where did you post it?</label><input placeholder="Link to the post or page">
-<button class="send">Send for review</button><p class="fine">A person at Stagebase checks the post by hand, usually within a day. Keep it up until you hear back.</p></section></body></html>
+<label class="lab">Already posted it?<small>optional, you can add it later</small></label><input placeholder="Link to the post or page">
+<button class="send">Finish sign-up</button><p class="fine">Your claim stays pending until we've seen the code. Your code and this link box are also on your page.</p></section></body></html>

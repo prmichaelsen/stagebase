@@ -49,6 +49,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.grid.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 14px Archivo;padding:9px 0;min-width:0}
+.grid button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:2px 2px 0 var(--mis)}
+.step2{display:flex;align-items:center;gap:0}.step2 button{width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 20px Archivo}
+.step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
+.step2 span{margin-left:12px;font-weight:800}
+.sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -62,4 +69,4 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .ch small{display:block;font:400 14px Archivo;text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
 .ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
 .sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
-.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox"><p>We found this on a listing site but have not checked the primary source.</p></div></div><div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Almost there</h3><p>We'll look at your post within a day and email you a sign-in link to edit Pho Cao Open Mic.</p><button class="send" style="margin-top:0">Done</button></div></section></body></html>
+.sub2 .opts{margin-bottom:10px}</style></head><body><div class="wrap bg"><h1 class="title">Pho Cao Open Mic</h1><p class="meta">Sundays · 6:30 PM · Pho Cao, Scottsdale</p><h2>Where this comes from</h2><div class="bgbox"><p>We found this on a listing site but have not checked the primary source.</p></div></div><div class="scrim"></div><section class="sheet" role="dialog"><div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><h3>You're signed up</h3><p>Your claim on Pho Cao Open Mic is pending. Post the code when it suits you, then add the link from your page. We've emailed you a sign-in link.</p><button class="send" style="margin-top:0">Go to your page</button></div></section></body></html>

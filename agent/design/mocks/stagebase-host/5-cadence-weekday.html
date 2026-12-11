@@ -49,6 +49,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .dates .off{color:var(--muted);text-decoration:line-through}
 .tog{width:52px;height:30px;border:3px solid var(--ink1);background:var(--ink1);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.grid.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 14px Archivo;padding:9px 0;min-width:0}
+.grid button[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:2px 2px 0 var(--mis)}
+.step2{display:flex;align-items:center;gap:0}.step2 button{width:44px;height:44px;border:3px solid var(--ink1);background:var(--paper);color:var(--text);font:800 20px Archivo}
+.step2 b{width:52px;height:44px;border-top:3px solid var(--ink1);border-bottom:3px solid var(--ink1);display:flex;align-items:center;justify-content:center;font:800 18px Archivo}
+.step2 span{margin-left:12px;font-weight:800}
+.sum{border:3px solid var(--ink1);background:var(--tint);padding:12px;margin-top:16px}.sum b{display:block;font:800 15px Archivo;margin-bottom:4px}.sum span{font-size:14px;color:var(--muted);line-height:1.5}
 .tog.no{background:var(--paper)}.tog.no::after{right:auto;left:2px;background:var(--ink1)}
 .mail{margin:14px;border:2px solid var(--tint);background:var(--paper)}
 .mail .hd{padding:12px 14px;border-bottom:2px solid var(--tint);font-size:13px;color:var(--muted);line-height:1.6}.mail .hd b{color:var(--text)}
@@ -63,10 +70,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .ch[aria-pressed=true]{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--mis)}.ch[aria-pressed=true] small{color:var(--on1)}
 .sub2{border:3px solid var(--ink1);border-top:0;padding:12px;background:var(--tint)}
 .sub2 .opts{margin-bottom:10px}</style></head><body><div class="top"><button class="ib" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span>Your mic</span></div><div class="wrap">
-<h1 class="title">Pho Cao Open Mic</h1><p class="meta" style="color:var(--muted)">You're the host. Changes go live right away.</p>
-<div class="row2"><div><label class="lab">Day</label><select><option>Sundays</option></select></div><div><label class="lab">Starts</label><input value="6:30 PM"></div></div>
-<div class="row2"><div><label class="lab">Sign-up</label><input value="6:00 PM"></div><div><label class="lab">Cost</label><input value="Free"></div></div>
+<h1 class="title">Pho Cao Open Mic</h1>
+<span class="lab">Repeats</span><div class="opts"><button aria-pressed="false">Weekly</button><button aria-pressed="true">Monthly</button><button aria-pressed="false">One-off dates</button></div>
+<span class="lab">Every</span><div class="step2"><button>&minus;</button><b>1</b><button>+</button><span>month</span></div>
+<span class="lab">By</span><div class="opts"><button aria-pressed="true">Weekday</button><button aria-pressed="false">Date</button></div><span class="lab">Which weeks<small>pick any</small></span><div class="grid g5"><button aria-pressed="true">1st</button><button aria-pressed="false">2nd</button><button aria-pressed="true">3rd</button><button aria-pressed="false">4th</button><button aria-pressed="false">Last</button></div><span class="lab">Which day</span><div class="grid "><button aria-pressed="true">S</button><button aria-pressed="false">M</button><button aria-pressed="false">T</button><button aria-pressed="false">W</button><button aria-pressed="false">T</button><button aria-pressed="false">F</button><button aria-pressed="false">S</button></div>
+<div class="row2"><div><label class="lab">Starts</label><input value="6:30 PM"></div><div><label class="lab">Sign-up</label><input value="6:00 PM"></div></div>
+<div class="sum"><b>1st and 3rd Sunday of every month, 6:30 PM</b><span>Next: Sun Dec 20 · Sun Jan 3 · Sun Jan 17 · Sun Feb 7</span></div>
+<label class="lab">Cost</label><input value="Free">
 <label class="lab">Notes<small>how sign-up works, slot length, gear</small></label><textarea>Sign up at the bar. 3 songs or 8 minutes. PA and one mic provided.</textarea>
-<span class="lab">Upcoming dates<small>turn one off to skip it</small></span>
-<div class="dates"><div>Sun Dec 13<span class="tog"></span></div><div class="off">Sun Dec 20<span class="tog no"></span></div><div>Sun Dec 27<span class="tog"></span></div></div>
-<button class="send">Save</button><p class="fine" style="margin-bottom:24px">Need to end the mic for good? <b>Mark it ended</b></p></div></body></html>
+<button class="send">Save</button><p class="fine" style="margin-bottom:24px">To skip one date, use the check-in we send after each mic. Need to end the mic for good? <b>Mark it ended</b></p></div></body></html>
