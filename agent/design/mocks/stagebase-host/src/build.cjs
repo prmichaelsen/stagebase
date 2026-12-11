@@ -208,7 +208,7 @@ ${cost('drink')}
 ${cost('cover')}
 <span class="lab">Set length<small>fill in one or both</small></span><div class="setlen"><input value="3"><span class="u">songs</span><span class="u" style="color:var(--muted)">or</span><input value="15"><span class="u">min</span></div><p class="fine" style="margin-top:6px">Leave either box empty. If you fill in both, it's whichever comes first.</p>
 
-<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. Bring your own guitar. Two mics, one DI."></textarea>`,'Next'),
+<label class="lab">Anything else<small>optional</small></label><textarea placeholder="e.g. House piano. Two mics, one DI."></textarea>`,'Next'),
  '7d-list-describe':lp(2,'Details',mode('ai')+`
 <p class="sub">We'll pull out the details and show you before anything is saved.</p>
 <span class="lab">Things to mention<small>checked ones we can already see</small></span><div class="mcs"><span class="mc on">${CHECK}When</span><span class="mc on">${CHECK}Sign-up time</span><span class="mc on">${CHECK}Cost</span><span class="mc on">${CHECK}Set length</span><span class="mc on">${CHECK}Bringer</span><span class="mc">Bucket mic</span><span class="mc">Clean mic</span><span class="mc">Do Better</span><span class="mc on">${CHECK}What the room is like</span></div><span class="lab">Your description</span>
