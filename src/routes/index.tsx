@@ -5,7 +5,7 @@ import type { Event } from '../utils/types'
 import { InfiniteStrip } from '../components/InfiniteStrip'
 import { MonthPicker } from '../components/MonthPicker'
 import { StatusBadge } from '../components/StatusBadge'
-import { ChatOverlay, AskButton } from '../components/ChatOverlay'
+// ChatPanel is now in __root.tsx — chat state lifted to root layout
 import { SuggestionSheet } from '../components/SuggestionSheet'
 import { RemindMeSheet } from '../components/RemindMeSheet'
 import {
@@ -200,7 +200,6 @@ function Home() {
   const [activeCat, setActiveCat]       = useState('all')
   const [q, setQ]                       = useState('')
   const [theme, setTheme]               = useState<'system' | 'light' | 'dark'>('system')
-  const [chatOpen, setChatOpen]           = useState(false)
   const [suggestOpen, setSuggestOpen]     = useState(false)
   const [remindState, setRemindState]     = useState<{
     seriesId: string; seriesName: string; nextDate: string | null
@@ -358,8 +357,6 @@ function Home() {
         </main>
       )}
 
-      <AskButton onClick={() => setChatOpen(true)} />
-      {chatOpen && <ChatOverlay onClose={() => setChatOpen(false)} />}
       {suggestOpen && <SuggestionSheet onClose={() => setSuggestOpen(false)} />}
       {remindState && (
         <RemindMeSheet

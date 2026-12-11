@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { SiteFooter } from '../components/SiteFooter'
+import { ChatPanel } from '../components/ChatPanel'
 
 import appCss from '../styles.css?url'
 import hostCss from '../components/host-components.css?url'
@@ -50,10 +52,32 @@ export const Route = createRootRoute({
 const NO_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();`
 
 function RootLayout() {
+  const [mobileChatOpen, setMobileChatOpen] = useState(false)
   return (
     <>
-      <Outlet />
-      <SiteFooter />
+      {/*
+        page-root: pads right by --sb-panel-w (set by ChatPanel) so the
+        list content stays clear of the docked chat panel on desktop.
+        transition duration is set to 0s while the panel is being dragged.
+      */}
+      <div
+        id="page-root"
+        style={{
+          minHeight: '100dvh',
+          display: 'flex',
+          flexDirection: 'column',
+          paddingRight: 'var(--sb-panel-w, 0px)',
+          transition: 'padding-right var(--sb-panel-dur, 0.2s)',
+        }}
+      >
+        <Outlet />
+        <SiteFooter />
+      </div>
+      <ChatPanel
+        mobileChatOpen={mobileChatOpen}
+        onMobileClose={() => setMobileChatOpen(false)}
+        onMobileOpen={() => setMobileChatOpen(true)}
+      />
     </>
   )
 }

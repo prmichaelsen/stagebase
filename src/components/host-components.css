@@ -991,3 +991,24 @@
   line-height: 1.4;
 }
 .cl-venue-email a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
+
+/* ── FullScreenModal desktop override ─────────────────────────────────
+   host-components.css loads after styles.css, so the .fsm base rule
+   would otherwise override the @media query in styles.css. These
+   re-apply the desktop shape here, after the base, so the viewport
+   media query wins. This appends last in the combined stream.
+   ─────────────────────────────────────────────────────────────────── */
+@media (min-width: 720px) {
+  .fsm {
+    position: fixed;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 720px;
+    max-height: 85vh;
+    border: 3px solid var(--ink1);
+    box-shadow: 6px 6px 0 var(--ink2);
+    z-index: 300;
+  }
+}

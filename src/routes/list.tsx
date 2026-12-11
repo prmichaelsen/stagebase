@@ -10,6 +10,7 @@
 
 import { createFileRoute } from '@tanstack/react-router'
 import { ListMicFlow } from '../components/ListMicFlow'
+import { PageColumn } from '../components/PageColumn'
 
 export const Route = createFileRoute('/list')({
   head: () => ({
@@ -22,5 +23,9 @@ export const Route = createFileRoute('/list')({
 })
 
 function ListPage() {
-  return <ListMicFlow />
+  return (
+    <PageColumn>
+      <ListMicFlow />
+    </PageColumn>
+  )
 }

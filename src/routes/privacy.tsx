@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PrivacyContent } from '../components/PrivacyContent'
+import { PageColumn } from '../components/PageColumn'
 
 export const Route = createFileRoute('/privacy')({
   head: () => ({
@@ -13,8 +14,8 @@ export const Route = createFileRoute('/privacy')({
 
 function PrivacyPage() {
   return (
-    <div className="wrap policy-page">
+    <PageColumn className="policy-page">
       <PrivacyContent />
-    </div>
+    </PageColumn>
   )
 }

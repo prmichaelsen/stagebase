@@ -118,7 +118,7 @@ function HostPendingPage() {
 
   if (!claim) {
     return (
-      <div className="wrap det-top-pad">
+      <div className="wrap page-col det-top-pad">
         <a href="/" className="det-404-crumb"><IcoBack /> All events</a>
         <p className="det-404-msg">Claim not found</p>
       </div>
@@ -153,7 +153,7 @@ function HostPendingPage() {
   const isHosted = claim.status === 'approved'
 
   return (
-    <div className="wrap cl-pending-pg">
+    <div className="wrap page-col cl-pending-pg">
       <header className="top">
         <a className="brand mis" data-t="Stagebase" href="/">Stagebase</a>
       </header>
