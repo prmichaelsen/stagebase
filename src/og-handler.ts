@@ -158,7 +158,8 @@ export async function handleOgImage(
 
   const seriesId = eventMatch[1]
   const v        = url.searchParams.get('v') ?? '0'
-  const kvKey    = `og:v1:e:${seriesId}:${v}`
+  // v2: cache prefix bumped to bust all og:v1 entries after font-fit fix
+  const kvKey    = `og:v2:e:${seriesId}:${v}`
   const renderUrl = `${SITE_ORIGIN}/og-render/e/${seriesId}`
 
   // 1. Cache hit
@@ -188,6 +189,12 @@ export async function handleOgImage(
       const page = await browser.newPage()
       await page.setViewport({ width: 1200, height: 630 })
       await page.goto(renderUrl, { waitUntil: 'networkidle0', timeout: 20_000 })
+      // Wait for the font-fit script to finish (sets data-ready="1" on <html>).
+      // Fallback: proceed after 5s even without the flag (home card, error pages).
+      await page.waitForFunction(
+        `document.documentElement.dataset.ready==='1'`,
+        { timeout: 5_000 },
+      ).catch(() => {})
       png = await page.screenshot({ type: 'png' }) as unknown as ArrayBuffer
     } finally {
       await browser.close()

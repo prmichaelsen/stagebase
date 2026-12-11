@@ -139,8 +139,8 @@ body{width:1200px;height:630px;overflow:hidden}
 .cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:22px;
   background:var(--ink1);color:var(--on1);padding:7px 12px;display:inline-block;align-self:flex-start}
 .mw{color:var(--ink1);text-shadow:3px 3px 0 var(--mis)}
-h1{font:400 84px/.9 "Archivo Black";text-transform:uppercase;margin:24px 0 auto;max-width:10ch;
-  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+h1{font:400 84px/.9 "Archivo Black";text-transform:uppercase;margin:24px 0 auto;
+  max-height:227px;overflow:hidden}
 .at{font:800 28px Archivo}
 .r{border-left:6px dashed var(--ink1);background:var(--ink1);color:var(--on1);
   display:flex;flex-direction:column;justify-content:space-between;padding:40px 30px}
@@ -148,6 +148,28 @@ h1{font:400 84px/.9 "Archivo Black";text-transform:uppercase;margin:24px 0 auto;
 .d small{display:block;font-size:30px;margin-top:10px}
 .brand{font:400 30px "Archivo Black";text-transform:uppercase}
 `
+  // Font-fit: steps 84→76→68→60→54→48px until the full title fits in 3 lines.
+  // Only falls back to ellipsis clamp if 48px still overflows (very long names).
+  // Sets data-ready on <html> after resize so puppeteer can wait before screenshot.
+  const fitScript = `<script>
+document.fonts.ready.then(function(){
+  var h1=document.querySelector('h1');
+  var sizes=[84,76,68,60,54,48];
+  for(var i=0;i<sizes.length;i++){
+    var sz=sizes[i];
+    h1.style.fontSize=sz+'px';
+    h1.style.maxHeight=Math.ceil(sz*0.9*3)+'px';
+    if(h1.scrollHeight<=h1.clientHeight)break;
+  }
+  if(h1.scrollHeight>h1.clientHeight){
+    h1.style.overflow='hidden';
+    h1.style.display='-webkit-box';
+    h1.style.webkitLineClamp='3';
+    h1.style.webkitBoxOrient='vertical';
+  }
+  document.documentElement.dataset.ready='1';
+});
+</script>`
   const body = `<div class="o"><div class="t">
 <div class="l"><span class="dots"></span>
 <span class="cat">${catLabel}</span>
@@ -158,6 +180,6 @@ h1{font:400 84px/.9 "Archivo Black";text-transform:uppercase;margin:24px 0 auto;
 <div class="d">${esc(day)}<br>${esc(time)}${recLabel ? `<small>${esc(recLabel)}</small>` : ''}</div>
 <div class="brand">Stagebase</div>
 </div>
-</div></div>`
+</div></div>${fitScript}`
   return htmlDoc(css, body)
 }
