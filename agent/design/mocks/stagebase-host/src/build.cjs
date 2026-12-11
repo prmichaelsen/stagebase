@@ -212,7 +212,7 @@ ${cost('cover')}
  '7d-list-describe':lp(2,'Details',mode('ai')+`
 <p class="sub">We'll pull out the details and show you before anything is saved.</p>
 <span class="lab">Things to mention<small>checked ones we can already see</small></span><div class="mcs"><span class="mc on">${CHECK}When</span><span class="mc on">${CHECK}Sign-up time</span><span class="mc on">${CHECK}Cost</span><span class="mc on">${CHECK}Set length</span><span class="mc on">${CHECK}Bringer</span><span class="mc">Bucket mic</span><span class="mc">Clean mic</span><span class="mc">Do Better</span><span class="mc on">${CHECK}What the room is like</span></div><span class="lab">Your description</span>
-<textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 people and you're guaranteed a spot. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
+<textarea style="min-height:200px">Laugh Lab is every Tuesday at the Hidden House. Sign up at 7:30, show at 8. 5 min sets, light at 4:30. It's a bringer, bring 2 or you get no stage time. No cover but there's a one drink minimum. Mostly newer comics, super supportive room.</textarea>
 `,'Pull out the details'),
  '7e-list-parsed':lp(2,"Here's what we got",`<p class="sub">From your description. Tap anything that's wrong.</p>
 <div class="parsed">
@@ -221,8 +221,8 @@ ${pr('Description','Mostly newer comics, super supportive room.')}
 ${pr('Cost','Free, one drink minimum')}
 ${pr('Set length','5 minutes')}
 ${pr('Bringer','Yes, 2 people each')}
-${pr('Other notes','Light at 4:30. Bring 2 and your spot is guaranteed.')}
-</div>`,'Looks right','<button class="send" style="margin-top:8px;background:var(--paper);color:var(--text)">Edit the description</button>'),
+${pr('Other notes','Light at 4:30.')}
+</div>`,'Looks right'),
  '7f-list-contact':lp(3,'You',`<label class="lab">Your name</label><input value="Dana R.">
 <label class="lab">Your email<small>we send your sign-in link here</small></label><input type="email" placeholder="you@example.com">
 <label class="lab">Your phone<small>optional, for texts</small></label><input type="tel" placeholder="(602) 555-0100">
