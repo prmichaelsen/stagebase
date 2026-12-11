@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ListRouteImport } from './routes/-/list'
+import { Route as PrivacyRouteImport } from './routes/-/privacy'
+import { Route as TermsRouteImport } from './routes/-/terms'
+import { Route as ESeriesIdRouteImport } from './routes/-/e/$seriesId'
+import { Route as HostIndexRouteImport } from './routes/-/host/index'
+import { Route as HostClaimIdRouteImport } from './routes/-/host/$claimId'
+import { Route as HostSigninRouteImport } from './routes/-/host/signin'
+import { Route as HostSeriesIdScheduleRouteImport } from './routes/-/host/$seriesId/schedule'
+import { Route as HostSeriesIdSkipDatesRouteImport } from './routes/-/host/$seriesId/skip-dates'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ListRoute = ListRouteImport.update({
+  id: '/-/list',
+  path: '/-/list',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/-/privacy',
+  path: '/-/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/-/terms',
+  path: '/-/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ESeriesIdRoute = ESeriesIdRouteImport.update({
+  id: '/-/e/$seriesId',
+  path: '/-/e/$seriesId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostIndexRoute = HostIndexRouteImport.update({
+  id: '/-/host/',
+  path: '/-/host/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostClaimIdRoute = HostClaimIdRouteImport.update({
+  id: '/-/host/$claimId',
+  path: '/-/host/$claimId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostSigninRoute = HostSigninRouteImport.update({
+  id: '/-/host/signin',
+  path: '/-/host/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostSeriesIdScheduleRoute = HostSeriesIdScheduleRouteImport.update({
+  id: '/-/host/$seriesId/schedule',
+  path: '/-/host/$seriesId/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HostSeriesIdSkipDatesRoute = HostSeriesIdSkipDatesRouteImport.update({
+  id: '/-/host/$seriesId/skip-dates',
+  path: '/-/host/$seriesId/skip-dates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/-/list': typeof ListRoute
+  '/-/privacy': typeof PrivacyRoute
+  '/-/terms': typeof TermsRoute
+  '/-/e/$seriesId': typeof ESeriesIdRoute
+  '/-/host/$claimId': typeof HostClaimIdRoute
+  '/-/host/signin': typeof HostSigninRoute
+  '/-/host/': typeof HostIndexRoute
+  '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/-/list': typeof ListRoute
+  '/-/privacy': typeof PrivacyRoute
+  '/-/terms': typeof TermsRoute
+  '/-/e/$seriesId': typeof ESeriesIdRoute
+  '/-/host/$claimId': typeof HostClaimIdRoute
+  '/-/host/signin': typeof HostSigninRoute
+  '/-/host': typeof HostIndexRoute
+  '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/-/list': typeof ListRoute
+  '/-/privacy': typeof PrivacyRoute
+  '/-/terms': typeof TermsRoute
+  '/-/e/$seriesId': typeof ESeriesIdRoute
+  '/-/host/$claimId': typeof HostClaimIdRoute
+  '/-/host/signin': typeof HostSigninRoute
+  '/-/host/': typeof HostIndexRoute
+  '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
+  '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/-/list'
+    | '/-/privacy'
+    | '/-/terms'
+    | '/-/e/$seriesId'
+    | '/-/host/$claimId'
+    | '/-/host/signin'
+    | '/-/host/'
+    | '/-/host/$seriesId/schedule'
+    | '/-/host/$seriesId/skip-dates'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/-/list'
+    | '/-/privacy'
+    | '/-/terms'
+    | '/-/e/$seriesId'
+    | '/-/host/$claimId'
+    | '/-/host/signin'
+    | '/-/host'
+    | '/-/host/$seriesId/schedule'
+    | '/-/host/$seriesId/skip-dates'
+  id:
+    | '__root__'
+    | '/'
+    | '/-/list'
+    | '/-/privacy'
+    | '/-/terms'
+    | '/-/e/$seriesId'
+    | '/-/host/$claimId'
+    | '/-/host/signin'
+    | '/-/host/'
+    | '/-/host/$seriesId/schedule'
+    | '/-/host/$seriesId/skip-dates'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ListRoute: typeof ListRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  ESeriesIdRoute: typeof ESeriesIdRoute
+  HostClaimIdRoute: typeof HostClaimIdRoute
+  HostSigninRoute: typeof HostSigninRoute
+  HostIndexRoute: typeof HostIndexRoute
+  HostSeriesIdScheduleRoute: typeof HostSeriesIdScheduleRoute
+  HostSeriesIdSkipDatesRoute: typeof HostSeriesIdSkipDatesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,21 +169,84 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/-/list': {
+      id: '/-/list'
+      path: '/-/list'
+      fullPath: '/-/list'
+      preLoaderRoute: typeof ListRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/privacy': {
+      id: '/-/privacy'
+      path: '/-/privacy'
+      fullPath: '/-/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/terms': {
+      id: '/-/terms'
+      path: '/-/terms'
+      fullPath: '/-/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/e/$seriesId': {
+      id: '/-/e/$seriesId'
+      path: '/-/e/$seriesId'
+      fullPath: '/-/e/$seriesId'
+      preLoaderRoute: typeof ESeriesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/host/': {
+      id: '/-/host/'
+      path: '/-/host'
+      fullPath: '/-/host/'
+      preLoaderRoute: typeof HostIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/host/$claimId': {
+      id: '/-/host/$claimId'
+      path: '/-/host/$claimId'
+      fullPath: '/-/host/$claimId'
+      preLoaderRoute: typeof HostClaimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/host/signin': {
+      id: '/-/host/signin'
+      path: '/-/host/signin'
+      fullPath: '/-/host/signin'
+      preLoaderRoute: typeof HostSigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/host/$seriesId/schedule': {
+      id: '/-/host/$seriesId/schedule'
+      path: '/-/host/$seriesId/schedule'
+      fullPath: '/-/host/$seriesId/schedule'
+      preLoaderRoute: typeof HostSeriesIdScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/host/$seriesId/skip-dates': {
+      id: '/-/host/$seriesId/skip-dates'
+      path: '/-/host/$seriesId/skip-dates'
+      fullPath: '/-/host/$seriesId/skip-dates'
+      preLoaderRoute: typeof HostSeriesIdSkipDatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ListRoute: ListRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  ESeriesIdRoute: ESeriesIdRoute,
+  HostClaimIdRoute: HostClaimIdRoute,
+  HostSigninRoute: HostSigninRoute,
+  HostIndexRoute: HostIndexRoute,
+  HostSeriesIdScheduleRoute: HostSeriesIdScheduleRoute,
+  HostSeriesIdSkipDatesRoute: HostSeriesIdSkipDatesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
