@@ -99,7 +99,7 @@ const homeA = page('Stagebase — Home A: tappable cards with source line', WEEK
 .where{display:flex;gap:6px;font-weight:600;margin:0 0 10px}.where svg{width:17px;height:17px;margin-top:2px;flex:none}
 .where b{font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:1px;margin-left:6px}
 .r3{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:2px dashed var(--ink2)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .src{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}.src svg{width:15px;height:15px}
 .go{display:flex;align-items:center;gap:2px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--ink1)}.go svg{width:18px;height:18px}
 `, `<div class="wrap">${header}${weekStrip}<section class="poster"><span class="blob"></span><h1 class="mis" data-t="Tonight">Tonight</h1></section>
