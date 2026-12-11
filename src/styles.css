@@ -122,7 +122,8 @@ header.top {
 /* ── Infinite day strip ──────────────────────────────────────────────── */
 .stripwrap { position: relative; margin: 0 }
 .strip {
-  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none; border: 3px solid var(--ink1);
   overscroll-behavior-x: contain;
 }
@@ -285,8 +286,8 @@ header.top {
 .search input::placeholder { color: var(--muted); opacity: 1 }
 .search:focus-within { outline: 3px solid var(--ink2); outline-offset: 2px }
 .cats {
-  display: flex; gap: 6px; overflow-x: auto; margin-top: 10px;
-  scrollbar-width: none; padding-bottom: 4px;
+  display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden;
+  margin-top: 10px; scrollbar-width: none; padding-bottom: 4px;
 }
 .cats::-webkit-scrollbar { display: none }
 .cats button {
