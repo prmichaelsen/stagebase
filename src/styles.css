@@ -122,10 +122,11 @@ header.top {
 /* ── Infinite day strip ──────────────────────────────────────────────── */
 .stripwrap { position: relative; margin: 0 }
 .strip {
-  display: flex; overflow-x: auto; overflow-y: clip;
+  display: flex; overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none; border: 3px solid var(--ink1);
   overscroll-behavior-x: contain;
+  padding-bottom: 4px;
 }
 .strip::-webkit-scrollbar { display: none }
 .day {
