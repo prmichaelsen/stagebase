@@ -1,0 +1,91 @@
+// Server functions — wrap every D1 read so TanStack route loaders work during
+// both SSR and client-side navigation.
+//
+// TanStack Router re-runs route loaders in the browser on client nav;
+// globalThis.__env__ only exists server-side. Using createServerFn ensures
+// handlers always execute on the server.
+//
+// See: lesson.tanstack-start-loader-env-client-nav~f3c4200e
+
+import { createServerFn } from '@tanstack/react-start'
+import { listEvents, listSeries, listVenues, categoryCounts } from './db'
+import type { Event, Series, Venue } from './types'
+
+/** Home page data: upcoming events (next 14 days) + category counts. */
+export const getHomeDataFn = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{
+    events: Event[]
+    cats: Array<{ category: string; count: number }>
+  }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const today = new Date().toISOString().slice(0, 10)
+    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const [events, cats] = await Promise.all([
+      listEvents(env.DB, { date_from: today, date_to: twoWeeks, limit: 100 }),
+      categoryCounts(env.DB),
+    ])
+    return { events, cats }
+  })
+
+/** Events filtered by category. */
+export const getEventsByCategoryFn = createServerFn({ method: 'GET' })
+  .validator((data: { category: string }) => data)
+  .handler(async ({ data }): Promise<{ events: Event[] }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const today = new Date().toISOString().slice(0, 10)
+    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const events = await listEvents(env.DB, {
+      category: data.category,
+      date_from: today,
+      date_to: twoWeeks,
+    })
+    return { events }
+  })
+
+/** Single event by ID. */
+export const getEventFn = createServerFn({ method: 'GET' })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }): Promise<{ event: Event | null }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const { getEvent } = await import('./db')
+    const event = await getEvent(env.DB, data.id)
+    return { event }
+  })
+
+/** All active series (recurring schedule). */
+export const getSeriesFn = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{ series: Series[] }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const series = await listSeries(env.DB)
+    return { series }
+  })
+
+/** All venues. */
+export const getVenuesFn = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{ venues: Venue[] }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const venues = await listVenues(env.DB)
+    return { venues }
+  })
+
+/** Search events by keyword. */
+export const searchEventsFn = createServerFn({ method: 'GET' })
+  .validator((data: { q: string }) => data)
+  .handler(async ({ data }): Promise<{ events: Event[] }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const today = new Date().toISOString().slice(0, 10)
+    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const events = await listEvents(env.DB, {
+      q: data.q,
+      date_from: today,
+      date_to: twoWeeks,
+      limit: 50,
+    })
+    return { events }
+  })

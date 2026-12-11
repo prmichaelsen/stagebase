@@ -1,0 +1,229 @@
+// D1 query functions for StageBase.
+// All functions return hydrated JS objects (tags: string[], not tags: string).
+// Schema: migrations/0001_initial_schema.sql
+
+import type { Event, EventForChat, Series, SeriesForChat, Venue } from './types'
+
+type EventRow = Omit<Event, 'tags'> & { tags: string }
+type SeriesRow = Omit<Series, 'tags'> & { tags: string }
+
+function parseTags(raw: string | null): string[] {
+  if (!raw) return []
+  try { return JSON.parse(raw) as string[] } catch { return [] }
+}
+
+function hydrateEvent(row: EventRow): Event {
+  return { ...row, tags: parseTags(row.tags) }
+}
+
+function hydrateSeries(row: SeriesRow): Series {
+  return { ...row, tags: parseTags(row.tags) }
+}
+
+// ── Venues ────────────────────────────────────────────────────────────────────
+
+export async function listVenues(db: D1Database): Promise<Venue[]> {
+  const { results } = await db
+    .prepare(`SELECT * FROM venues ORDER BY name ASC`)
+    .all<Venue>()
+  return results
+}
+
+export async function getVenue(db: D1Database, id: string): Promise<Venue | null> {
+  return db.prepare(`SELECT * FROM venues WHERE id = ?`).bind(id).first<Venue>()
+}
+
+// ── Series ────────────────────────────────────────────────────────────────────
+
+export async function listSeries(
+  db: D1Database,
+  opts: { category?: string; venue_id?: string } = {},
+): Promise<Series[]> {
+  let sql = `
+    SELECT s.*,
+           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city
+    FROM series s
+    JOIN venues v ON v.id = s.venue_id
+    WHERE s.status = 'active'
+  `
+  const params: (string | number)[] = []
+  if (opts.category) { sql += ` AND s.category = ?`; params.push(opts.category) }
+  if (opts.venue_id) { sql += ` AND s.venue_id = ?`; params.push(opts.venue_id) }
+  sql += ` ORDER BY v.name ASC, s.name ASC`
+
+  const { results } = await db.prepare(sql).bind(...params).all<SeriesRow & {
+    venue_name: string; venue_address: string | null; venue_city: string
+  }>()
+  return results.map(r => ({ ...hydrateSeries(r), venue_name: r.venue_name, venue_address: r.venue_address, venue_city: r.venue_city }))
+}
+
+// ── Events ────────────────────────────────────────────────────────────────────
+
+export async function listEvents(
+  db: D1Database,
+  opts: {
+    category?: string
+    date?: string          // YYYY-MM-DD exact
+    date_from?: string     // YYYY-MM-DD inclusive
+    date_to?: string       // YYYY-MM-DD inclusive
+    venue_id?: string
+    status?: string
+    q?: string
+    limit?: number
+  } = {},
+): Promise<Event[]> {
+  let sql = `
+    SELECT e.*,
+           v.name  AS venue_name,
+           v.address AS venue_address,
+           v.city  AS venue_city,
+           s.description AS series_description
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    LEFT JOIN series s ON s.id = e.series_id
+    WHERE 1=1
+  `
+  const params: (string | number)[] = []
+
+  if (opts.category) { sql += ` AND e.category = ?`; params.push(opts.category) }
+  if (opts.date)     { sql += ` AND e.date = ?`;     params.push(opts.date) }
+  if (opts.date_from){ sql += ` AND e.date >= ?`;    params.push(opts.date_from) }
+  if (opts.date_to)  { sql += ` AND e.date <= ?`;    params.push(opts.date_to) }
+  if (opts.venue_id) { sql += ` AND e.venue_id = ?`; params.push(opts.venue_id) }
+  if (opts.status)   { sql += ` AND e.status = ?`;   params.push(opts.status) }
+  else               { sql += ` AND e.status != 'cancelled'` }
+
+  if (opts.q) {
+    const pattern = `%${opts.q}%`
+    sql += ` AND (e.name LIKE ? OR v.name LIKE ? OR s.description LIKE ?)`
+    params.push(pattern, pattern, pattern)
+  }
+
+  sql += ` ORDER BY e.date ASC, e.start_time ASC`
+  if (opts.limit) { sql += ` LIMIT ?`; params.push(opts.limit) }
+
+  type EventWithJoins = EventRow & {
+    venue_name: string; venue_address: string | null
+    venue_city: string; series_description: string | null
+  }
+  const { results } = await db.prepare(sql).bind(...params).all<EventWithJoins>()
+  return results.map(r => ({
+    ...hydrateEvent(r),
+    venue_name: r.venue_name,
+    venue_address: r.venue_address,
+    venue_city: r.venue_city,
+    series_description: r.series_description,
+  }))
+}
+
+export async function getEvent(db: D1Database, id: string): Promise<Event | null> {
+  type EventWithJoins = EventRow & {
+    venue_name: string; venue_address: string | null
+    venue_city: string; series_description: string | null
+  }
+  const row = await db.prepare(`
+    SELECT e.*,
+           v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
+           s.description AS series_description
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    LEFT JOIN series s ON s.id = e.series_id
+    WHERE e.id = ?
+  `).bind(id).first<EventWithJoins>()
+  if (!row) return null
+  return {
+    ...hydrateEvent(row),
+    venue_name: row.venue_name,
+    venue_address: row.venue_address,
+    venue_city: row.venue_city,
+    series_description: row.series_description,
+  }
+}
+
+/** Category counts for events in the next 14 days. */
+export async function categoryCounts(
+  db: D1Database,
+): Promise<Array<{ category: string; count: number }>> {
+  const { results } = await db.prepare(`
+    SELECT category, COUNT(*) AS count
+    FROM events
+    WHERE status != 'cancelled'
+    AND date >= date('now')
+    AND date <= date('now', '+14 days')
+    GROUP BY category
+    ORDER BY count DESC
+  `).all<{ category: string; count: number }>()
+  return results
+}
+
+// ── AI chat context ───────────────────────────────────────────────────────────
+
+/**
+ * Load upcoming events (next 14 days) for the AI chat context.
+ * Returns lightweight structs — only the fields the AI needs.
+ */
+export async function listEventsForChat(db: D1Database): Promise<EventForChat[]> {
+  type Row = {
+    id: string; name: string; date: string; start_time: string | null
+    category: string; tags: string; status: string
+    venue_name: string; venue_city: string; venue_address: string | null
+    series_description: string | null
+  }
+  const { results } = await db.prepare(`
+    SELECT e.id, e.name, e.date, e.start_time, e.category, e.tags, e.status,
+           v.name  AS venue_name, v.city AS venue_city, v.address AS venue_address,
+           s.description AS series_description
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    LEFT JOIN series s ON s.id = e.series_id
+    WHERE e.status != 'cancelled'
+    AND e.date >= date('now')
+    AND e.date <= date('now', '+14 days')
+    ORDER BY e.date ASC, e.start_time ASC
+    LIMIT 300
+  `).all<Row>()
+
+  return results.map(r => ({
+    id:                 r.id,
+    name:               r.name,
+    date:               r.date,
+    start_time:         r.start_time,
+    category:           r.category as EventForChat['category'],
+    tags:               parseTags(r.tags),
+    status:             r.status as EventForChat['status'],
+    venue_name:         r.venue_name,
+    venue_city:         r.venue_city,
+    venue_address:      r.venue_address,
+    series_description: r.series_description,
+  }))
+}
+
+/** Load all active series for AI context (recurring schedule overview). */
+export async function listSeriesForChat(db: D1Database): Promise<SeriesForChat[]> {
+  type Row = {
+    id: string; name: string; category: string; tags: string
+    description: string | null; rrule: string | null; start_time: string | null
+    venue_name: string; venue_city: string
+  }
+  const { results } = await db.prepare(`
+    SELECT s.id, s.name, s.category, s.tags, s.description, s.rrule, s.start_time,
+           v.name AS venue_name, v.city AS venue_city
+    FROM series s
+    JOIN venues v ON v.id = s.venue_id
+    WHERE s.status = 'active'
+    ORDER BY v.name ASC, s.name ASC
+    LIMIT 200
+  `).all<Row>()
+
+  return results.map(r => ({
+    id:          r.id,
+    name:        r.name,
+    category:    r.category as SeriesForChat['category'],
+    tags:        parseTags(r.tags),
+    description: r.description,
+    rrule:       r.rrule,
+    start_time:  r.start_time,
+    venue_name:  r.venue_name,
+    venue_city:  r.venue_city,
+  }))
+}

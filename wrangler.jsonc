@@ -23,6 +23,10 @@
       "preview_id": "40596d015e0545e78c8ffe0d6cf6f3f7"
     }
   ],
+  "vars": {
+    "CHAT_ENABLED": "1",
+    "MONTHLY_SPEND_CAP_USD": "50"
+  },
   "placement": {
     "mode": "smart"
   },

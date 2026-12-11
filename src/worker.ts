@@ -1,8 +1,8 @@
 // Custom Cloudflare Worker entry for stagebase.app
-// Wraps TanStack Start's default entry to expose Cloudflare env
-// to server functions via globalThis.__env__.
+// Routes /api/* to api-handler.ts; all other requests to TanStack Start SSR.
 
 import serverEntry from '@tanstack/react-start/server-entry'
+import { handleApi } from './api-handler'
 
 declare global {
   // Module-scope env set before each request so server functions can read it.
@@ -13,8 +13,16 @@ declare global {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    // SSR pages via TanStack Start
     globalThis.__env__ = env
+
+    const url = new URL(request.url)
+
+    // Route API requests to the edge handler (no TanStack involved)
+    if (url.pathname.startsWith('/api/')) {
+      return handleApi(request, url, env, ctx)
+    }
+
+    // SSR pages via TanStack Start
     return serverEntry.fetch(request)
   },
 }
