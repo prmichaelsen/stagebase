@@ -20,9 +20,9 @@ export const getHomeDataFn = createServerFn({ method: 'GET' })
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
     const today = new Date().toISOString().slice(0, 10)
-    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const sixtyDays = new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 10)
     const [events, cats] = await Promise.all([
-      listEvents(env.DB, { date_from: today, date_to: twoWeeks, limit: 100 }),
+      listEvents(env.DB, { date_from: today, date_to: sixtyDays, limit: 500 }),
       categoryCounts(env.DB),
     ])
     return { events, cats }

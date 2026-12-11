@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { getHomeDataFn } from '../utils/serverFns'
 import type { Event } from '../utils/types'
 
@@ -50,6 +50,7 @@ const IcoBell    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const IcoChat    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
 const IcoSearch  = () => <svg viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="square" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
 const IcoLink    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+const IcoX       = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 
 const StatusIcon = ({ st }: { st: string }) => {
   if (st === 'confirmed') return <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/></svg>
@@ -82,6 +83,61 @@ function todayPlusDays(n: number): string {
   const d = new Date()
   d.setDate(d.getDate() + n)
   return d.toISOString().slice(0, 10)
+}
+
+function formatSearchDate(date: string): string {
+  const d = new Date(date + 'T12:00:00')
+  const today = new Date(); today.setHours(12, 0, 0, 0)
+  const diff = Math.round((d.getTime() - today.getTime()) / 86400000)
+  if (diff === 0) return 'Tonight'
+  return DAY_LONG[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate()
+}
+
+// ── Fuzzy scoring ─────────────────────────────────────────────────────────────
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+  const row = Array.from({ length: n + 1 }, (_, i) => i)
+  for (let i = 1; i <= m; i++) {
+    let prev = i
+    for (let j = 1; j <= n; j++) {
+      const val = a[i - 1] === b[j - 1] ? row[j - 1] : 1 + Math.min(row[j - 1], row[j], prev)
+      row[j - 1] = prev
+      prev = val
+    }
+    row[n] = prev
+  }
+  return row[n]
+}
+
+function fuzzyScore(q: string, event: Event): number {
+  if (!q.trim()) return 1
+  const qn = q.toLowerCase().trim()
+  const parts = [
+    event.name ?? '',
+    event.venue_name ?? '',
+    event.venue_city ?? '',
+    CAT_LABEL[event.category] ?? event.category,
+    ...event.tags,
+  ].filter(Boolean) as string[]
+  const hay = parts.map(s => s.toLowerCase()).join(' ')
+  if (hay.includes(qn)) return 100
+  const qWords = qn.split(/\s+/).filter(Boolean)
+  let score = 0
+  for (const qw of qWords) {
+    const maxDist = qw.length <= 3 ? 0 : qw.length <= 4 ? 1 : 2
+    let best = Infinity
+    for (const p of parts) {
+      for (const hw of p.toLowerCase().split(/\s+/).filter(Boolean)) {
+        const d = levenshtein(qw, hw)
+        if (d < best) best = d
+      }
+    }
+    if (best <= maxDist) score += (10 - best)
+  }
+  return score
 }
 
 // ── Event Card ───────────────────────────────────────────────────────────────
@@ -139,12 +195,9 @@ function EventCard({ event, idx }: { event: Event; idx: number }) {
           <IcoBell /> Remind me
         </button>
       </div>
-      {detailPath && (
-        <a className="acts-details" href={detailPath}>Details &gt;</a>
-      )}
       <div className="src-line">
-        <IcoLink />
-        Source: {srcLabel}
+        <span className="src-label"><IcoLink />Source: {srcLabel}</span>
+        {detailPath && <a className="det-chip" href={detailPath} onClick={e => e.stopPropagation()}>Details &gt;</a>}
       </div>
     </article>
   )
@@ -274,11 +327,7 @@ function Home() {
     }
   }, [theme])
 
-  function matchesSearch(e: Event) {
-    if (!q) return true
-    const hay = [e.name, e.venue_name, e.venue_city, e.category, ...e.tags].filter(Boolean).join(' ').toLowerCase()
-    return hay.includes(q.toLowerCase())
-  }
+  const searching = q.trim() !== ''
 
   function matchesCat(e: Event) {
     if (activeCat === 'all') return true
@@ -286,13 +335,28 @@ function Home() {
   }
 
   const dayCounts = days.map(date =>
-    events.filter(e => e.date === date && matchesCat(e) && matchesSearch(e)).length
+    events.filter(e => e.date === date && matchesCat(e) && (!searching || fuzzyScore(q, e) > 0)).length
   )
 
   const selectedDate = days[activeDay]
   const filtered = events
-    .filter(e => e.date === selectedDate && matchesCat(e) && matchesSearch(e))
+    .filter(e => e.date === selectedDate && matchesCat(e))
     .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
+
+  const searchResults = searching
+    ? events
+        .filter(e => matchesCat(e) && fuzzyScore(q, e) > 0)
+        .sort((a, b) => {
+          const dc = a.date.localeCompare(b.date)
+          return dc !== 0 ? dc : (a.start_time ?? '').localeCompare(b.start_time ?? '')
+        })
+    : []
+
+  const searchByDate: Record<string, Event[]> = {}
+  for (const e of searchResults) {
+    if (!searchByDate[e.date]) searchByDate[e.date] = []
+    searchByDate[e.date].push(e)
+  }
 
   const dayLabel = activeDay === 0 ? 'Tonight' : DAY_LONG[new Date(selectedDate + 'T12:00:00').getDay()]
 
@@ -336,8 +400,14 @@ function Home() {
 
       <section className="poster">
         <div className="blob a" /><div className="blob b" />
-        <h1 className="mis" data-t={dayLabel}>{dayLabel}</h1>
-        <span className="count">{filtered.length} {filtered.length === 1 ? 'event' : 'events'}</span>
+        {searching
+          ? <h1 className="mis" data-t="Results">Results</h1>
+          : <h1 className="mis" data-t={dayLabel}>{dayLabel}</h1>
+        }
+        {searching
+          ? <span className="count">{searchResults.length} {searchResults.length === 1 ? 'result' : 'results'} for &ldquo;{q}&rdquo;</span>
+          : <span className="count">{filtered.length} {filtered.length === 1 ? 'event' : 'events'}</span>
+        }
       </section>
 
       <section className="controls">
@@ -345,6 +415,11 @@ function Home() {
           <IcoSearch />
           <input type="search" placeholder="Search" aria-label="Search events"
             value={q} onChange={e => setQ(e.target.value)} />
+          {searching && (
+            <button type="button" className="search-clear" onClick={() => setQ('')} aria-label="Clear search">
+              <IcoX />
+            </button>
+          )}
         </label>
         <nav className="cats" aria-label="Categories">
           {catChips.map(([k, label]) => (
@@ -356,10 +431,20 @@ function Home() {
       </section>
 
       <main className="grid">
-        {filtered.length === 0
-          ? <p className="empty">{events.length > 0 ? 'No open mics this day' : 'Nothing here yet'}</p>
-          : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
-        }
+        {searching ? (
+          searchResults.length === 0
+            ? <p className="empty">No results for &ldquo;{q}&rdquo;</p>
+            : Object.entries(searchByDate).map(([date, dayEvts]) => (
+                <Fragment key={date}>
+                  <h2 className="search-date">{formatSearchDate(date)}</h2>
+                  {dayEvts.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)}
+                </Fragment>
+              ))
+        ) : (
+          filtered.length === 0
+            ? <p className="empty">{events.length > 0 ? 'No open mics this day' : 'Nothing here yet'}</p>
+            : filtered.map((e, i) => <EventCard key={e.id} event={e} idx={i} />)
+        )}
       </main>
 
       <button className="ask" type="button" onClick={() => setChatOpen(true)}>
