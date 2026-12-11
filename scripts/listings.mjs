@@ -3,26 +3,39 @@
  * Stagebase data script — write path for stagebase-scout and stagebase-validator.
  *
  * Subcommands:
- *   list            List series with status, evidence, last check (JSON output)
- *   propose         Propose a new pending series from a JSON file
- *   record-check    Record a validation verdict for a series
- *   series list     Alias: list
- *   series update   Alias: record-check
- *   series promote  Promote a verified series from pending → active
- *   <file.json>     Shorthand for propose <file.json>
+ *   list                       List series (JSON output)
+ *   list --needs-source        Series whose source_url is empty (need backfill)
+ *   propose                    Propose a new pending series from a JSON file
+ *   record-check               Record a validation verdict for a series
+ *   series list                Alias: list
+ *   series list --needs-source Alias: list --needs-source
+ *   series update              Alias: record-check
+ *   series promote             Promote a verified series from pending → active
+ *   <file.json>                Shorthand for propose <file.json>
  *
- * Global flags: --local   use local D1 (for tests)
+ * Global flags: --local   use local D1 (also skips the 2xx URL fetch)
+ *
+ * record-check / series update guards:
+ *   · --source-url must be a primary source (venue site, Eventbrite, Facebook
+ *     event) — aggregator domains (badslava.com, openmicfinder.com, etc.) are
+ *     rejected.
+ *   · --source-url must return HTTP 2xx (verified via curl). Skipped on --local.
+ *   · --source-text is always required.
+ *   · On --status confirmed or likely, series.source_url is updated to the
+ *     primary URL and last_confirmed_at is set.
  *
  * Examples:
  *   node scripts/listings.mjs list --status unverified
+ *   node scripts/listings.mjs list --needs-source
  *   node scripts/listings.mjs list --due-within-days 7
  *   node scripts/listings.mjs propose candidate.json
  *   node scripts/listings.mjs record-check --id s_foo --status likely \
- *     --source-url https://example.com --source-text "every Tuesday, 7pm" \
+ *     --source-url https://rhythmroom.com/open-mic \
+ *     --source-text "every Tuesday, 7pm — from venue website" \
  *     --checked-at 2026-12-11T16:00:00Z
- *   node scripts/listings.mjs series list --status unverified
+ *   node scripts/listings.mjs series list --needs-source
  *   node scripts/listings.mjs series update --id s_foo --status cancelled \
- *     --source-url https://example.com --source-text "venue closed"
+ *     --source-url https://venue.com/events --source-text "venue closed"
  *   node scripts/listings.mjs series promote --id s_81aa4270
  */
 
@@ -60,6 +73,16 @@ async function notifyChange(seriesId, occurrenceDate, change, note = null) {
 const DB = 'stagebase-db'
 const VALID_CHECK_STATUSES = ['confirmed', 'likely', 'unverified', 'cancelled']
 
+/**
+ * Aggregator domains that are leads, not primary evidence.
+ * Keep in sync with AGGREGATOR_DOMAINS in src/lib/sources.ts.
+ */
+const AGGREGATOR_BLOCKLIST = new Set([
+  'badslava.com',
+  'openmicfinder.com',
+  'openmikes.org',
+])
+
 // ── helpers ───────────────────────────────────────────────────────────────
 
 function isLocal() { return process.argv.includes('--local') }
@@ -88,6 +111,40 @@ function timeToMin(t) {
   if (!t) return null
   const [h, m] = t.split(':').map(Number)
   return h * 60 + m
+}
+
+/** Extract bare domain (strips www./m.) from a URL string. Returns null on failure. */
+function parseDomain(url) {
+  if (!url) return null
+  try {
+    const { hostname } = new URL(url)
+    return hostname.replace(/^(www\.|m\.)/, '').toLowerCase()
+  } catch { return null }
+}
+
+/** Returns true if the URL's domain is in AGGREGATOR_BLOCKLIST. */
+function isAggregatorUrl(url) {
+  const d = parseDomain(url)
+  return d != null && AGGREGATOR_BLOCKLIST.has(d)
+}
+
+/**
+ * Fetch a URL and return true if the response status is 2xx.
+ * Uses curl via execSync to stay synchronous.
+ * Returns false on timeout, DNS failure, or non-2xx.
+ * Skipped (always returns true) on --local runs.
+ */
+function fetchUrl2xx(url) {
+  if (isLocal()) return true  // skip during --local test runs
+  try {
+    const code = execSync(
+      `curl -s -o /dev/null -w "%{http_code}" -L --max-time 10 ${JSON.stringify(url)}`,
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
+    ).trim()
+    return String(code).startsWith('2')
+  } catch {
+    return false
+  }
 }
 
 /** Run a SELECT query, return rows as array.
@@ -130,8 +187,10 @@ function cmdList(argv) {
   const statusFilter = getArg(argv, '--status')
   const checkedBefore = getArg(argv, '--checked-before')
   const dueWithinDays = getArg(argv, '--due-within-days')
-  // --skip-hosted: exclude series managed by an approved host (they keep their own data current)
+  // --skip-hosted: exclude series managed by an approved host
   const skipHosted = argv.includes('--skip-hosted')
+  // --needs-source: show series with source_url = '' or NULL; include lead_url column
+  const needsSource = argv.includes('--needs-source')
 
   const wheres = [`s.status != 'cancelled'`]  // hide lifecycle-cancelled by default
   if (skipHosted) {
@@ -139,6 +198,10 @@ function cmdList(argv) {
     // Guard with a subquery; if host_claims table doesn't exist this will error — apply only
     // after migration 0008 has been run on the target environment.
     wheres.push(`s.id NOT IN (SELECT series_id FROM host_claims WHERE status = 'approved')`)
+  }
+  if (needsSource) {
+    // Include only series whose source_url is empty (aggregator was stripped)
+    wheres.push(`(s.source_url IS NULL OR s.source_url = '')`)
   }
   if (statusFilter) {
     if (statusFilter === 'unverified') {
@@ -160,7 +223,7 @@ function cmdList(argv) {
 
   const rows = query(`
     SELECT s.id, s.name, s.category, s.status AS lifecycle_status, s.rrule, s.start_time,
-           s.source_url, s.last_confirmed_at,
+           s.source_url, s.lead_url, s.last_confirmed_at,
            COALESCE(lc.new_status, 'unverified') AS validation_status,
            v.name AS venue_name, v.address, v.city,
            lc.source_url AS last_check_url,
@@ -173,12 +236,16 @@ function cmdList(argv) {
            ON lc.id = (
              SELECT id FROM listing_checks
              WHERE series_id = s.id
+               AND (lc.invalid_reason IS NULL OR lc.invalid_reason = '')
              ORDER BY checked_at DESC LIMIT 1
            )
     ${where}
     ORDER BY COALESCE(lc.new_status, 'unverified'), v.name, s.name
   `)
 
+  if (needsSource) {
+    console.error(`[needs-source] ${rows.length} series have no primary source URL`)
+  }
   console.log(JSON.stringify(rows, null, 2))
 }
 
@@ -200,6 +267,15 @@ function cmdPropose(argv) {
   const { venue, series } = input
   if (!venue || !series) { console.error('JSON must have "venue" and "series" keys'); process.exit(1) }
   if (!series.source_url) { console.error('series.source_url is required'); process.exit(1) }
+  if (isAggregatorUrl(series.source_url)) {
+    console.error(
+      `series.source_url must be a primary source, not an aggregator.\n` +
+      `Blocked domain: ${parseDomain(series.source_url)}\n` +
+      `Use a venue website, Eventbrite page, or Facebook event URL instead.\n` +
+      `Aggregators allowed only as lead_url (never submitted via propose).`
+    )
+    process.exit(1)
+  }
   if (!series.rrule) { console.error('series.rrule is required'); process.exit(1) }
 
   const venueId = venue.id ?? `v_${nanoid8()}`
@@ -256,10 +332,27 @@ function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`); process.exit(1)
   }
-  if (status === 'confirmed' && (!sourceUrl || !sourceText)) {
-    console.error('--source-url and --source-text are required for --status confirmed'); process.exit(1)
-  }
   if (!sourceUrl) { console.error('--source-url is required'); process.exit(1) }
+  if (!sourceText) { console.error('--source-text is required'); process.exit(1) }
+
+  // Guard: reject aggregator URLs — they are leads, not primary evidence.
+  if (isAggregatorUrl(sourceUrl)) {
+    console.error(
+      `--source-url must be a primary source, not an aggregator.\n` +
+      `Blocked domain: ${parseDomain(sourceUrl)}\n` +
+      `Provide a venue website, Eventbrite page, or Facebook event URL.`
+    )
+    process.exit(1)
+  }
+
+  // Guard: source URL must be live (HTTP 2xx). Skip on --local.
+  if (!fetchUrl2xx(sourceUrl)) {
+    console.error(
+      `--source-url did not return HTTP 2xx: ${sourceUrl}\n` +
+      `Verify the URL loads in a browser before recording it as evidence.`
+    )
+    process.exit(1)
+  }
 
   const existing = query(`SELECT id, status FROM series WHERE id = ${esc(id)}`)
   if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
@@ -271,28 +364,36 @@ function cmdRecordCheck(argv) {
   const checkId = `chk_${nanoid8()}`
 
   // For 'cancelled': set lifecycle status to 'cancelled' (stops event generation)
-  // For 'likely'/'confirmed': update last_confirmed_at so cron generates events as 'likely'
+  // For 'likely'/'confirmed': update last_confirmed_at AND set series.source_url to
+  //   the confirmed primary URL so the site can link to it.
   // For 'unverified': no lifecycle/confirmed change — just audit
-  const seriesUpdate = status === 'cancelled'
-    ? `UPDATE series SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(id)};`
-    : ['confirmed', 'likely'].includes(status)
-      ? `UPDATE series SET last_confirmed_at = ${checkedAtEpochSql}, updated_at = unixepoch() WHERE id = ${esc(id)};`
-      : `-- unverified: no series row change needed`
+  let seriesUpdate
+  if (status === 'cancelled') {
+    seriesUpdate = `UPDATE series SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(id)};`
+  } else if (['confirmed', 'likely'].includes(status)) {
+    seriesUpdate =
+      `UPDATE series SET last_confirmed_at = ${checkedAtEpochSql}, ` +
+      `source_url = ${esc(sourceUrl)}, ` +
+      `updated_at = unixepoch() WHERE id = ${esc(id)};`
+  } else {
+    seriesUpdate = null  // unverified: no series row change needed
+  }
 
   // D1 via wrangler --file does not support explicit BEGIN/COMMIT transaction
   // syntax; each statement auto-commits. Run INSERT and optional UPDATE separately.
   exec(`INSERT INTO listing_checks
   (id, series_id, old_status, new_status, source_url, source_text, fetched_at, checked_by, checked_at)
   VALUES (${esc(checkId)}, ${esc(id)}, ${esc(oldStatus)}, ${esc(status)},
-          ${esc(sourceUrl)}, ${esc(sourceText ?? null)}, ${esc(checkedAt ?? null)},
+          ${esc(sourceUrl)}, ${esc(sourceText)}, ${esc(checkedAt ?? null)},
           ${esc(checkedBy)}, ${checkedAtEpochSql});`)
-  if (!seriesUpdate.startsWith('--')) {
+  if (seriesUpdate) {
     exec(seriesUpdate)
   }
 
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
+    source_url_set: ['confirmed', 'likely'].includes(status) ? sourceUrl : null,
   }))
 
   // Notify reminder subscribers if the status changed to something worth surfacing
@@ -300,7 +401,7 @@ function cmdRecordCheck(argv) {
     const changeDesc = status === 'cancelled'
       ? 'This event has been cancelled'
       : 'This event status is now unverified — please check the source for the latest info'
-    await notifyChange(id, null, changeDesc, sourceText ?? null)
+    notifyChange(id, null, changeDesc, sourceText ?? null)
   }
 }
 
@@ -349,7 +450,7 @@ const args = process.argv.slice(2).filter(a => a !== '--local')
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
-  console.error('Subcommands: list, propose, record-check, series list, series update, series promote')
+  console.error('Subcommands: list [--needs-source], propose, record-check, series list [--needs-source], series update, series promote')
   process.exit(1)
 }
 
@@ -372,6 +473,6 @@ if (sub === 'list') {
   cmdPropose(args)
 } else {
   console.error(`Unknown subcommand: ${sub}`)
-  console.error('Subcommands: list, propose, record-check, series list, series update, series promote')
+  console.error('Subcommands: list [--needs-source], propose, record-check, series list [--needs-source], series update, series promote')
   process.exit(1)
 }

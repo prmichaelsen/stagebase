@@ -204,12 +204,14 @@ function EventDetail() {
           ) : (
             <>
               <p className="src-why">{STATUS_DESC[status] ?? ''}</p>
-              <a className="src-lk" href={series.source_url} target="_blank" rel="noopener noreferrer">
-                <IcoExtLink />
-                {series.source_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-              </a>
+              {series.source_url && (
+                <a className="src-lk" href={series.source_url} target="_blank" rel="noopener noreferrer">
+                  <IcoExtLink />
+                  {series.source_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                </a>
+              )}
               <div className="src-meta">
-                {srcDomain ?? 'Source'}{series.last_confirmed_at ? ` · checked ${checkedDate}` : ' · not yet checked'}
+                {series.last_confirmed_at ? `Checked ${checkedDate}` : 'Not yet checked from a primary source'}
               </div>
               <ClaimRow seriesName={series.name} onClick={() => setClaimOpen(true)} />
             </>

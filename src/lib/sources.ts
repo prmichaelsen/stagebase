@@ -22,3 +22,26 @@ export function sourceDomain(url: string | null | undefined): string | null {
     return null
   }
 }
+
+/**
+ * Domains that are aggregator indexes, not primary evidence.
+ * A URL whose domain is in this set is a lead — it shows the event exists
+ * somewhere but does not confirm schedule, address, or current status.
+ *
+ * Keep this list in sync with AGGREGATOR_BLOCKLIST in scripts/listings.mjs.
+ */
+export const AGGREGATOR_DOMAINS: ReadonlySet<string> = new Set([
+  'badslava.com',
+  'openmicfinder.com',
+  'openmikes.org',
+])
+
+/**
+ * Returns true when a URL points to a known aggregator index.
+ * Treats null / empty / unparseable URLs as false (not an aggregator).
+ */
+export function isAggregatorDomain(url: string | null | undefined): boolean {
+  const domain = sourceDomain(url)
+  if (!domain) return false
+  return AGGREGATOR_DOMAINS.has(domain)
+}
