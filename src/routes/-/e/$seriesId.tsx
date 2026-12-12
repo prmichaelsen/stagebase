@@ -50,6 +50,90 @@ export const Route = createFileRoute('/-/e/$seriesId')({
       `Open mic at ${series.venue_name ?? 'Valley venue'}. Find open mics at stagebase.app.`
     const v = String(series.updated_at)
     const ogImage = `https://stagebase.app/og/e/${series.id}?v=${v}`
+
+    // Build JSON-LD Event structured data for search engines.
+    // Uses the next upcoming occurrence when available.
+    const nextEvent = loaderData?.upcoming?.[0]
+    const startTime = nextEvent?.start_time ?? series.start_time
+    const startDate = nextEvent
+      ? (startTime
+          ? `${nextEvent.date}T${startTime}:00`
+          : nextEvent.date)
+      : undefined
+    const endDate = nextEvent && (nextEvent.end_time ?? (startTime && series.duration_min))
+      ? (() => {
+          if (nextEvent.end_time) return `${nextEvent.date}T${nextEvent.end_time}:00`
+          if (startTime && series.duration_min) {
+            const [h, m] = startTime.split(':').map(Number)
+            const totalMin = h * 60 + m + series.duration_min
+            const eh = Math.floor(totalMin / 60) % 24
+            const em = totalMin % 60
+            return `${nextEvent.date}T${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}:00`
+          }
+          return undefined
+        })()
+      : undefined
+
+    const eventStatus = nextEvent?.status === 'cancelled'
+      ? 'https://schema.org/EventCancelled'
+      : 'https://schema.org/EventScheduled'
+
+    type JsonLdPlace = {
+      '@type': 'Place'
+      name: string
+      address?: {
+        '@type': 'PostalAddress'
+        streetAddress: string
+        addressLocality: string
+        addressRegion: string
+        addressCountry: string
+      }
+    }
+
+    const location: JsonLdPlace = {
+      '@type': 'Place',
+      name: series.venue_name ?? 'Valley venue',
+    }
+    if (series.venue_address) {
+      location.address = {
+        '@type': 'PostalAddress',
+        streetAddress: series.venue_address,
+        addressLocality: series.venue_city ?? 'Phoenix',
+        addressRegion: 'AZ',
+        addressCountry: 'US',
+      }
+    }
+
+    type JsonLdEvent = {
+      '@context': string
+      '@type': string
+      name: string
+      description: string
+      url: string
+      location: JsonLdPlace
+      organizer: { '@type': string; name: string; url: string }
+      eventStatus: string
+      startDate?: string
+      endDate?: string
+    }
+
+    const jsonLd: JsonLdEvent = {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: series.name,
+      description: desc,
+      url: `https://stagebase.app/-/e/${series.id}`,
+      location,
+      organizer: {
+        '@type': 'Organization',
+        name: 'Stagebase',
+        url: 'https://stagebase.app',
+      },
+      eventStatus,
+    }
+    if (startDate) jsonLd.startDate = startDate
+    if (endDate) jsonLd.endDate = endDate
+
     return {
       meta: [
         { title },
@@ -61,6 +145,12 @@ export const Route = createFileRoute('/-/e/$seriesId')({
         { property: 'og:image:height', content: '630' },
         { property: 'og:url', content: `https://stagebase.app/-/e/${series.id}` },
         { name: 'twitter:card', content: 'summary_large_image' },
+      ],
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: JSON.stringify(jsonLd),
+        },
       ],
     }
   },

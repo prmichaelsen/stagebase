@@ -50,6 +50,58 @@ function legacyRedirect(pathname: string, search: string): string | null {
   return null
 }
 
+// ---------------------------------------------------------------------------
+// Sitemap — dynamic XML sitemap for all active series.
+// ---------------------------------------------------------------------------
+
+async function handleSitemap(env: Env): Promise<Response> {
+  type Row = { id: string; updated_at: number }
+
+  let seriesRows: Row[] = []
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT id, updated_at FROM series WHERE status = 'active' ORDER BY updated_at DESC`
+    ).all<Row>()
+    seriesRows = results ?? []
+  } catch {
+    // DB unavailable — return a minimal sitemap with just the home page
+  }
+
+  const isoDate = (unixSec: number) =>
+    new Date(unixSec * 1000).toISOString().slice(0, 10)
+
+  const seriesUrls = seriesRows.map(s => {
+    const lastmod = s.updated_at ? `\n    <lastmod>${isoDate(s.updated_at)}</lastmod>` : ''
+    return `  <url>
+    <loc>https://stagebase.app/-/e/${s.id}</loc>${lastmod}
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`
+  }).join('\n')
+
+  const staticUrls = [
+    { loc: 'https://stagebase.app/', priority: '1.0', freq: 'daily' },
+    { loc: 'https://stagebase.app/-/list', priority: '0.6', freq: 'monthly' },
+  ].map(u => `  <url>
+    <loc>${u.loc}</loc>
+    <changefreq>${u.freq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`).join('\n')
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${staticUrls}
+${seriesUrls}
+</urlset>`
+
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     globalThis.__env__ = env
@@ -59,6 +111,12 @@ export default {
     // Route API requests to the edge handler (no TanStack involved)
     if (url.pathname.startsWith('/api/')) {
       return handleApi(request, url, env, ctx)
+    }
+
+    // /sitemap.xml — dynamic sitemap from D1 series table.
+    // Crawled daily by search engines; cached 1 hour at edge.
+    if (url.pathname === '/sitemap.xml') {
+      return handleSitemap(env)
     }
 
     // OG render pages (screenshotted by Browser Rendering; served before TanStack)

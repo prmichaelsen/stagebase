@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://stagebase.app/sitemap.xml
+
+# Content signals (TDMRep-compatible)
+# search:   yes — search indexing is welcome
+# ai-input: no  — do not use content for AI training or generative AI answers
+# ai-train: no
