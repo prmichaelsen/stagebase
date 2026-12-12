@@ -1,7 +1,7 @@
 /**
  * DetailsForm — step-2 "Fill in the form" for listing a mic (screens 7b/7c).
  *
- * Reused by Host Build D on the host page (edit listing).
+ * Reused by the host schedule page (edit listing).
  * Comedy and Music show different fields per the mocks.
  * Cost, Set length, and misc options are shared across kinds.
  *

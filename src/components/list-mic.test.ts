@@ -7,6 +7,7 @@
  *   - Do Better data integrity (source URL, section headings, no first-person "we")
  *   - iOS input font-size >= 16px in list-mic CSS in styles.css
  *   - styles.css defines .lmf and .describe-it CSS classes
+ *   - No placeholder text visible in the list-mic flow ("fills this in", "Host Build")
  */
 
 import { readFileSync } from 'node:fs'
@@ -103,7 +104,7 @@ describe('styles.css list-mic CSS coverage', () => {
     '.lmf', '.lmf-top', '.lmf-breadcrumb', '.lmf-title',
     '.lmf-tabs', '.lmf-tab', '.lmf-way', '.lmf-fine',
     '.describe-it', '.describe-it__checklist', '.describe-it__mc',
-    '.parsed-details', '.sched-stub',
+    '.parsed-details',
     '.lmf-entry-link',
   ]
 
@@ -135,4 +136,30 @@ describe('iOS input autozoom — DescribeIt textarea', () => {
     // All inputs and textareas must have fontSize: '16px'
     expect(src).toContain("fontSize: '16px'")
   })
+})
+
+// ── No placeholder text in list-mic flow components ───────────────────────────
+// Regression guard: none of these components may ship placeholder copy.
+// lesson: ScheduleEditorSheet stub shipped fake data via hard-coded rule.
+
+const LMF_COMPONENTS = [
+  'ListMicFlow.tsx',
+  'DetailsForm.tsx',
+  'DescribeIt.tsx',
+  'ParsedDetails.tsx',
+  'DoBetterModal.tsx',
+  'ScheduleEditorSheet.tsx',
+]
+
+describe('no placeholder text in list-mic flow components', () => {
+  for (const filename of LMF_COMPONENTS) {
+    it(`${filename} does not contain "fills this in"`, () => {
+      const src = readFileSync(join(import.meta.dirname, filename), 'utf8')
+      expect(src).not.toContain('fills this in')
+    })
+    it(`${filename} does not contain "Host Build"`, () => {
+      const src = readFileSync(join(import.meta.dirname, filename), 'utf8')
+      expect(src).not.toContain('Host Build')
+    })
+  }
 })

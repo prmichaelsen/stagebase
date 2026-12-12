@@ -955,10 +955,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .parsed-details__sub { font-size: 14px; color: var(--muted); margin: 0 0 14px; line-height: 1.45 }
 .parsed-row--editing { padding: 10px 12px; border-bottom: 2px solid var(--tint); background: var(--paper) }
 
-/* ── ScheduleEditorSheet stub ────────────────────────────────────────── */
-.sched-stub { padding: 24px 0; text-align: center }
-.sched-stub svg { width: 36px; height: 36px; margin: 0 auto 12px; color: var(--ink1) }
-.sched-stub p { font-size: 14px; color: var(--muted); margin: 0 0 18px; line-height: 1.4 }
 
 /* ── DoBetterModal / FullScreenModal ─────────────────────────────────── */
 .fsb-lede { font-weight: 600; margin-top: 16px; padding-bottom: 16px; border-bottom: 3px solid var(--tint) }
