@@ -1,14 +1,16 @@
 /**
  * Host-related email templates for Stagebase.
  *
- * Five email types:
+ * Six email types:
  *   1. Sign-in link — sent when a host requests to sign in
  *   2. Review email — sent to hi@stagebase.app when a claim arrives
  *   3. Approval notification — sent to host when claim is approved
  *   4. Rejection notification — sent to host when claim is rejected
  *   5. Check-in email confirm — sent when a host sets a new check-in email
+ *   6. Validator blocked-social — sent to admin when social links are blocked
  *
  * From address: host@stagebase.app
+ * Validator from: validator@stagebase.app
  * Admin inbox:  hi@stagebase.app
  */
 
@@ -332,5 +334,124 @@ export async function sendCheckinEmailConfirm(
     fromEmail: 'host@stagebase.app',
     fromName: 'Stagebase',
     tags: ['host-checkin-confirm'],
+  })
+}
+
+// ── Validator: blocked-social email ──────────────────────────────────────────
+
+export interface BlockedLink {
+  url: string     // the social/site URL that was tried
+  reason: string  // "login wall" | "403" | "Cloudflare block" | "dead domain" etc.
+}
+
+export interface BlockedListingEmail {
+  id: string          // series ID, e.g. s_socialhall_mo
+  name: string        // venue/listing name, e.g. Social Hall Tempe
+  day: string         // recurrence day, e.g. Monday
+  urgentDate?: string // e.g. "Mon Dec 14" — shown prominently if present
+  blockedLinks: BlockedLink[]
+}
+
+export interface SendValidatorBlockedEmailOpts {
+  to: string
+  listings: BlockedListingEmail[]
+  apiKey: string
+  replyTo?: string  // defaults to reflect@reflecttech.ai
+}
+
+export async function sendValidatorBlockedEmail(
+  opts: SendValidatorBlockedEmailOpts,
+): Promise<{ ok: boolean; error?: string }> {
+  const count = opts.listings.length
+  const replyTo = opts.replyTo ?? 'reflect@reflecttech.ai'
+
+  const listingRows = opts.listings.map(listing => {
+    const urgentLine = listing.urgentDate
+      ? `<p style="margin:0 0 8px;color:#ff6b6b;font-weight:600;font-size:14px;">` +
+        `URGENT — event this ${listing.urgentDate}</p>`
+      : ''
+    const links = listing.blockedLinks.map(bl =>
+      `<li style="margin:0 0 4px;">` +
+      `<a href="${bl.url}" style="color:#8080ff;text-decoration:none;">${bl.url}</a>` +
+      ` <span style="color:#a0a0b8;">(${bl.reason})</span>` +
+      `</li>`,
+    ).join('')
+    return `<div style="margin:0 0 24px;padding:16px;background:#1a1a2e;border-radius:6px;">` +
+      `<p style="margin:0 0 4px;font-size:16px;font-weight:600;color:#e8e8ea;">` +
+      `${listing.name}</p>` +
+      `<p style="margin:0 0 8px;font-size:13px;color:#a0a0b8;">${listing.day} · ${listing.id}</p>` +
+      urgentLine +
+      `<ul style="margin:0 0 8px;padding-left:18px;">${links}</ul>` +
+      `<p style="margin:0;font-size:12px;color:#a0a0b8;">` +
+      `Reply: <code>${listing.id} yes</code>  or  ` +
+      `<code>${listing.id} no</code></p>` +
+      `</div>`
+  }).join('')
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8">
+<title>Stagebase: ${count} listing(s) need manual social check</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
+  padding:24px;margin:0;">
+  <div style="max-width:540px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 12px;">Stagebase · validator</p>
+    <h1 style="font-size:20px;margin:0 0 8px;color:#e8e8ea;">
+      ${count} listing${count === 1 ? '' : 's'} need manual social check
+    </h1>
+    <p style="margin:0 0 24px;color:#a0a0b8;font-size:14px;">
+      These sites blocked the validator. Click each link to check manually,
+      then reply to this email with your verdict.
+    </p>
+    ${listingRows}
+    <div style="margin:24px 0 0;padding:16px;background:#1a1a2e;border-radius:6px;">
+      <p style="margin:0 0 8px;font-size:13px;color:#e8e8ea;font-weight:600;">
+        Reply with verdicts — one line per listing:
+      </p>
+      <pre style="margin:0;font-size:12px;color:#a0a0b8;white-space:pre-wrap;">${
+        opts.listings.map(l => `  ${l.id} yes`).join('\n')
+      }\n  (replace yes/no as appropriate)</pre>
+    </div>
+  </div>
+</body>
+</html>`
+
+  const textListings = opts.listings.map(listing => {
+    const lines: string[] = [
+      `${listing.name} (${listing.day}) — ${listing.id}`,
+    ]
+    if (listing.urgentDate) {
+      lines.push(`URGENT — event this ${listing.urgentDate}`)
+    }
+    listing.blockedLinks.forEach(bl => {
+      lines.push(`  ${bl.url}  (${bl.reason})`)
+    })
+    lines.push(`  Reply: ${listing.id} yes  or  ${listing.id} no`)
+    return lines.join('\n')
+  }).join('\n\n')
+
+  const text = [
+    `Stagebase: ${count} listing${count === 1 ? '' : 's'} need manual social check`,
+    '',
+    'These sites blocked the validator. Click each link to check manually,',
+    'then reply with your verdict.',
+    '',
+    textListings,
+    '',
+    'Reply to this email with your verdicts — one line per listing:',
+    ...opts.listings.map(l => `  ${l.id} yes`),
+    '(replace yes/no as appropriate)',
+  ].join('\n')
+
+  return sendEmail(opts.apiKey, {
+    to: opts.to,
+    subject: `Stagebase: ${count} listing${count === 1 ? '' : 's'} need manual social check`,
+    html,
+    text,
+    fromEmail: 'validator@stagebase.app',
+    fromName: 'Stagebase Validator',
+    tags: ['validator-blocked'],
+    headers: { 'Reply-To': replyTo },
   })
 }

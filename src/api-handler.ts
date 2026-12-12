@@ -1,5 +1,5 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
-// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback, reminders, notify-change
+// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback, reminders, notify-change, validator-email
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
@@ -18,8 +18,9 @@ import {
 import { generateHostCode } from './lib/host-code'
 import {
   sendSigninEmail, sendReviewEmail, sendDecisionEmail,
-  sendCheckinEmailConfirm,
+  sendCheckinEmailConfirm, sendValidatorBlockedEmail,
 } from './lib/host-emails'
+import type { BlockedListingEmail } from './lib/host-emails'
 import { genId } from './utils/nanoid'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
 
@@ -453,6 +454,11 @@ export async function handleApi(
     return handleNotifyChange(request, env)
   }
 
+  // POST /api/validator-email — called by scripts/listings.mjs blocked-social-email
+  if (path === '/api/validator-email' && request.method === 'POST') {
+    return handleValidatorEmail(request, env)
+  }
+
   // POST /api/roundup-subscribe — subscribe to weekly email roundup
   if (path === '/api/roundup-subscribe' && request.method === 'POST') {
     return handleRoundupSubscribe(request, env)
@@ -882,6 +888,51 @@ async function handleNotifyChange(request: Request, env: Env): Promise<Response>
     console.error('[api/notify-change] error', e)
     return err('Internal error', 500)
   }
+}
+
+// ── Validator email ───────────────────────────────────────────────────────────
+
+async function handleValidatorEmail(request: Request, env: Env): Promise<Response> {
+  // Auth: same pattern as handleNotifyChange — Bearer NOTIFY_SECRET if set
+  if (env.NOTIFY_SECRET) {
+    const auth = request.headers.get('Authorization') ?? ''
+    if (auth !== `Bearer ${env.NOTIFY_SECRET}`) return err('Unauthorized', 401)
+  }
+
+  if (!env.MANDRILL_API_KEY) return err('Email not configured', 503)
+
+  let body: { listings?: unknown }
+  try { body = await request.json() } catch { return err('Invalid JSON', 400) }
+
+  if (!Array.isArray(body.listings) || body.listings.length === 0) {
+    return err('listings array required', 400)
+  }
+
+  // Basic shape validation — reject malformed items rather than crashing later
+  const listings = body.listings as BlockedListingEmail[]
+  for (const item of listings) {
+    if (!item.id || !item.name || !item.day) {
+      return err('each listing must have id, name, day', 400)
+    }
+    if (!Array.isArray(item.blockedLinks) || item.blockedLinks.length === 0) {
+      return err(`listing ${item.id} must have at least one blockedLink`, 400)
+    }
+  }
+
+  const to = env.VALIDATOR_NOTIFY_EMAIL ?? 'hi@stagebase.app'
+
+  const result = await sendValidatorBlockedEmail({
+    to,
+    listings,
+    apiKey: env.MANDRILL_API_KEY,
+  })
+
+  if (!result.ok) {
+    console.error('[api/validator-email] send failed', result.error)
+    return json({ ok: false, error: result.error }, 500)
+  }
+
+  return json({ ok: true, sentTo: to })
 }
 
 // ── Host: sign up ─────────────────────────────────────────────────────────────
