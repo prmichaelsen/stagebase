@@ -12,7 +12,7 @@ import { notifyReminderSubscribers } from './lib/reminders'
 import {
   createSigninToken, redeemSigninToken,
   sessionCookieHeader, SESSION_TTL_S,
-  requireHost,
+  requireHost, hostCanEdit,
   createEmailConfirmToken, redeemEmailConfirmToken,
 } from './lib/host-session'
 import { generateHostCode } from './lib/host-code'
@@ -474,6 +474,30 @@ export async function handleApi(
   // POST /api/host/checkin — submit a host check-in response
   if (path === '/api/host/checkin' && request.method === 'POST') {
     return handlePostCheckin(request, env)
+  }
+
+  // POST /api/host/:seriesId/schedule — authenticated save schedule rule
+  const hostScheduleMatch = path.match(/^\/api\/host\/([^/]+)\/schedule$/)
+  if (hostScheduleMatch && request.method === 'POST') {
+    return handleHostSaveSchedule(hostScheduleMatch[1], request, env)
+  }
+
+  // POST /api/host/:seriesId/skip-dates — authenticated skip one occurrence
+  const hostSkipMatch = path.match(/^\/api\/host\/([^/]+)\/skip-dates$/)
+  if (hostSkipMatch && request.method === 'POST') {
+    return handleHostSkipDate(hostSkipMatch[1], request, env)
+  }
+
+  // DELETE /api/host/:seriesId/skip-dates/:date — authenticated un-skip one occurrence
+  const hostUnskipMatch = path.match(/^\/api\/host\/([^/]+)\/skip-dates\/([^/]+)$/)
+  if (hostUnskipMatch && request.method === 'DELETE') {
+    return handleHostUnskipDate(hostUnskipMatch[1], hostUnskipMatch[2], request, env)
+  }
+
+  // POST /api/host/:seriesId/end — authenticated end series permanently
+  const hostEndMatch = path.match(/^\/api\/host\/([^/]+)\/end$/)
+  if (hostEndMatch && request.method === 'POST') {
+    return handleHostEndSeries(hostEndMatch[1], request, env)
   }
 
   return err('Not found', 404)
@@ -1641,4 +1665,120 @@ async function handlePostCheckin(request: Request, env: Env): Promise<Response> 
     choice,
     subscriberCount,
   })
+}
+
+// ── POST /api/host/:seriesId/schedule ─────────────────────────────────────────
+
+async function handleHostSaveSchedule(
+  seriesId: string,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+  if (!(await hostCanEdit(host, seriesId, env.DB))) return err('Forbidden', 403)
+
+  let body: { rule?: unknown }
+  try { body = await request.json() as { rule?: unknown } } catch { return err('Bad request', 400) }
+  if (!body.rule || typeof body.rule !== 'object') return err('Missing rule', 400)
+
+  const ruleJson = JSON.stringify(body.rule)
+  const now = Math.floor(Date.now() / 1000)
+
+  await env.DB.prepare(
+    `INSERT INTO series_schedule (series_id, rule_json)
+     VALUES (?, ?)
+     ON CONFLICT(series_id) DO UPDATE SET rule_json = excluded.rule_json`,
+  ).bind(seriesId, ruleJson).run()
+
+  await env.DB.prepare(
+    `UPDATE series SET host_updated_at = ? WHERE id = ?`,
+  ).bind(now, seriesId).run()
+
+  return json({ ok: true })
+}
+
+// ── POST /api/host/:seriesId/skip-dates ───────────────────────────────────────
+
+async function handleHostSkipDate(
+  seriesId: string,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+  if (!(await hostCanEdit(host, seriesId, env.DB))) return err('Forbidden', 403)
+
+  let body: { date?: string; note?: string }
+  try { body = await request.json() as { date?: string; note?: string } } catch { return err('Bad request', 400) }
+  if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) return err('Missing or invalid date', 400)
+
+  const id = crypto.randomUUID()
+  const now = Math.floor(Date.now() / 1000)
+
+  await env.DB.prepare(
+    `INSERT INTO occurrence_exceptions (id, series_id, date, status, note, created_by, created_at)
+     VALUES (?, ?, ?, 'skipped', ?, ?, ?)
+     ON CONFLICT(series_id, date) DO UPDATE SET status = 'skipped', note = excluded.note`,
+  ).bind(id, seriesId, body.date, body.note || null, host.id, now).run()
+
+  await notifyReminderSubscribers(env, seriesId, body.date, 'skipped', body.note || null)
+
+  return json({ ok: true })
+}
+
+// ── DELETE /api/host/:seriesId/skip-dates/:date ───────────────────────────────
+
+async function handleHostUnskipDate(
+  seriesId: string,
+  date: string,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+  if (!(await hostCanEdit(host, seriesId, env.DB))) return err('Forbidden', 403)
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('Invalid date', 400)
+
+  await env.DB.prepare(
+    `DELETE FROM occurrence_exceptions WHERE series_id = ? AND date = ? AND status = 'skipped'`,
+  ).bind(seriesId, date).run()
+
+  await notifyReminderSubscribers(env, seriesId, date, 'restored', null)
+
+  return json({ ok: true })
+}
+
+// ── POST /api/host/:seriesId/end ──────────────────────────────────────────────
+
+async function handleHostEndSeries(
+  seriesId: string,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const host = await requireHost(request, env.DB)
+  if (!host) return err('Unauthorized', 401)
+  if (!(await hostCanEdit(host, seriesId, env.DB))) return err('Forbidden', 403)
+
+  let body: { note?: string } = {}
+  try { body = await request.json() as { note?: string } } catch { /* note is optional */ }
+
+  const today = new Date().toISOString().slice(0, 10)
+  const id = crypto.randomUUID()
+  const now = Math.floor(Date.now() / 1000)
+
+  await env.DB.prepare(
+    `INSERT INTO occurrence_exceptions (id, series_id, date, status, note, created_by, created_at)
+     VALUES (?, ?, ?, 'ended', ?, ?, ?)
+     ON CONFLICT(series_id, date) DO UPDATE SET status = 'ended', note = excluded.note`,
+  ).bind(id, seriesId, today, body.note || null, host.id, now).run()
+
+  await env.DB.prepare(
+    `UPDATE series SET status = 'ended', host_updated_at = ? WHERE id = ?`,
+  ).bind(now, seriesId).run()
+
+  await notifyReminderSubscribers(env, seriesId, today, 'ended', body.note || null)
+
+  return json({ ok: true })
 }

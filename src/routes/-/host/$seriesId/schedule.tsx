@@ -2,67 +2,61 @@
  * /host/$seriesId/schedule
  *
  * Schedule editor page for the signed-in host's mic.
- * Also provides the ScheduleEditor component that C embeds in a sheet.
  *
- * Access: requires an approved claim from requireHost + hostCanEdit.
- * Redirect to sign-in if unauthenticated.
+ * Auth: validated client-side via GET /api/host/me (same pattern as
+ * /host/index.tsx). createServerFn handlers in this stack cannot read
+ * the incoming request's cookies, so auth and mutations go through the
+ * API handler directly.
  *
  * Mock: screens 5, 5b, 5c (cadence.png).
  */
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
-import { useState } from 'react'
-import { requireHost, hostCanEdit } from '~/lib/host-session'
-import {
-  getHostScheduleFn,
-  saveScheduleFn,
-} from '~/lib/host-schedule'
+import { useState, useEffect } from 'react'
+import { getHostScheduleFn } from '~/lib/host-schedule'
 import { ScheduleEditor } from '~/components/ScheduleEditor'
 import { IcoBack, IcoCal } from '~/components/icons'
 import type { ScheduleRule } from '~/lib/schedule'
 
-// ── Auth gate ─────────────────────────────────────────────────────────────────
-
-const checkAuthFn = createServerFn({ method: 'GET' })
-  .validator((data: { seriesId: string }) => data)
-  .handler(async ({ data }): Promise<{ ok: boolean; name: string | null }> => {
-    const env = globalThis.__env__
-    if (!env) throw new Error('No env')
-    const host = await requireHost(
-      // Server functions don't have access to the Request directly;
-      // B will wire the cookie read through a different mechanism.
-      // For now we return ok:false so the route shows the sign-in prompt.
-      new Request('https://stagebase.app/'),
-      env.DB,
-    )
-    if (!host) return { ok: false, name: null }
-    const canEdit = await hostCanEdit(host, data.seriesId, env.DB)
-    return { ok: canEdit, name: host.name }
-  })
-
 // ── Route ─────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute('/-/host/$seriesId/schedule')({
-  loader: async ({ params }) => {
-    const [auth, schedData] = await Promise.all([
-      checkAuthFn({ data: { seriesId: params.seriesId } }),
-      getHostScheduleFn({ data: { seriesId: params.seriesId } }),
-    ])
-    return { auth, schedData }
-  },
+  loader: async ({ params }) => getHostScheduleFn({ data: { seriesId: params.seriesId } }),
+  head: () => ({ meta: [{ title: 'Schedule · Stagebase' }] }),
   component: HostSchedulePage,
 })
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 function HostSchedulePage() {
-  const { auth, schedData } = Route.useLoaderData()
+  const schedData = Route.useLoaderData()
   const { seriesId } = Route.useParams()
   const navigate = useNavigate()
+
+  // Auth state — resolved client-side from /api/host/me
+  const [authLoading, setAuthLoading] = useState(true)
+  const [hostName,    setHostName]    = useState<string | null>(null)
+
   const [saving, setSaving] = useState(false)
   const [saved,  setSaved]  = useState(false)
   const [err,    setErr]    = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('/api/host/me', { credentials: 'same-origin' })
+      .then(async res => {
+        if (res.status === 401) {
+          void navigate({ to: '/-/host/signin' as never,
+            search: { next: `/-/host/${seriesId}/schedule` } as never })
+          return
+        }
+        if (res.ok) {
+          const me = await res.json() as { name: string }
+          setHostName(me.name)
+        }
+      })
+      .catch(() => { /* network error — show form anyway */ })
+      .finally(() => setAuthLoading(false))
+  }, [navigate, seriesId])
 
   if (!schedData) {
     return (
@@ -72,15 +66,20 @@ function HostSchedulePage() {
     )
   }
 
-  if (!auth.ok) {
+  if (authLoading) {
     return (
       <div className="wrap page-col hc-auth">
-        <p className="hc-auth-msg">
-          Sign in to manage your mic.
-        </p>
-        <a href={`/-/host/sign-in?next=/-/host/${seriesId}/schedule`} className="pri-btn">
-          Sign in
-        </a>
+        <p style={{ color: 'var(--muted)' }}>Loading…</p>
+      </div>
+    )
+  }
+
+  if (!hostName) {
+    return (
+      <div className="wrap page-col hc-auth">
+        <p className="hc-auth-msg">Sign in to manage your mic.</p>
+        <a href={`/-/host/signin?next=/-/host/${seriesId}/schedule`}
+          className="pri-btn">Sign in</a>
       </div>
     )
   }
@@ -89,15 +88,21 @@ function HostSchedulePage() {
     setSaving(true)
     setErr(null)
     try {
-      // hostId comes from the session — B wires this properly.
-      // For now we pass a placeholder; B will replace host-session stub.
-      await saveScheduleFn({
-        data: {
-          seriesId,
-          hostId: 'stub',
-          rule,
-        },
+      const res = await fetch(`/api/host/${seriesId}/schedule`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rule }),
       })
+      if (res.status === 401) {
+        void navigate({ to: '/-/host/signin' as never,
+          search: { next: `/-/host/${seriesId}/schedule` } as never })
+        return
+      }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({})) as { error?: string }
+        throw new Error(e.error ?? `HTTP ${res.status}`)
+      }
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e) {
@@ -116,7 +121,7 @@ function HostSchedulePage() {
         <button
           className="ib"
           aria-label="Back"
-          onClick={() => navigate({ to: '/-/e/$seriesId', params: { seriesId } })}
+          onClick={() => void navigate({ to: '/-/e/$seriesId', params: { seriesId } })}
         >
           <IcoBack />
         </button>
@@ -143,7 +148,7 @@ function HostSchedulePage() {
         <button
           type="button"
           className="hc-way"
-          onClick={() => navigate({ to: '/-/host/$seriesId/skip-dates', params: { seriesId } })}
+          onClick={() => void navigate({ to: '/-/host/$seriesId/skip-dates', params: { seriesId } })}
         >
           <IcoCal />
           <div>
@@ -155,7 +160,13 @@ function HostSchedulePage() {
         {/* Mark ended */}
         <p className="hc-fine" style={{ marginBottom: 24 }}>
           Need to end the mic for good?{' '}
-          <MarkEndedControl seriesId={seriesId} seriesName={series.name} />
+          <MarkEndedControl
+            seriesId={seriesId}
+            seriesName={series.name}
+            onEnd={() => void navigate({ to: '/-/e/$seriesId', params: { seriesId } })}
+            onUnauthorized={() => void navigate({ to: '/-/host/signin' as never,
+              search: { next: `/-/host/${seriesId}/schedule` } as never })}
+          />
         </p>
       </div>
     </>
@@ -167,23 +178,35 @@ function HostSchedulePage() {
 function MarkEndedControl({
   seriesId,
   seriesName,
+  onEnd,
+  onUnauthorized,
 }: {
   seriesId: string
   seriesName: string
+  onEnd: () => void
+  onUnauthorized: () => void
 }) {
   const [open,   setOpen]   = useState(false)
   const [note,   setNote]   = useState('')
   const [saving, setSaving] = useState(false)
   const [err,    setErr]    = useState<string | null>(null)
-  const navigate = useNavigate()
 
   async function handleEnd() {
     setSaving(true)
     setErr(null)
     try {
-      const { endSeriesFn } = await import('~/lib/host-schedule')
-      await endSeriesFn({ data: { seriesId, hostId: 'stub', note } })
-      navigate({ to: '/-/e/$seriesId', params: { seriesId } })
+      const res = await fetch(`/api/host/${seriesId}/end`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note }),
+      })
+      if (res.status === 401) { onUnauthorized(); return }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({})) as { error?: string }
+        throw new Error(e.error ?? `HTTP ${res.status}`)
+      }
+      onEnd()
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Error ending series.')
       setSaving(false)
@@ -192,11 +215,7 @@ function MarkEndedControl({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="hc-link"
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className="hc-link" onClick={() => setOpen(true)}>
         <b>Mark it ended</b>
       </button>
     )
@@ -205,7 +224,9 @@ function MarkEndedControl({
   return (
     <div className="hc-ended-confirm">
       <p>End <strong>{seriesName}</strong>? This notifies everyone with reminders.</p>
-      <label className="hc-lab" htmlFor="end-note">Note to attendees<small> optional</small></label>
+      <label className="hc-lab" htmlFor="end-note">
+        Note to attendees<small> optional</small>
+      </label>
       <textarea
         id="end-note"
         value={note}

@@ -9,8 +9,8 @@
  */
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import { getHostScheduleFn, skipDateFn, unskipDateFn } from '~/lib/host-schedule'
+import { useState, useEffect } from 'react'
+import { getHostScheduleFn } from '~/lib/host-schedule'
 import { SkipDateSheet } from '~/components/SkipDateSheet'
 import { IcoBack } from '~/components/icons'
 import type { Occurrence } from '~/lib/schedule'
@@ -46,6 +46,10 @@ function SkipDatesPage() {
   const { seriesId } = Route.useParams()
   const navigate = useNavigate()
 
+  // Auth state — resolved client-side from /api/host/me
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authed,      setAuthed]      = useState(false)
+
   const [occurrences, setOccurrences] = useState<Occurrence[]>(
     data?.upcoming ?? [],
   )
@@ -54,10 +58,42 @@ function SkipDatesPage() {
   const [err, setErr]               = useState<string | null>(null)
   const [showAll, setShowAll]       = useState(false)
 
+  useEffect(() => {
+    fetch('/api/host/me', { credentials: 'same-origin' })
+      .then(res => {
+        if (res.status === 401) {
+          void navigate({ to: '/-/host/signin' as never,
+            search: { next: `/-/host/${seriesId}/skip-dates` } as never })
+          return
+        }
+        if (res.ok) setAuthed(true)
+      })
+      .catch(() => setAuthed(true))   // network error — allow interaction
+      .finally(() => setAuthLoading(false))
+  }, [navigate, seriesId])
+
   const displayed = showAll ? occurrences : occurrences.slice(0, 10)
 
   if (!data) {
     return <div className="wrap page-col"><p>Mic not found.</p></div>
+  }
+
+  if (authLoading) {
+    return (
+      <div className="wrap page-col hc-auth">
+        <p style={{ color: 'var(--muted)' }}>Loading…</p>
+      </div>
+    )
+  }
+
+  if (!authed) {
+    return (
+      <div className="wrap page-col hc-auth">
+        <p className="hc-auth-msg">Sign in to manage your mic.</p>
+        <a href={`/-/host/signin?next=/-/host/${seriesId}/skip-dates`}
+          className="pri-btn">Sign in</a>
+      </div>
+    )
   }
 
   // Group by month
@@ -76,7 +112,19 @@ function SkipDatesPage() {
     setSaving(true)
     setErr(null)
     try {
-      await unskipDateFn({ data: { seriesId, hostId: 'stub', date } })
+      const res = await fetch(`/api/host/${seriesId}/skip-dates/${date}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      })
+      if (res.status === 401) {
+        void navigate({ to: '/-/host/signin' as never,
+          search: { next: `/-/host/${seriesId}/skip-dates` } as never })
+        return
+      }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({})) as { error?: string }
+        throw new Error(e.error ?? `HTTP ${res.status}`)
+      }
       setOccurrences(prev =>
         prev.map(o => o.date === date ? { ...o, status: 'on', note: undefined } : o),
       )
@@ -92,7 +140,21 @@ function SkipDatesPage() {
     setSaving(true)
     setErr(null)
     try {
-      await skipDateFn({ data: { seriesId, hostId: 'stub', date: skipTarget, note } })
+      const res = await fetch(`/api/host/${seriesId}/skip-dates`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: skipTarget, note }),
+      })
+      if (res.status === 401) {
+        void navigate({ to: '/-/host/signin' as never,
+          search: { next: `/-/host/${seriesId}/skip-dates` } as never })
+        return
+      }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({})) as { error?: string }
+        throw new Error(e.error ?? `HTTP ${res.status}`)
+      }
       setOccurrences(prev =>
         prev.map(o =>
           o.date === skipTarget

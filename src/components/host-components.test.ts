@@ -195,3 +195,35 @@ describe('schedule editor component exports', () => {
     expect(typeof SkipDateSheet).toBe('function')
   })
 })
+
+// ── Host-schedule auth stub guard ────────────────────────────────────
+// These files must never use hostId:'stub' — that breaks real auth.
+// If this test fails, the stub has crept back into a host management route.
+
+const HOST_ROUTE_FILES = [
+  join(dirname(import.meta.dirname), 'routes/-/host/$seriesId/schedule.tsx'),
+  join(dirname(import.meta.dirname), 'routes/-/host/$seriesId/skip-dates.tsx'),
+]
+
+describe('host-schedule auth stub guard', () => {
+  for (const file of HOST_ROUTE_FILES) {
+    const short = file.split('/').slice(-2).join('/')
+    it(`${short} does not contain hostId: 'stub'`, () => {
+      const src = readFileSync(file, 'utf8')
+      expect(src).not.toContain("hostId: 'stub'")
+    })
+    it(`${short} does not use skipDateFn or unskipDateFn directly`, () => {
+      const src = readFileSync(file, 'utf8')
+      expect(src).not.toContain('skipDateFn')
+      expect(src).not.toContain('unskipDateFn')
+    })
+    it(`${short} does not use saveScheduleFn directly`, () => {
+      const src = readFileSync(file, 'utf8')
+      expect(src).not.toContain('saveScheduleFn')
+    })
+    it(`${short} does not use endSeriesFn directly`, () => {
+      const src = readFileSync(file, 'utf8')
+      expect(src).not.toContain('endSeriesFn')
+    })
+  }
+})
