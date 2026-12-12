@@ -673,7 +673,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 
 /* ── SiteFooter ───────────────────────────────────────────────────────── */
 .site-footer {
-  text-align: center; padding: 24px 20px 80px; /* 80px clears the floating Ask btn */
+  text-align: center; padding: 24px 20px 112px; /* 112px clears the floating Ask btn (88px + 14px bottom + 10px gap) */
   font-size: 14px; color: var(--muted); font-family: var(--font-body);
 }
 .site-footer a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
