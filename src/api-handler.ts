@@ -21,6 +21,7 @@ import {
   sendCheckinEmailConfirm,
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
+import { buildIcs, buildGcalUrl } from './lib/calendar'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -281,37 +282,6 @@ Rules:
   }, 200, responseHeaders)
 }
 
-// ── ICS generator ─────────────────────────────────────────────────────────────
-
-function buildIcs(event: {
-  name: string; date: string; start_time: string | null; end_time: string | null
-  venue_name?: string; venue_address?: string | null
-  series_description?: string | null
-}): string {
-  const uid = `${event.date}-${event.name.replace(/\s+/g, '-').toLowerCase()}@stagebase.app`
-  const dtstart = event.start_time
-    ? `${event.date.replace(/-/g, '')}T${event.start_time.replace(':', '')}00`
-    : event.date.replace(/-/g, '')
-  const dtend = event.end_time
-    ? `${event.date.replace(/-/g, '')}T${event.end_time.replace(':', '')}00`
-    : dtstart
-  const location = [event.venue_name, event.venue_address].filter(Boolean).join(', ')
-  const description = event.series_description ?? ''
-
-  return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stagebase//EN', 'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${uid}`,
-    `DTSTART:${dtstart}`,
-    `DTEND:${dtend}`,
-    `SUMMARY:${event.name}`,
-    location ? `LOCATION:${location}` : '',
-    description ? `DESCRIPTION:${description}` : '',
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].filter(l => l !== '').join('\r\n')
-}
-
 // ── Route dispatcher ──────────────────────────────────────────────────────────
 
 export async function handleApi(
@@ -376,16 +346,7 @@ export async function handleApi(
     try {
       const event = await getEvent(env.DB, gcalMatch[1])
       if (!event) return err('Not found', 404)
-      const p = new URLSearchParams({
-        action: 'TEMPLATE',
-        text: event.name,
-        dates: event.start_time
-          ? `${event.date.replace(/-/g, '')}T${event.start_time.replace(':', '')}00/${event.date.replace(/-/g, '')}T${(event.end_time ?? event.start_time).replace(':', '')}00`
-          : `${event.date.replace(/-/g, '')}/${event.date.replace(/-/g, '')}`,
-        details: event.series_description ?? '',
-        location: [event.venue_name, event.venue_address].filter(Boolean).join(', '),
-      })
-      return Response.redirect(`https://calendar.google.com/calendar/event?${p.toString()}`, 302)
+      return Response.redirect(buildGcalUrl(event), 302)
     } catch (e) { console.error('[api/events/:id/gcal]', e); return err('Internal error', 500) }
   }
 
