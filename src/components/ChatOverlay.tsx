@@ -15,7 +15,7 @@
  */
 
 import { useState, useRef, useEffect } from 'react'
-import { IcoX, IcoChat } from './icons'
+import { IcoX, IcoChat, IcoSquarePen } from './icons'
 import { ThinkingDots } from './ThinkingDots'
 import { LinkedReplyText } from './LinkedReplyText'
 import { RefChipList } from './RefChip'
@@ -103,9 +103,6 @@ export function ChatOverlay({ onClose }: Props) {
       <div className="chat-head">
         <strong data-t="Ask Stagebase">Ask Stagebase</strong>
         <div className="chat-head-actions">
-          {msgs.length > 0 && (
-            <button type="button" className="chat-new" onClick={newChat}>New chat</button>
-          )}
           <button type="button" className="chat-x" onClick={onClose} aria-label="Close chat">
             <IcoX />
           </button>
@@ -133,6 +130,14 @@ export function ChatOverlay({ onClose }: Props) {
         })}
         {busy && <ThinkingDots />}
       </div>
+      {msgs.length > 0 && (
+        <div className="nc-row">
+          <button type="button" className="nc-link" onClick={newChat}>
+            <IcoSquarePen />
+            <span>New chat</span>
+          </button>
+        </div>
+      )}
       <div className="chat-foot">
         <input
           ref={inputRef}
