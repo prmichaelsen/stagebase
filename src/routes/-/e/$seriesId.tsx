@@ -14,6 +14,7 @@ import { CAT_LABEL, STATUS_DESC } from '~/lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '~/lib/dates'
 import { sourceDomain } from '~/lib/sources'
 import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
+import { fmtAddressCity } from '~/lib/venues'
 
 function IcoCheckCircle() {
   return (
@@ -168,13 +169,10 @@ function EventDetail() {
               <IcoPin />
               <span>
                 {hasName && <b>{series.venue_name}</b>}
-                {hasAddress && (
+                {(hasAddress || hasCity) && (
                   <span className="det-fact-addr">
-                    {series.venue_address}{hasCity ? `, ${series.venue_city}` : ''}
+                    {fmtAddressCity(series.venue_address, series.venue_city)}
                   </span>
-                )}
-                {!hasAddress && hasCity && (
-                  <span className="det-fact-addr">{series.venue_city}</span>
                 )}
               </span>
             </div>
