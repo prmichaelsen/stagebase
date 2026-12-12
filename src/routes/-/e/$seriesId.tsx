@@ -74,8 +74,10 @@ export const Route = createFileRoute('/-/e/$seriesId')({
         })()
       : undefined
 
+    const seriesStatus = loaderData?.series?.status
     const eventStatus =
-      loaderData?.series?.status === 'ended' || nextEvent?.status === 'cancelled'
+      seriesStatus === 'ended' || seriesStatus === 'cancelled' ||
+      nextEvent?.status === 'cancelled'
         ? 'https://schema.org/EventCancelled'
         : 'https://schema.org/EventScheduled'
 
@@ -181,8 +183,9 @@ function EventDetail() {
   if (!series) return <NotFound />
 
   const nextEvent    = upcoming[0]
-  const isEnded      = series.status === 'ended'
-  // For ended series, always show 'cancelled' — no future events will be generated.
+  // Both 'ended' and 'cancelled' mean the series is discontinued.
+  const isEnded      = series.status === 'ended' || series.status === 'cancelled'
+  // For discontinued series, always show 'cancelled' in the status badge.
   const displayStatus = isEnded ? 'cancelled' : (nextEvent?.status ?? 'unverified')
   const catLabel   = CAT_LABEL[series.category] ?? series.category
   // Prefer the structured schedule rule; fall back to old rrule label.

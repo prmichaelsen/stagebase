@@ -13,7 +13,7 @@ export type EventCategory =
   | 'other'
 
 export type EventStatus = 'confirmed' | 'likely' | 'unverified' | 'cancelled'
-export type SeriesStatus = 'active' | 'paused' | 'ended'
+export type SeriesStatus = 'active' | 'paused' | 'ended' | 'cancelled'
 
 export interface Venue {
   id: string
