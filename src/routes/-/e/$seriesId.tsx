@@ -74,9 +74,10 @@ export const Route = createFileRoute('/-/e/$seriesId')({
         })()
       : undefined
 
-    const eventStatus = nextEvent?.status === 'cancelled'
-      ? 'https://schema.org/EventCancelled'
-      : 'https://schema.org/EventScheduled'
+    const eventStatus =
+      loaderData?.series?.status === 'ended' || nextEvent?.status === 'cancelled'
+        ? 'https://schema.org/EventCancelled'
+        : 'https://schema.org/EventScheduled'
 
     type JsonLdPlace = {
       '@type': 'Place'
@@ -179,8 +180,10 @@ function EventDetail() {
 
   if (!series) return <NotFound />
 
-  const nextEvent  = upcoming[0]
-  const status     = nextEvent?.status ?? 'unverified'
+  const nextEvent    = upcoming[0]
+  const isEnded      = series.status === 'ended'
+  // For ended series, always show 'cancelled' — no future events will be generated.
+  const displayStatus = isEnded ? 'cancelled' : (nextEvent?.status ?? 'unverified')
   const catLabel   = CAT_LABEL[series.category] ?? series.category
   // Prefer the structured schedule rule; fall back to old rrule label.
   const recLabel = series.schedule_rule_json
@@ -228,11 +231,13 @@ function EventDetail() {
         <span className="det-hero-b2" aria-hidden />
         <span className="cat">{catLabel}</span>
         <h1>{series.name}</h1>
-        {nextEvent && (
+        {isEnded ? (
+          <div className="det-ended-notice">This series is no longer running</div>
+        ) : nextEvent ? (
           <div className="det-when">
             {fmtDate(nextEvent.date)}{nextEvent.start_time ? ` · ${fmtTime(nextEvent.start_time)}` : ''}
           </div>
-        )}
+        ) : null}
         {recLabel && <div className="det-rec">{recLabel}</div>}
       </section>
 
@@ -283,7 +288,7 @@ function EventDetail() {
         <section className="src-box">
           <h2>
             Where this comes from
-            <StatusBadge status={status} />
+            <StatusBadge status={displayStatus} />
           </h2>
 
           {hostInfo ? (

@@ -3,11 +3,11 @@
  *
  * Runs daily (see wrangler.jsonc crons trigger).
  * Two jobs:
- *   1. Event generator — expands active series → events for the next 60 days.
- *      Prefers series_schedule.rule_json (new schedule engine); falls back to
- *      series.rrule (legacy FREQ=WEEKLY expander) for series without a row.
- *      Applies occurrence_exceptions (skipped/paused/ended) so those dates
- *      are not inserted as 'likely' events.
+ *   1. Event generator — expands active series → events for the next 90 days
+ *      (3-month horizon). Prefers series_schedule.rule_json (new schedule
+ *      engine); falls back to series.rrule (legacy FREQ=WEEKLY expander) for
+ *      series without a row. Applies occurrence_exceptions (skipped/paused/
+ *      ended) so those dates are not inserted as 'likely' events.
  *      Uses INSERT OR IGNORE so reruns are idempotent.
  *   2. Validator — marks stale events as 'unverified'.
  *
@@ -52,7 +52,7 @@ type SeriesRow = {
 
 export async function runCron(env: Env): Promise<void> {
   const today = todayPhoenix()
-  const horizon = addDays(today, 60)
+  const horizon = addDays(today, 90)  // 3-month generation cap
 
   console.log(JSON.stringify({ event: 'cron_start', today, horizon }))
 
