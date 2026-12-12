@@ -203,3 +203,25 @@ describe('useFocusTrap', () => {
     expect(typeof mod.useFocusTrap).toBe('function')
   })
 })
+
+describe('WeeklyRoundupSheet', () => {
+  it('exports a function', async () => {
+    const mod = await import('./WeeklyRoundupSheet')
+    expect(typeof mod.WeeklyRoundupSheet).toBe('function')
+  })
+
+  it('email input has fontSize 16px (iOS autozoom prevention)', () => {
+    // lesson.ios-input-font-size-16px-autozoom~80cc8b19
+    const { readFileSync } = require('fs')
+    const { join } = require('path')
+    const src = readFileSync(join(import.meta.dirname, 'WeeklyRoundupSheet.tsx'), 'utf8')
+    expect(src).toContain("fontSize: '16px'")
+  })
+})
+
+describe('SiteFooter', () => {
+  it('exports a function', async () => {
+    const mod = await import('./SiteFooter')
+    expect(typeof mod.SiteFooter).toBe('function')
+  })
+})

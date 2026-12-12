@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { SiteFooter } from '../components/SiteFooter'
 import { ChatPanel } from '../components/ChatPanel'
+import { WeeklyRoundupSheet } from '../components/WeeklyRoundupSheet'
 
 import appCss from '../styles.css?url'
 import hostCss from '../components/host-components.css?url'
@@ -61,18 +62,22 @@ const NO_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem('stagebase-t
 
 function RootLayout() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false)
+  const [roundupOpen, setRoundupOpen] = useState(false)
   return (
     <>
       {/* page-root: flex column, panel-offset — layout defined in styles.css */}
       <div id="page-root">
         <Outlet />
-        <SiteFooter />
+        <SiteFooter onRoundup={() => setRoundupOpen(true)} />
       </div>
       <ChatPanel
         mobileChatOpen={mobileChatOpen}
         onMobileClose={() => setMobileChatOpen(false)}
         onMobileOpen={() => setMobileChatOpen(true)}
       />
+      {roundupOpen && (
+        <WeeklyRoundupSheet onClose={() => setRoundupOpen(false)} />
+      )}
     </>
   )
 }

@@ -1002,6 +1002,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .rm-sms-disc-text { font: 400 13px / 1.5 var(--font-body); color: var(--muted); margin: 0 0 10px }
 .rm-disc-link { color: var(--ink1); text-underline-offset: 2px }
 
+/* ── WeeklyRoundupSheet extras ─────────────────────────────────────── */
+.wr-desc { font: 400 15px / 1.5 var(--font-body); color: var(--muted); margin: 0 0 14px }
+.wr-opt  { font: 400 12px / 1 var(--font-body); color: var(--muted); font-weight: 400 }
+.wr-chips { flex-wrap: wrap; gap: 6px; margin-top: 4px }
+
+/* Roundup subscribe button in footer */
+.roundup-link {
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: inherit; font: inherit; text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.roundup-link:hover { color: var(--ink1) }
+
 /* ── Desktop-responsive layout ─────────────────────────────────────────
    Added for desk-remind / desk-dobetter / desk-hostpage mocks.
    720px breakpoint: sheets → centered dialogs.

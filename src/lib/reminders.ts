@@ -421,3 +421,215 @@ export async function notifyReminderSubscribers(
     occurrence_date: occurrenceDate, change, count: subs.length,
   }))
 }
+
+// ── Weekly roundup ────────────────────────────────────────────────────────────
+
+/** Returns today's Phoenix date as YYYY-MM-DD (used as the week-start key). */
+function weekStartPhoenix(): string {
+  return todayPhoenix()
+}
+
+/** Returns the date 6 days from today in Phoenix time (Saturday of the week). */
+function weekEndPhoenix(): string {
+  const utc = new Date()
+  const phxMs = utc.getTime() - 7 * 60 * 60 * 1000 + 6 * 24 * 60 * 60 * 1000
+  const phx = new Date(phxMs)
+  return phx.toISOString().slice(0, 10)
+}
+
+interface RoundupEvent {
+  date: string
+  series_name: string
+  venue_name: string | null
+  city: string | null
+  start_time: string | null
+  category: string | null
+  series_id: string
+}
+
+function roundupEmailHtml(opts: {
+  weekStart: string
+  weekEnd: string
+  events: RoundupEvent[]
+  unsubUrl: string
+}): string {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const fmtDate = (d: string) => {
+    const [y, mo, day] = d.split('-').map(Number)
+    const dt = new Date(Date.UTC(y, mo - 1, day, 12))
+    return `${days[dt.getUTCDay()]} ${months[mo - 1]} ${day}`
+  }
+
+  const rows = opts.events.map(ev => {
+    const when = ev.start_time ? `${fmtDate(ev.date)} · ${friendlyTime(ev.start_time)}` : fmtDate(ev.date)
+    const where = ev.venue_name ? (ev.city ? `${ev.venue_name}, ${ev.city}` : ev.venue_name) : ''
+    const url = `https://stagebase.app/-/e/${ev.series_id}`
+    return `
+    <tr>
+      <td style="padding:12px 0;border-bottom:1px solid #2a2a3a;">
+        <a href="${url}" style="color:#8080ff;text-decoration:none;font-weight:600;font-size:16px;">
+          ${ev.series_name}</a>
+        <div style="color:#a0a0b8;font-size:14px;margin-top:2px;">${when}</div>
+        ${where ? `<div style="color:#686880;font-size:13px;">${where}</div>` : ''}
+      </td>
+    </tr>`
+  }).join('\n')
+
+  const rangeStr = `${fmtDate(opts.weekStart)} – ${fmtDate(opts.weekEnd)}`
+  const countStr = opts.events.length === 0
+    ? 'No upcoming events this week.'
+    : `${opts.events.length} event${opts.events.length === 1 ? '' : 's'} this week`
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Stagebase weekly roundup</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;padding:24px;margin:0;">
+  <div style="max-width:520px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 8px;">
+      Stagebase weekly roundup</p>
+    <h1 style="font-size:20px;margin:0 0 4px;color:#e8e8ea;">Open mics &amp; jams this week</h1>
+    <p style="margin:0 0 20px;color:#686880;font-size:14px;">${rangeStr} · ${countStr}</p>
+    ${opts.events.length > 0
+      ? `<table style="width:100%;border-collapse:collapse;">${rows}</table>`
+      : ''}
+    <p style="margin:28px 0 0;">
+      <a href="https://stagebase.app"
+         style="display:inline-block;background:#6b6bf5;color:#fff;
+           padding:10px 20px;border-radius:6px;text-decoration:none;
+           font-weight:600;font-size:15px;">
+        See all on Stagebase</a>
+    </p>
+    <p style="margin:28px 0 0;font-size:12px;color:#555570;">
+      <a href="${opts.unsubUrl}" style="color:#555570;">Unsubscribe from weekly roundup</a>
+    </p>
+  </div>
+</body>
+</html>`
+}
+
+function roundupEmailText(opts: {
+  weekStart: string
+  weekEnd: string
+  events: RoundupEvent[]
+  unsubUrl: string
+}): string {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const fmtDate = (d: string) => {
+    const [y, mo, day] = d.split('-').map(Number)
+    const dt = new Date(Date.UTC(y, mo - 1, day, 12))
+    return `${days[dt.getUTCDay()]} ${months[mo - 1]} ${day}`
+  }
+  const lines = [
+    `Stagebase weekly roundup — ${fmtDate(opts.weekStart)} to ${fmtDate(opts.weekEnd)}`,
+    '',
+    ...opts.events.map(ev => {
+      const when = ev.start_time
+        ? `${fmtDate(ev.date)} at ${friendlyTime(ev.start_time)}`
+        : fmtDate(ev.date)
+      const where = ev.venue_name ?? ''
+      return `${ev.series_name} — ${when}${where ? ` @ ${where}` : ''}\nhttps://stagebase.app/-/e/${ev.series_id}`
+    }),
+    '',
+    opts.events.length === 0 ? 'No events this week.' : `${opts.events.length} event${opts.events.length === 1 ? '' : 's'} listed.`,
+    '',
+    `See all: https://stagebase.app`,
+    `Unsubscribe: ${opts.unsubUrl}`,
+  ]
+  return lines.join('\n')
+}
+
+export async function runWeeklyRoundupSweep(env: Env): Promise<void> {
+  if (!env.MANDRILL_API_KEY) {
+    console.log(JSON.stringify({ event: 'roundup_sweep_skip', reason: 'no MANDRILL_API_KEY' }))
+    return
+  }
+
+  const weekStart = weekStartPhoenix()
+  const weekEnd   = weekEndPhoenix()
+
+  console.log(JSON.stringify({ event: 'roundup_sweep_start', weekStart, weekEnd }))
+
+  // Load all active weekly_roundup subscribers
+  type SubRow = {
+    reminder_id: string
+    subscriber_email: string | null
+    unsub_token: string
+    roundup_categories: string | null
+  }
+  const { results: subs } = await env.DB.prepare(`
+    SELECT r.id AS reminder_id,
+           sub.email AS subscriber_email,
+           r.unsub_token,
+           r.roundup_categories
+    FROM reminders r
+    JOIN subscribers sub ON sub.id = r.subscriber_id
+    WHERE r.kind = 'weekly_roundup'
+    AND r.unsubscribed_at IS NULL
+    AND sub.email IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM reminder_sends rs
+      WHERE rs.reminder_id = r.id
+        AND rs.occurrence_date = ?
+        AND rs.channel = 'email'
+    )
+  `).bind(weekStart).all<SubRow>()
+
+  if (subs.length === 0) {
+    console.log(JSON.stringify({ event: 'roundup_sweep_done', sent: 0, reason: 'no subscribers' }))
+    return
+  }
+
+  // Load all events for the next 7 days (not cancelled)
+  const { results: allEvents } = await env.DB.prepare(`
+    SELECT e.date, s.name AS series_name, v.name AS venue_name,
+           v.city, e.start_time, s.category, s.id AS series_id
+    FROM events e
+    JOIN series s ON s.id = e.series_id
+    JOIN venues v ON v.id = s.venue_id
+    WHERE e.date >= ? AND e.date <= ?
+      AND e.status != 'cancelled'
+    ORDER BY e.date ASC, e.start_time ASC NULLS LAST
+  `).bind(weekStart, weekEnd).all<RoundupEvent>()
+
+  let sent = 0
+  for (const sub of subs) {
+    const cats: string[] | null = sub.roundup_categories
+      ? JSON.parse(sub.roundup_categories) as string[]
+      : null
+    const events = cats
+      ? allEvents.filter(ev => cats.includes(ev.category ?? ''))
+      : allEvents
+
+    const unsubUrl = `https://stagebase.app/api/unsubscribe?token=${sub.unsub_token}`
+    const result = await sendEmail(env.MANDRILL_API_KEY!, {
+      to: sub.subscriber_email!,
+      subject: `This week's open mics and jams — Stagebase`,
+      html: roundupEmailHtml({ weekStart, weekEnd, events, unsubUrl }),
+      text: roundupEmailText({ weekStart, weekEnd, events, unsubUrl }),
+      tags: ['weekly-roundup'],
+      headers: {
+        'List-Unsubscribe': `<${unsubUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    })
+
+    const sendId = `snd_${nanoid8()}`
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO reminder_sends
+        (id, reminder_id, occurrence_date, channel, sent_at, status, error_msg)
+      VALUES (?, ?, ?, 'email', unixepoch(), ?, ?)
+    `).bind(
+      sendId, sub.reminder_id, weekStart,
+      result.ok ? 'sent' : 'failed',
+      result.ok ? null : (result.error ?? 'unknown'),
+    ).run()
+
+    if (result.ok) sent++
+  }
+
+  console.log(JSON.stringify({ event: 'roundup_sweep_done', sent, total: subs.length }))
+}

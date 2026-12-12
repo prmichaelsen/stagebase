@@ -434,6 +434,11 @@ export async function handleApi(
     return handleNotifyChange(request, env)
   }
 
+  // POST /api/roundup-subscribe — subscribe to weekly email roundup
+  if (path === '/api/roundup-subscribe' && request.method === 'POST') {
+    return handleRoundupSubscribe(request, env)
+  }
+
   // ── Host routes ───────────────────────────────────────────────────────────
 
   // POST /api/host/signup
@@ -736,6 +741,68 @@ async function handleUnsubscribe(url: URL, env: Env): Promise<Response> {
     `<!DOCTYPE html><html><head><title>Unsubscribed</title></head><body style="font-family:sans-serif;padding:40px;max-width:480px"><h2>You&rsquo;re unsubscribed</h2><p>We won&rsquo;t send you any more reminders for this event.</p><p><a href="/">Back to Stagebase</a></p></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } }
   )
+}
+
+// ── Weekly roundup subscribe ──────────────────────────────────────────────────
+
+async function handleRoundupSubscribe(request: Request, env: Env): Promise<Response> {
+  type Body = { email?: string; categories?: unknown[] }
+  let body: Body = {}
+  try { body = await request.json() as Body } catch { return err('Invalid JSON', 400) }
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  if (!email || !email.includes('@')) return err('Valid email is required', 400)
+
+  // Optional category filter: array of valid category slugs
+  const VALID_CATS = ['comedy', 'music', 'poetry', 'open-jam', 'variety']
+  const cats: string[] | null = Array.isArray(body.categories)
+    ? (body.categories as unknown[]).filter(c => typeof c === 'string' && VALID_CATS.includes(c as string)) as string[]
+    : null
+  const roundupCats = cats && cats.length > 0 ? JSON.stringify(cats) : null
+
+  const nanoid = (prefix: string) => {
+    const arr = new Uint8Array(16)
+    crypto.getRandomValues(arr)
+    const hex = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('').slice(0, 8)
+    return `${prefix}${hex}`
+  }
+
+  // Upsert subscriber row for this email (no phone/TCPA for roundup)
+  let subscriber = await env.DB.prepare(
+    `SELECT id FROM subscribers WHERE email = ?`
+  ).bind(email).first<{ id: string }>()
+
+  if (!subscriber) {
+    const subId = nanoid('sub_')
+    await env.DB.prepare(
+      `INSERT INTO subscribers (id, email, tcpa_consent, created_at)
+       VALUES (?, ?, 0, unixepoch())`
+    ).bind(subId, email).run()
+    subscriber = { id: subId }
+  }
+
+  // Check for an existing active weekly_roundup reminder for this subscriber
+  const existing = await env.DB.prepare(`
+    SELECT id FROM reminders
+    WHERE subscriber_id = ? AND kind = 'weekly_roundup' AND unsubscribed_at IS NULL
+  `).bind(subscriber.id).first<{ id: string }>()
+
+  if (existing) {
+    // Already subscribed — update categories if they changed
+    await env.DB.prepare(
+      `UPDATE reminders SET roundup_categories = ? WHERE id = ?`
+    ).bind(roundupCats, existing.id).run()
+    return json({ ok: true, updated: true })
+  }
+
+  const remId    = nanoid('rem_')
+  const unsubTok = nanoid('')
+  await env.DB.prepare(`
+    INSERT INTO reminders
+      (id, subscriber_id, series_id, occurrence_date, channel, lead, kind, unsub_token, roundup_categories)
+    VALUES (?, ?, NULL, NULL, 'email', 'morning', 'weekly_roundup', ?, ?)
+  `).bind(remId, subscriber.id, unsubTok, roundupCats).run()
+
+  return json({ ok: true, updated: false })
 }
 
 // ── Notify change ─────────────────────────────────────────────────────────────

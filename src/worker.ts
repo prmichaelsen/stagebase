@@ -6,7 +6,7 @@
 import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
 import { runCron } from './cron-handler'
-import { runReminderSweep } from './lib/reminders'
+import { runReminderSweep, runWeeklyRoundupSweep } from './lib/reminders'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
 
 declare global {
@@ -112,7 +112,13 @@ export default {
       ctx.waitUntil(runReminderSweep(env))
     } else {
       // Daily cron: full pipeline (event generation, validation, cleanup, reminders)
-      ctx.waitUntil(runCron(env))
+      // On Sundays (day 0), also send weekly roundup emails.
+      const utcDay = new Date(controller.scheduledTime).getUTCDay()
+      ctx.waitUntil(
+        runCron(env).then(() => {
+          if (utcDay === 0) return runWeeklyRoundupSweep(env)
+        }),
+      )
     }
   },
 }

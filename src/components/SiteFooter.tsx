@@ -1,9 +1,13 @@
 /**
  * SiteFooter — rendered once from __root.tsx, appears on every page.
- * "buy me a coffee • github • terms • privacy" links.
+ * "buy me a coffee • github • weekly roundup • terms • privacy" links.
  */
 
-export function SiteFooter() {
+interface Props {
+  onRoundup?: () => void
+}
+
+export function SiteFooter({ onRoundup }: Props) {
   return (
     <footer className="site-footer">
       <a href="https://buymeacoffee.com/prmichaelsen" target="_blank" rel="noopener">
@@ -14,6 +18,14 @@ export function SiteFooter() {
         github
       </a>
       {' • '}
+      {onRoundup && (
+        <>
+          <button type="button" className="roundup-link" onClick={onRoundup}>
+            weekly roundup
+          </button>
+          {' • '}
+        </>
+      )}
       <a href="/-/terms">terms</a>
       {' • '}
       <a href="/-/privacy">privacy</a>
