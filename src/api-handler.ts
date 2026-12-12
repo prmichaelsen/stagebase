@@ -33,9 +33,17 @@ const DEFAULT_MONTHLY_CAP  = 50.0
 const SESSION_CAP          = 1.0
 
 // KV key prefixes
-const KV_MONTHLY_COST    = 'chat:monthly_cost'
-const KV_SESSION_PREFIX  = 'chat:session:'
-const KV_RATELIMIT_PREFIX = 'chat:rl:'
+const KV_MONTHLY_COST      = 'chat:monthly_cost'
+const KV_SESSION_PREFIX    = 'chat:session:'
+const KV_RATELIMIT_PREFIX  = 'chat:rl:'
+const KV_APIREAD_RL_PREFIX = 'api:rl:'
+
+// Read-API rate-limit: 120 req/min per IP (generous; stops runaway loops)
+const APIREAD_RL_LIMIT    = 120
+const APIREAD_RL_WINDOW_S = 60
+
+// Cache-Control value for public read endpoints (data changes at most daily)
+const CC_READ = 'public, max-age=60, stale-while-revalidate=300'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -47,6 +55,33 @@ function json(data: unknown, status = 200, extraHeaders?: Headers): Response {
 
 function err(message: string, status: number): Response {
   return json({ error: message }, status)
+}
+
+function rateLimitResponse(retryAfterS: number): Response {
+  const h = new Headers({
+    'Content-Type': 'application/json',
+    'Retry-After':  String(retryAfterS),
+  })
+  return new Response(
+    JSON.stringify({ error: 'rate_limited', retry_after: retryAfterS }),
+    { status: 429, headers: h },
+  )
+}
+
+async function isApiReadRateLimited(kv: KVNamespace, ip: string): Promise<boolean> {
+  const key = `${KV_APIREAD_RL_PREFIX}${ip}`
+  const val = await kv.get(key)
+  const count = val ? parseInt(val, 10) : 0
+  if (count >= APIREAD_RL_LIMIT) return true
+  await kv.put(key, String(count + 1), { expirationTtl: APIREAD_RL_WINDOW_S })
+  return false
+}
+
+/** Returns a Headers object with public cache-control for read endpoints. */
+function readHeaders(): Headers {
+  const h = new Headers()
+  h.set('Cache-Control', CC_READ)
+  return h
 }
 
 function monthKey(): string {
@@ -289,12 +324,33 @@ export async function handleApi(
 ): Promise<Response> {
   const path = url.pathname
 
-  // GET /api/health
+  // GET /api/health — not rate-limited (cheap, used by monitors)
   if (path === '/api/health' && request.method === 'GET') {
     try {
       await env.DB.prepare('SELECT 1').first()
       return json({ ok: true, db: 'ok' })
     } catch { return json({ ok: false, db: 'down' }, 503) }
+  }
+
+  // Per-IP rate limit on all public GET read routes.
+  // Excludes /api/health (above), /api/host/* (authenticated), and
+  // /api/unsubscribe (one-time token; benign).
+  // Generous: 120 req/min lets a scripting agent fetch all listings
+  // without hitting the limit.
+  if (
+    request.method === 'GET' &&
+    !path.startsWith('/api/host/') &&
+    path !== '/api/unsubscribe'
+  ) {
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+    if (await isApiReadRateLimited(env.KV, ip)) {
+      console.log(JSON.stringify({
+        event:   'api_read_rate_limited_429',
+        path,
+        ip,
+      }))
+      return rateLimitResponse(APIREAD_RL_WINDOW_S)
+    }
   }
 
   // GET /api/events
@@ -309,7 +365,7 @@ export async function handleApi(
     const limit     = lim ? parseInt(lim, 10) : 100
     try {
       const events = await listEvents(env.DB, { category, date, date_from, date_to, venue_id, q, limit })
-      return json(events)
+      return json(events, 200, readHeaders())
     } catch (e) { console.error('[api/events]', e); return err('Internal error', 500) }
   }
 
@@ -319,7 +375,7 @@ export async function handleApi(
     try {
       const event = await getEvent(env.DB, eventMatch[1])
       if (!event) return err('Not found', 404)
-      return json(event)
+      return json(event, 200, readHeaders())
     } catch (e) { console.error('[api/events/:id]', e); return err('Internal error', 500) }
   }
 
@@ -335,6 +391,8 @@ export async function handleApi(
         headers: {
           'Content-Type': 'text/calendar; charset=utf-8',
           'Content-Disposition': `attachment; filename="${filename}"`,
+          // ICS files are calendar-specific; short cache is fine
+          'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
         },
       })
     } catch (e) { console.error('[api/events/:id/ics]', e); return err('Internal error', 500) }
@@ -352,7 +410,7 @@ export async function handleApi(
 
   // GET /api/venues
   if (path === '/api/venues' && request.method === 'GET') {
-    try { return json(await listVenues(env.DB)) }
+    try { return json(await listVenues(env.DB), 200, readHeaders()) }
     catch (e) { console.error('[api/venues]', e); return err('Internal error', 500) }
   }
 
@@ -360,13 +418,13 @@ export async function handleApi(
   if (path === '/api/series' && request.method === 'GET') {
     const category = url.searchParams.get('category') ?? undefined
     const venue_id = url.searchParams.get('venue_id') ?? undefined
-    try { return json(await listSeries(env.DB, { category, venue_id })) }
+    try { return json(await listSeries(env.DB, { category, venue_id }), 200, readHeaders()) }
     catch (e) { console.error('[api/series]', e); return err('Internal error', 500) }
   }
 
   // GET /api/categories
   if (path === '/api/categories' && request.method === 'GET') {
-    try { return json(await categoryCounts(env.DB)) }
+    try { return json(await categoryCounts(env.DB), 200, readHeaders()) }
     catch (e) { console.error('[api/categories]', e); return err('Internal error', 500) }
   }
 

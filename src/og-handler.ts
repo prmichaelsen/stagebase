@@ -29,6 +29,22 @@ import { renderHomeCard, renderEventCard } from './og-render'
 const SITE_ORIGIN = 'https://stagebase.app'
 const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
 
+// OG rate limit: applies only to uncached / Browser-Rendering requests.
+// 20 per 60 seconds per IP stops crawlers from triggering many renders
+// without blocking normal social-crawl traffic (which is served from KV).
+const KV_OG_RL_PREFIX = 'og:rl:'
+const OG_RL_LIMIT     = 20
+const OG_RL_WINDOW_S  = 60
+
+async function isOgRateLimited(kv: KVNamespace, ip: string): Promise<boolean> {
+  const key = `${KV_OG_RL_PREFIX}${ip}`
+  const val = await kv.get(key)
+  const count = val ? parseInt(val, 10) : 0
+  if (count >= OG_RL_LIMIT) return true
+  await kv.put(key, String(count + 1), { expirationTtl: OG_RL_WINDOW_S })
+  return false
+}
+
 // 1×1 transparent PNG — absolute last resort so /og/* always returns image/png.
 const TINY_PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -145,7 +161,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
 // ── OG image handler ─────────────────────────────────────────────────────────
 
 export async function handleOgImage(
-  _request: Request,
+  request: Request,
   url: URL,
   env: Env,
   ctx: ExecutionContext,
@@ -162,7 +178,8 @@ export async function handleOgImage(
   const kvKey    = `og:v2:e:${seriesId}:${v}`
   const renderUrl = `${SITE_ORIGIN}/og-render/e/${seriesId}`
 
-  // 1. Cache hit
+  // 1. Cache hit — serve from KV without counting against rate limit.
+  //    Cached hits don't use Browser Rendering, so they're cheap.
   const cached = await env.KV.get(kvKey, 'arrayBuffer')
   if (cached) {
     return new Response(cached, {
@@ -174,7 +191,32 @@ export async function handleOgImage(
     })
   }
 
-  // 2. No BROWSER binding — fall back to static home PNG.
+  // 2. Rate-limit uncached render requests (they trigger Browser Rendering).
+  //    Cached hits (above) are exempt — they cost nothing.
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+  if (await isOgRateLimited(env.KV, ip)) {
+    console.log(JSON.stringify({ event: 'og_rate_limited_429', path, ip }))
+    // /og/* must always return image/png — return a small placeholder PNG
+    // with a Retry-After header instead of a JSON 429.
+    const headers = new Headers({
+      'Content-Type':  'image/png',
+      'Retry-After':   String(OG_RL_WINDOW_S),
+      'Cache-Control': 'no-store',
+    })
+    return new Response(
+      new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00,
+        0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+        0x00, 0x00, 0x02, 0x00, 0x01, 0xe2, 0x21, 0xbc, 0x33, 0x00, 0x00, 0x00,
+        0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+      ]),
+      { status: 429, headers },
+    )
+  }
+
+  // 3. No BROWSER binding — fall back to static home PNG.
   //    Wrangler binding key: "browser": {"binding": "BROWSER"}
   if (!env.BROWSER) {
     console.warn('[og-handler] BROWSER binding not configured — serving static home PNG fallback')
