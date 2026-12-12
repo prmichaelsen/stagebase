@@ -13,7 +13,6 @@
  *   series list --needs-note   Alias: list --needs-note
  *   series update              Alias: record-check
  *   series promote             Promote a verified series from pending → active
- *   blocked-social-email       Email admin with blocked social links for manual check
  *   <file.json>                Shorthand for propose <file.json>
  *
  * Global flags: --local   use local D1 (also skips the 2xx URL fetch)
@@ -539,62 +538,11 @@ function cmdSeriesPromote(argv) {
   }))
 }
 
-// ── blocked-social-email ──────────────────────────────────────────────────
-
-async function cmdBlockedSocialEmail(argv) {
-  const inputPath = getArg(argv, '--input')
-  if (!inputPath) {
-    console.error('Usage: blocked-social-email --input findings.json')
-    process.exit(1)
-  }
-
-  let listings
-  try {
-    listings = JSON.parse(readFileSync(inputPath, 'utf8'))
-  } catch (e) {
-    console.error(`Cannot read ${inputPath}: ${e.message}`)
-    process.exit(1)
-  }
-
-  if (!Array.isArray(listings) || listings.length === 0) {
-    console.log('No listings to send.')
-    process.exit(0)
-  }
-
-  if (isLocal()) {
-    console.log(`[dry-run] Would send email for ${listings.length} listing(s):`)
-    listings.forEach(l => console.log(`  ${l.id} — ${l.name} (${l.day})`))
-    process.exit(0)
-  }
-
-  const headers = { 'Content-Type': 'application/json' }
-  if (NOTIFY_SECRET) headers['Authorization'] = `Bearer ${NOTIFY_SECRET}`
-
-  let res
-  try {
-    res = await fetch(`${NOTIFY_API}/api/validator-email`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ listings }),
-    })
-  } catch (e) {
-    console.error(`Request failed: ${e.message}`)
-    process.exit(1)
-  }
-
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.ok) {
-    console.error(`Error ${res.status}: ${data.error ?? 'unknown'}`)
-    process.exit(1)
-  }
-  console.log(`OK — email sent to ${data.sentTo}`)
-}
-
 // ── main ──────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2).filter(a => a !== '--local')
 
-const USAGE = 'Subcommands: list [--needs-source] [--needs-note], propose, record-check [--source-note], series list [--needs-source] [--needs-note], series update, series promote, blocked-social-email --input <file.json>'
+const USAGE = 'Subcommands: list [--needs-source] [--needs-note], propose, record-check [--source-note], series list [--needs-source] [--needs-note], series update, series promote'
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
@@ -610,8 +558,6 @@ if (sub === 'list') {
   cmdPropose(args.slice(1))
 } else if (sub === 'record-check') {
   cmdRecordCheck(args.slice(1))
-} else if (sub === 'blocked-social-email') {
-  cmdBlockedSocialEmail(args.slice(1))
 } else if (sub === 'series') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))
