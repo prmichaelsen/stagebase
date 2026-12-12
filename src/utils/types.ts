@@ -57,6 +57,7 @@ export interface Series {
   status: SeriesStatus
   source_url: string
   last_confirmed_at: number | null
+  source_note: string | null
   created_at: number
   updated_at: number
   // Joined fields (optional — present when queried with venue join)

@@ -22,13 +22,6 @@ export const STATUS_LABEL: Record<string, string> = {
   cancelled:  'Cancelled',
 }
 
-export const STATUS_DESC: Record<string, string> = {
-  confirmed:  'The venue lists this on its own site or calendar, recently checked.',
-  likely:     'We found it on a listing site and it looks consistent.',
-  unverified: 'We found this on a listing site but have not checked the primary source.',
-  cancelled:  'This event has been cancelled or the venue has closed.',
-}
-
 export const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

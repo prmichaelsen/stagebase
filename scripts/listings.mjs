@@ -5,10 +5,12 @@
  * Subcommands:
  *   list                       List series (JSON output)
  *   list --needs-source        Series whose source_url is empty (need backfill)
+ *   list --needs-note          Active series with no source_note (need backfill)
  *   propose                    Propose a new pending series from a JSON file
  *   record-check               Record a validation verdict for a series
  *   series list                Alias: list
  *   series list --needs-source Alias: list --needs-source
+ *   series list --needs-note   Alias: list --needs-note
  *   series update              Alias: record-check
  *   series promote             Promote a verified series from pending → active
  *   <file.json>                Shorthand for propose <file.json>
@@ -23,17 +25,26 @@
  *   · --source-text is always required.
  *   · On --status confirmed or likely, series.source_url is updated to the
  *     primary URL and last_confirmed_at is set.
+ *   · --source-note (optional): one public sentence (1–200 chars) saying where
+ *     this listing comes from and how it was checked. Must not name an aggregator
+ *     domain. Stored in series.source_note and rendered on the detail page.
+ *
+ * propose: series.source_note (optional) may be included in the JSON file.
+ *   Same validation: 1–200 chars, no aggregator domain names.
  *
  * Examples:
  *   node scripts/listings.mjs list --status unverified
  *   node scripts/listings.mjs list --needs-source
+ *   node scripts/listings.mjs list --needs-note
  *   node scripts/listings.mjs list --due-within-days 7
  *   node scripts/listings.mjs propose candidate.json
  *   node scripts/listings.mjs record-check --id s_foo --status likely \
  *     --source-url https://rhythmroom.com/open-mic \
  *     --source-text "every Tuesday, 7pm — from venue website" \
+ *     --source-note "Listed on the venue's events page, checked Dec 12." \
  *     --checked-at 2026-12-11T16:00:00Z
  *   node scripts/listings.mjs series list --needs-source
+ *   node scripts/listings.mjs series list --needs-note
  *   node scripts/listings.mjs series update --id s_foo --status cancelled \
  *     --source-url https://venue.com/events --source-text "venue closed"
  *   node scripts/listings.mjs series promote --id s_81aa4270
@@ -129,6 +140,26 @@ function isAggregatorUrl(url) {
 }
 
 /**
+ * Validate a source_note string.
+ * Rules: 1–200 characters; must not contain an aggregator domain name as a substring.
+ * Returns null on success, or an error string on failure.
+ * Logic lives in src/lib/source-note.ts (tested via vitest).
+ * Duplicated here as a plain JS function to keep the CLI self-contained.
+ */
+function validateSourceNote(note) {
+  if (note == null || note === '') return null  // empty/omitted is allowed
+  const s = String(note).trim()
+  if (s.length < 1) return 'source_note must not be empty if provided'
+  if (s.length > 200) return `source_note exceeds 200 characters (${s.length})`
+  for (const domain of AGGREGATOR_BLOCKLIST) {
+    if (s.toLowerCase().includes(domain)) {
+      return `source_note must not name aggregator domain "${domain}"`
+    }
+  }
+  return null
+}
+
+/**
  * Fetch a URL and return true if the response status is 2xx.
  * Uses curl via execSync to stay synchronous.
  * Returns false on timeout, DNS failure, or non-2xx.
@@ -191,6 +222,8 @@ function cmdList(argv) {
   const skipHosted = argv.includes('--skip-hosted')
   // --needs-source: show series with source_url = '' or NULL; include lead_url column
   const needsSource = argv.includes('--needs-source')
+  // --needs-note: show active series with source_note = '' or NULL
+  const needsNote = argv.includes('--needs-note')
 
   const wheres = [`s.status != 'cancelled'`]  // hide lifecycle-cancelled by default
   if (skipHosted) {
@@ -202,6 +235,11 @@ function cmdList(argv) {
   if (needsSource) {
     // Include only series whose source_url is empty (aggregator was stripped)
     wheres.push(`(s.source_url IS NULL OR s.source_url = '')`)
+  }
+  if (needsNote) {
+    // Include only active series with no source_note yet
+    wheres.push(`s.status = 'active'`)
+    wheres.push(`(s.source_note IS NULL OR s.source_note = '')`)
   }
   if (statusFilter) {
     if (statusFilter === 'unverified') {
@@ -223,7 +261,7 @@ function cmdList(argv) {
 
   const rows = query(`
     SELECT s.id, s.name, s.category, s.status AS lifecycle_status, s.rrule, s.start_time,
-           s.source_url, s.lead_url, s.last_confirmed_at,
+           s.source_url, s.lead_url, s.last_confirmed_at, s.source_note,
            COALESCE(lc.new_status, 'unverified') AS validation_status,
            v.name AS venue_name, v.address, v.city,
            lc.source_url AS last_check_url,
@@ -245,6 +283,9 @@ function cmdList(argv) {
 
   if (needsSource) {
     console.error(`[needs-source] ${rows.length} series have no primary source URL`)
+  }
+  if (needsNote) {
+    console.error(`[needs-note] ${rows.length} active series have no source_note`)
   }
   console.log(JSON.stringify(rows, null, 2))
 }
@@ -275,6 +316,10 @@ function cmdPropose(argv) {
       `Aggregators allowed only as lead_url (never submitted via propose).`
     )
     process.exit(1)
+  }
+  if (series.source_note != null) {
+    const noteErr = validateSourceNote(series.source_note)
+    if (noteErr) { console.error(`series.source_note: ${noteErr}`); process.exit(1) }
   }
   if (!series.rrule) { console.error('series.rrule is required'); process.exit(1) }
 
@@ -308,11 +353,12 @@ function cmdPropose(argv) {
 
   sql.push(`INSERT OR IGNORE INTO series
   (id, venue_id, name, category, tags, rrule, start_time, duration_min, status,
-   source_url, created_at, updated_at)
+   source_url, source_note, created_at, updated_at)
   VALUES (${esc(seriesId)}, ${esc(venueId)}, ${esc(series.name)}, ${esc(series.category)},
           ${esc(series.tags ?? '[]')}, ${esc(series.rrule)}, ${esc(series.start_time ?? null)},
           ${series.duration_min != null ? series.duration_min : 'NULL'}, 'pending',
-          ${esc(series.source_url)}, unixepoch(), unixepoch());`)
+          ${esc(series.source_url)}, ${esc(series.source_note ?? null)},
+          unixepoch(), unixepoch());`)
 
   exec(sql.join('\n'))
   console.log(JSON.stringify({ proposed: true, series_id: seriesId, venue_id: venueId }))
@@ -325,6 +371,7 @@ function cmdRecordCheck(argv) {
   const status = getArg(argv, '--status')
   const sourceUrl = getArg(argv, '--source-url')
   const sourceText = getArg(argv, '--source-text')
+  const sourceNote = getArg(argv, '--source-note')
   const checkedAt = getArg(argv, '--checked-at')
   const checkedBy = getArg(argv, '--checked-by') ?? 'stagebase-validator'
 
@@ -334,6 +381,10 @@ function cmdRecordCheck(argv) {
   }
   if (!sourceUrl) { console.error('--source-url is required'); process.exit(1) }
   if (!sourceText) { console.error('--source-text is required'); process.exit(1) }
+  if (sourceNote != null) {
+    const noteErr = validateSourceNote(sourceNote)
+    if (noteErr) { console.error(`--source-note: ${noteErr}`); process.exit(1) }
+  }
 
   // Guard: reject aggregator URLs — they are leads, not primary evidence.
   if (isAggregatorUrl(sourceUrl)) {
@@ -369,17 +420,26 @@ function cmdRecordCheck(argv) {
   // For 'cancelled': set lifecycle status to 'cancelled' (stops event generation)
   // For 'likely'/'confirmed': update last_confirmed_at AND set series.source_url to
   //   the confirmed primary URL so the site can link to it.
-  // For 'unverified': no lifecycle/confirmed change — just audit
+  // For 'unverified': no lifecycle/confirmed change — just audit.
+  // source_note: always updated when provided, regardless of status.
+  const noteSet = sourceNote != null ? `, source_note = ${esc(sourceNote)}` : ''
   let seriesUpdate
   if (status === 'cancelled') {
-    seriesUpdate = `UPDATE series SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(id)};`
+    seriesUpdate =
+      `UPDATE series SET status = 'cancelled'${noteSet}, updated_at = unixepoch() ` +
+      `WHERE id = ${esc(id)};`
   } else if (['confirmed', 'likely'].includes(status)) {
     seriesUpdate =
       `UPDATE series SET last_confirmed_at = ${checkedAtEpochSql}, ` +
-      `source_url = ${esc(sourceUrl)}, ` +
+      `source_url = ${esc(sourceUrl)}${noteSet}, ` +
       `updated_at = unixepoch() WHERE id = ${esc(id)};`
+  } else if (sourceNote != null) {
+    // unverified with a note: update the note only
+    seriesUpdate =
+      `UPDATE series SET source_note = ${esc(sourceNote)}, updated_at = unixepoch() ` +
+      `WHERE id = ${esc(id)};`
   } else {
-    seriesUpdate = null  // unverified: no series row change needed
+    seriesUpdate = null  // unverified, no note: no series row change needed
   }
 
   // D1 via wrangler --file does not support explicit BEGIN/COMMIT transaction
@@ -484,7 +544,7 @@ const args = process.argv.slice(2).filter(a => a !== '--local')
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
-  console.error('Subcommands: list [--needs-source], propose, record-check, series list [--needs-source], series update, series promote')
+  console.error('Subcommands: list [--needs-source] [--needs-note], propose, record-check [--source-note], series list [--needs-source] [--needs-note], series update, series promote')
   process.exit(1)
 }
 
@@ -507,6 +567,6 @@ if (sub === 'list') {
   cmdPropose(args)
 } else {
   console.error(`Unknown subcommand: ${sub}`)
-  console.error('Subcommands: list [--needs-source], propose, record-check, series list [--needs-source], series update, series promote')
+  console.error('Subcommands: list [--needs-source] [--needs-note], propose, record-check [--source-note], series list [--needs-source] [--needs-note], series update, series promote')
   process.exit(1)
 }

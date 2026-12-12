@@ -10,7 +10,7 @@ import { ClaimSheet } from '~/components/ClaimSheet'
 import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
 } from '~/components/icons'
-import { CAT_LABEL, STATUS_DESC } from '~/lib/labels'
+import { CAT_LABEL } from '~/lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '~/lib/dates'
 import { sourceDomain } from '~/lib/sources'
 import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
@@ -207,7 +207,9 @@ function EventDetail() {
             </div>
           ) : (
             <>
-              <p className="src-why">{STATUS_DESC[status] ?? ''}</p>
+              {series.source_note && (
+              <p className="src-why">{series.source_note}</p>
+            )}
               {series.source_url && (
                 <a className="src-lk" href={series.source_url} target="_blank" rel="noopener noreferrer">
                   <IcoExtLink />
