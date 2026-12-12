@@ -11,6 +11,8 @@
  *   rruleToScheduleRule(rrule, startTime)   — migration helper
  */
 
+import { fmtTime } from './dates'
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 /** Weekly recurrence: every N weeks on one or more weekdays. */
@@ -104,14 +106,6 @@ function weeksSinceEpoch(dateStr: string, epochStr: string): number {
   const [cy, cm, cd] = dateStr.split('-').map(Number)
   const diff = Date.UTC(cy, cm - 1, cd) - Date.UTC(ey, em - 1, ed)
   return Math.round(diff / (7 * 24 * 60 * 60 * 1000))
-}
-
-/** Format HH:MM as "6:30 PM". */
-function fmtTime(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number)
-  const period = h < 12 ? 'AM' : 'PM'
-  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
-  return m === 0 ? `${h12} ${period}` : `${h12}:${String(m).padStart(2,'0')} ${period}`
 }
 
 const DOW_NAME  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']

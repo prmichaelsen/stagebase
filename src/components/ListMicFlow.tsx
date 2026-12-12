@@ -19,6 +19,7 @@ import { DoneState } from './DoneState'
 import { PrimaryButton } from './PrimaryButton'
 import { Field } from './Field'
 import { type ScheduleRule, describeSchedule } from '../lib/schedule'
+import { fmtTime } from '../lib/dates'
 
 // ── Shared types ──────────────────────────────────────────────────────────────
 
@@ -140,7 +141,9 @@ function Step1({
           <b>{schedDesc ?? 'Set the schedule'}</b>
           <span>
             {schedule
-              ? `Sign-up ${schedule.signupTime}. Tap to change.`
+              ? (schedule.signupTime
+                  ? `Sign-up ${fmtTime(schedule.signupTime)}. Tap to change.`
+                  : 'Tap to change.')
               : 'Tap to set the recurring schedule.'}
           </span>
         </div>

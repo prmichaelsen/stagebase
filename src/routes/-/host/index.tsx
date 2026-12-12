@@ -22,6 +22,7 @@ import { IconButton, IcoClose } from '~/components/IconButton'
 import { IcoBack } from '~/components/icons'
 import type { HostSeriesRow } from '~/components/YourMicsCard'
 import type { ReachData } from '~/components/ReachForm'
+import { fmtTime } from '~/lib/dates'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
@@ -85,18 +86,10 @@ function dayFromRrule(rrule: string | null): string {
   return idx !== undefined ? DAY_NAMES[idx] : ''
 }
 
-function fmtTime(t: string | null): string {
-  if (!t) return ''
-  const [h, m] = t.split(':').map(Number)
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  const h12 = h % 12 || 12
-  return m ? `${h12}:${String(m).padStart(2, '0')} ${ampm}` : `${h12} ${ampm}`
-}
-
 function scheduleLine(row: HostSeriesResponse['series'][0]): string {
   const parts = [
     dayFromRrule(row.rrule),
-    fmtTime(row.start_time),
+    row.start_time ? fmtTime(row.start_time) : null,
     `${row.venue_name}, ${row.venue_city}`,
   ].filter(Boolean)
   return parts.join(' · ')

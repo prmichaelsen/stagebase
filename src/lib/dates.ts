@@ -31,16 +31,23 @@ export function parseDateLocal(dateStr: string): { dow: number; dayShort: string
 /**
  * Format a 24h "HH:MM" time string to [display, ampm] tuple.
  * Returns ['TBA', ''] for missing times.
+ * On-the-hour times omit the ":00": "19:00" → ["7", "PM"].
+ * Off-the-hour times include minutes: "18:30" → ["6:30", "PM"].
  */
 export function fmtTimeParts(t: string | null | undefined): [string, string] {
   if (!t) return ['TBA', '']
   const [h, m] = t.split(':').map(Number)
   const ap = h >= 12 ? 'PM' : 'AM'
   const h12 = h % 12 || 12
-  return [`${h12}:${String(m).padStart(2, '0')}`, ap]
+  const hm = m === 0 ? `${h12}` : `${h12}:${String(m).padStart(2, '0')}`
+  return [hm, ap]
 }
 
-/** Format a 24h "HH:MM" time string to a single "12:00 PM" string. */
+/**
+ * Format a 24h "HH:MM" time string to a single human-readable string.
+ * "7 PM" on the hour, "6:30 PM" otherwise.
+ * Returns 'TBA' for missing/null input.
+ */
 export function fmtTime(t: string | null | undefined): string {
   const [hm, ap] = fmtTimeParts(t)
   return ap ? `${hm} ${ap}` : hm

@@ -7,6 +7,7 @@
  */
 
 import { sendEmail, sendSms } from './mandrill'
+import { fmtTime } from './dates'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -70,14 +71,6 @@ function friendlyDate(yyyyMmDd: string): string {
   return `${days[dt.getUTCDay()]} ${months[mo - 1]} ${d}`
 }
 
-/** Human-friendly time, e.g. "7:30 PM". */
-function friendlyTime(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number)
-  const ap = h >= 12 ? 'PM' : 'AM'
-  const h12 = h % 12 || 12
-  return `${h12}:${String(m).padStart(2, '0')} ${ap}`
-}
-
 // ── nanoid (8-char) ───────────────────────────────────────────────────────────
 
 function nanoid8(): string {
@@ -96,7 +89,7 @@ function reminderEmailHtml(opts: {
   unsubUrl: string
 }): string {
   const when = opts.startTime
-    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    ? `${friendlyDate(opts.date)} at ${fmtTime(opts.startTime)}`
     : friendlyDate(opts.date)
   const where = opts.venueName ?? 'your venue'
 
@@ -140,7 +133,7 @@ function reminderEmailText(opts: {
   unsubUrl: string
 }): string {
   const when = opts.startTime
-    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    ? `${friendlyDate(opts.date)} at ${fmtTime(opts.startTime)}`
     : friendlyDate(opts.date)
   const where = opts.venueName ?? 'your venue'
   return [
@@ -161,7 +154,7 @@ function reminderSmsText(opts: {
   unsubUrl: string
 }): string {
   const when = opts.startTime
-    ? `${friendlyDate(opts.date)} at ${friendlyTime(opts.startTime)}`
+    ? `${friendlyDate(opts.date)} at ${fmtTime(opts.startTime)}`
     : friendlyDate(opts.date)
   const where = opts.venueName ? ` @ ${opts.venueName}` : ''
   return `Stagebase: ${opts.eventName} is ${when}${where}. stagebase.app | STOP to unsub`
@@ -247,7 +240,7 @@ export async function runReminderSweep(env: Env): Promise<void> {
     }
     const subject = `Reminder: ${row.series_name} is ${
       row.event_start_time
-        ? `tonight at ${friendlyTime(row.event_start_time)}`
+        ? `tonight at ${fmtTime(row.event_start_time)}`
         : friendlyDate(row.occurrence_date)
     }`
 
@@ -463,7 +456,7 @@ function roundupEmailHtml(opts: {
   }
 
   const rows = opts.events.map(ev => {
-    const when = ev.start_time ? `${fmtDate(ev.date)} · ${friendlyTime(ev.start_time)}` : fmtDate(ev.date)
+    const when = ev.start_time ? `${fmtDate(ev.date)} · ${fmtTime(ev.start_time)}` : fmtDate(ev.date)
     const where = ev.venue_name ? (ev.city ? `${ev.venue_name}, ${ev.city}` : ev.venue_name) : ''
     const url = `https://stagebase.app/-/e/${ev.series_id}`
     return `
@@ -528,7 +521,7 @@ function roundupEmailText(opts: {
     '',
     ...opts.events.map(ev => {
       const when = ev.start_time
-        ? `${fmtDate(ev.date)} at ${friendlyTime(ev.start_time)}`
+        ? `${fmtDate(ev.date)} at ${fmtTime(ev.start_time)}`
         : fmtDate(ev.date)
       const where = ev.venue_name ?? ''
       return `${ev.series_name} — ${when}${where ? ` @ ${where}` : ''}\nhttps://stagebase.app/-/e/${ev.series_id}`

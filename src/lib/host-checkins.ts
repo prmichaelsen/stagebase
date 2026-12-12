@@ -17,6 +17,7 @@
  */
 
 import { sendEmail } from './mandrill'
+import { fmtTime } from './dates'
 
 // ── Time helpers (America/Phoenix, UTC-7, no DST) ─────────────────────────────
 
@@ -39,15 +40,6 @@ function friendlyDate(yyyyMmDd: string): string {
   const [y, mo, d] = yyyyMmDd.split('-').map(Number)
   const dt = new Date(Date.UTC(y, mo - 1, d, 12))
   return `${days[dt.getUTCDay()]} ${months[dt.getUTCMonth()]} ${dt.getUTCDate()}`
-}
-
-/** "6:30 PM" from "18:30" */
-function fmt12h(hhmm: string | null): string | null {
-  if (!hhmm) return null
-  const [h, m] = hhmm.split(':').map(Number)
-  const period = h < 12 ? 'AM' : 'PM'
-  const h12 = h % 12 || 12
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -152,7 +144,7 @@ export async function runHostCheckinSweep(env: Env): Promise<void> {
 
       const dateLabel   = friendlyDate(yesterday)
       const nextDateLabel = friendlyDate(weekAhead)
-      const timeLabel   = fmt12h(hs.start_time)
+      const timeLabel   = hs.start_time ? fmtTime(hs.start_time) : null
       const nextLine    = timeLabel
         ? `${nextDateLabel}, ${timeLabel} as usual`
         : nextDateLabel
@@ -211,7 +203,7 @@ export async function runHostCheckinSweep(env: Env): Promise<void> {
       `).bind(tokenId, hs.host_id, hs.series_id, weekAhead, expiresAt).run()
 
       const dateLabel = friendlyDate(weekAhead)
-      const timeLabel = fmt12h(hs.start_time)
+      const timeLabel = hs.start_time ? fmtTime(hs.start_time) : null
       const nextLine  = timeLabel
         ? `${dateLabel}, ${timeLabel} as usual`
         : dateLabel

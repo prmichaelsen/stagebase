@@ -13,7 +13,7 @@ import {
   IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
 } from '../components/icons'
 import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
-import { todayPhoenix, formatSearchDate } from '../lib/dates'
+import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
 import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
 
@@ -54,13 +54,6 @@ function parseShape(s: string): React.CSSProperties {
     obj[k] = decl.slice(idx + 1).trim()
   }
   return obj as React.CSSProperties
-}
-
-function fmtTimeParts(t: string): [string, string] {
-  const [h, m] = t.split(':').map(Number)
-  const ap = h >= 12 ? 'PM' : 'AM'
-  const h12 = h % 12 || 12
-  return [`${h12}:${String(m).padStart(2, '0')}`, ap]
 }
 
 // ── Event Card ───────────────────────────────────────────────────────────────

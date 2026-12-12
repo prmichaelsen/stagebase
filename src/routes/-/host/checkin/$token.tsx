@@ -13,6 +13,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { getCheckinTokenFn } from '~/utils/serverFns'
+import { fmtTime } from '~/lib/dates'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
@@ -40,15 +41,6 @@ function friendlyDate(yyyyMmDd: string): string {
   const [y, mo, d] = yyyyMmDd.split('-').map(Number)
   const dt = new Date(Date.UTC(y, mo - 1, d, 12))
   return `${days[dt.getUTCDay()]} ${months[dt.getUTCMonth()]} ${dt.getUTCDate()}`
-}
-
-/** "6:30 PM" from "18:30" */
-function fmt12h(hhmm: string | null): string | null {
-  if (!hhmm) return null
-  const [h, m] = hhmm.split(':').map(Number)
-  const period = h < 12 ? 'AM' : 'PM'
-  const h12 = h % 12 || 12
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`
 }
 
 /** Human-readable status sentence for the SENT screen */
@@ -180,7 +172,7 @@ function CheckinPage() {
   const data            = result.data!
   const occurrenceDate  = data.occurrence_date
   const dateLabel       = friendlyDate(occurrenceDate)
-  const timeLabel       = fmt12h(data.start_time)
+  const timeLabel       = data.start_time ? fmtTime(data.start_time) : null
   const happeningLine   = timeLabel ? `${dateLabel}, ${timeLabel} as usual` : dateLabel
 
   const handleSubmit = async () => {
