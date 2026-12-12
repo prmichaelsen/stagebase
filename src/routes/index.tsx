@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/StatusBadge'
 // ChatPanel is now in __root.tsx — chat state lifted to root layout
 import { SuggestionSheet } from '../components/SuggestionSheet'
 import { RemindMeSheet } from '../components/RemindMeSheet'
+import { AddToCalendarSheet } from '../components/AddToCalendarSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
@@ -59,10 +60,11 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, onRemind,
+  event, idx, onRemind, onCalendar,
 }: {
   event: Event; idx: number; smsEnabled: boolean
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
+  onCalendar: (eventId: string, eventName: string, eventDate: string, startTime: string | null) => void
 }) {
   const navigate = useNavigate()
   const [hm, ap] = event.start_time ? fmtTimeParts(event.start_time) : ['TBA', '']
@@ -105,9 +107,12 @@ function EventCard({
         <StatusBadge status={event.status} />
       </div>
       <div className="acts">
-        <a className="act-btn" href={`/api/events/${event.id}/gcal`} target="_blank" rel="noreferrer">
+        <button
+          type="button"
+          onClick={() => onCalendar(event.id, event.name, event.date, event.start_time ?? null)}
+        >
           <IcoCal /> Add to calendar
-        </a>
+        </button>
         <button
           type="button"
           onClick={() => onRemind(event.series_id ?? '', event.name, event.date)}
@@ -209,6 +214,9 @@ function Home() {
   const [suggestOpen, setSuggestOpen]     = useState(false)
   const [remindState, setRemindState]     = useState<{
     seriesId: string; seriesName: string; nextDate: string | null
+  } | null>(null)
+  const [calendarState, setCalendarState] = useState<{
+    eventId: string; eventName: string; eventDate: string; startTime: string | null
   } | null>(null)
   const [showUnverified, setShowUnverified] = useState(false)
 
@@ -399,6 +407,7 @@ function Home() {
                       key={e.id} event={e} idx={i}
                       smsEnabled={smsEnabled}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
+                      onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                     />
                   ))}
                 </Fragment>
@@ -408,6 +417,7 @@ function Home() {
                   key={e.id} event={e} idx={i}
                   smsEnabled={smsEnabled}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
+                  onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                 />
               ))
           }
@@ -422,6 +432,15 @@ function Home() {
           nextDate={remindState.nextDate}
           smsEnabled={smsEnabled}
           onClose={() => setRemindState(null)}
+        />
+      )}
+      {calendarState && (
+        <AddToCalendarSheet
+          eventId={calendarState.eventId}
+          eventName={calendarState.eventName}
+          eventDate={calendarState.eventDate}
+          eventStartTime={calendarState.startTime}
+          onClose={() => setCalendarState(null)}
         />
       )}
 

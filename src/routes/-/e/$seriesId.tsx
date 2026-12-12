@@ -5,6 +5,7 @@ import { StatusBadge } from '~/components/StatusBadge'
 // ChatPanel is now in __root.tsx — chat state lifted to root layout
 import { CorrectionSheet } from '~/components/CorrectionSheet'
 import { RemindMeSheet } from '~/components/RemindMeSheet'
+import { AddToCalendarSheet } from '~/components/AddToCalendarSheet'
 import { ClaimRow } from '~/components/ClaimRow'
 import { ClaimSheet } from '~/components/ClaimSheet'
 import {
@@ -12,7 +13,6 @@ import {
 } from '~/components/icons'
 import { CAT_LABEL } from '~/lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '~/lib/dates'
-import { sourceDomain } from '~/lib/sources'
 import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
 import { fmtAddressCity } from '~/lib/venues'
 
@@ -175,6 +175,7 @@ function EventDetail() {
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [remindOpen, setRemindOpen]         = useState(false)
   const [claimOpen, setClaimOpen]           = useState(false)
+  const [calendarOpen, setCalendarOpen]     = useState(false)
 
   if (!series) return <NotFound />
 
@@ -189,9 +190,7 @@ function EventDetail() {
       })()
     : rruleRecurrenceLabel(series.rrule)
   const futureDates = upcoming.slice(1, 4)
-  const srcDomain  = sourceDomain(series.source_url)
   const checkedDate = fmtCheckedDate(series.last_confirmed_at)
-  const calLink    = nextEvent ? `/api/events/${nextEvent.id}/gcal` : null
 
   // Address display: venue name on its own line, then address without stray separator.
   const hasName    = Boolean(series.venue_name)
@@ -239,10 +238,14 @@ function EventDetail() {
 
       <div className="det-body">
         <div className="det-acts">
-          {calLink ? (
-            <a className="det-btn det-btn-pri" href={calLink} target="_blank" rel="noreferrer">
+          {nextEvent ? (
+            <button
+              type="button"
+              className="det-btn det-btn-pri"
+              onClick={() => setCalendarOpen(true)}
+            >
               <IcoCal />Add to calendar
-            </a>
+            </button>
           ) : (
             <span className="det-btn det-btn-pri det-btn-disabled">
               <IcoCal />Add to calendar
@@ -363,6 +366,15 @@ function EventDetail() {
           nextDate={nextEvent?.date ?? null}
           smsEnabled={smsEnabled}
           onClose={() => setRemindOpen(false)}
+        />
+      )}
+      {calendarOpen && nextEvent && (
+        <AddToCalendarSheet
+          eventId={nextEvent.id}
+          eventName={series.name}
+          eventDate={nextEvent.date}
+          eventStartTime={nextEvent.start_time ?? null}
+          onClose={() => setCalendarOpen(false)}
         />
       )}
       {claimOpen && (
