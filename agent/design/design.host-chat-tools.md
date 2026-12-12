@@ -1,7 +1,7 @@
 <!-- @scry.entry
 id: design.host-chat-tools~3a4b9d13
 kind: design
-status: draft
+status: active
 weight: 0.8
 tags:
   - "topic:stagebase"
@@ -12,6 +12,10 @@ tags:
   - "tool-use"
   - "topic:host"
   - "host"
+  - "topic:mcp"
+  - "mcp"
+  - "topic:api"
+  - "api"
   - "scope:design"
   - "design"
 summary: >
@@ -20,24 +24,40 @@ summary: >
   tool use, MCP server, structured JSON actions). Recommends structured
   actions (option C) as Phase 1 MVP and native tool use (option A) for
   Phase 2. Covers tool set, auth/safety, UX, read-only search tools,
-  and phased effort estimates. Also: host chat tools, MCP connector,
-  tool use, function calling, structured actions, confirm card,
-  skip date, pause series, ask stagebase tools design.
+  and phased effort estimates. Section 8 (addendum): one tool registry
+  pattern (all surfaces are thin adapters over one definition), openness
+  and provenance stance (CC BY 4.0, source_url/last_confirmed_at on
+  every listing), public read-only MCP server design (/mcp Streamable
+  HTTP, 3 tools, no auth for reads, list on mcp.so), developer API
+  design (document existing GET /api/* as v1, add OpenAPI spec, CORS,
+  cache headers, no keys for reads), and what NOT to build until demand
+  signals arrive. Also: host chat tools, MCP connector, tool use,
+  function calling, structured actions, confirm card, skip date, pause
+  series, ask stagebase tools design, tool registry, public MCP server,
+  developer API, openapi, CC BY 4.0, data license, provenance.
 rationale: >
   Without this, the Ask Stagebase chat is read-only: hosts cannot
   manage their listings through the assistant. This design establishes
   the mechanism, the safe tool set, and the build order before any
-  code is written.
+  code is written. Section 8 adds the tool-registry pattern and public
+  integration surfaces so the Phase 1 build is shaped correctly from
+  the start.
 applies: >
   building host management tools for chat, adding tool use to
   Ask Stagebase, designing confirm UX for chat actions, evaluating
-  MCP server for Stagebase
+  MCP server for Stagebase, designing public MCP server, documenting
+  developer API, choosing data license for open listing data
 seeded_questions:
   - "How should Ask Stagebase support host actions?"
   - "Should we use MCP or native tool use for chat tools?"
   - "What tools should hosts be able to use in chat?"
   - "How do we keep chat actions safe from prompt injection?"
   - "host chat tool use design stagebase"
+  - "Should Stagebase have a public MCP server?"
+  - "What is the Stagebase developer API?"
+  - "What data license should Stagebase use?"
+  - "One tool registry for chat and MCP and REST"
+  - "stagebase mcp server developer api openapi"
 @scry.entry.end -->
 
 # Design: Host Chat Tools for Ask Stagebase
@@ -492,6 +512,153 @@ pick, then build.
 
 ---
 
+## 8. Tool registry, public MCP server, and developer API
+
+**Author:** stagebase-worker (instance n=2), addendum 2026-12-12
+**Directive source:** originator, verbatim: "also what do you think about
+a stagebase mcp server lmao for agent integration maybe even a developer
+api" / "we dont aggregate from aggregates, only primary sources. therefore
+its ok to share what we have with others. we're not data hogs tbh."
+**Status:** design only — build nothing from this section now.
+
+---
+
+### 8.1 One tool registry
+
+All four surfaces (host chat, public search, remote MCP, REST API) are
+thin adapters over one central definition per operation:
+
+```
+┌────────────────────────────────────────────────────┐
+│                   Tool Registry                     │
+│  name | input_schema | auth_level | handler         │
+└────────────────────────────────────────────────────┘
+      │            │            │            │
+  Chat API     tool_use      /mcp         /api/v1
+  system       injection    (MCP)         (REST)
+  prompt        (Phase 2)   server        OpenAPI
+```
+
+Auth levels: `public` (no session), `host` (approved claim required),
+`admin` (future). The registry decides what a surface exposes — the chat
+Worker injects only public + host tools; the MCP server exposes only
+public tools; the REST API documents only public routes.
+
+The recommended Phase 1 build (Section 7) should define its two actions
+(`skip_date`, `confirm_happening`) in a registry module from the start,
+even if the registry is a plain TS object in `src/lib/tools/`. Avoids
+duplication when Phase 2 and the MCP server arrive.
+
+---
+
+### 8.2 Openness and provenance
+
+Stagebase only uses primary sources (venues' own sites, Eventbrite). It
+does not re-aggregate from aggregators. The data can be shared freely
+without data-laundering concerns.
+
+Every listing returned by any public surface carries:
+
+- `status` — `confirmed`, `likely`, `unverified`, or `cancelled`
+- `source_url` — the primary source page used to verify this listing
+- `source_note` — human-readable description of the source
+- `last_confirmed_at` — ISO timestamp of the last check
+
+This provenance travels with the data so downstream consumers can judge
+each listing independently.
+
+**Data license:** CC BY 4.0. It requires attribution but not share-alike
+(ODbL requires derivatives to remain open, which complicates commercial
+use and is unnecessary here). Declare it in the page footer, as a
+`License` response header on all public GET routes, and in the OpenAPI
+spec `info.license` field. Attribution is requested ("Data from
+Stagebase"), not enforced by any technical or legal mechanism.
+No anti-mirroring terms. The more places the data lives, the better for
+performers.
+
+---
+
+### 8.3 Public MCP server
+
+A read-only MCP server at `/mcp` on the existing Worker (Streamable HTTP
+transport — stateless per request, no WebSocket). No separate Worker
+needed at this scale.
+
+**Initial tool set (3 tools):**
+
+| Tool                   | Input                             |
+|------------------------|-----------------------------------|
+| `search_mics`          | query?, date?, category?, city?   |
+| `get_listing`          | series_id                         |
+| `list_next_occurrences`| series_id, n? (default 5)         |
+
+Returns verified listings (`confirmed`/`likely`) by default;
+`include_unverified=true` opt-in matches the home page policy.
+
+**Auth:** none for reads. Rate-limited via the per-IP KV limits being
+added by n=4 (same limits as `/api/*`). Write tools come later with
+OAuth Bearer tokens issued on the host portal.
+
+**Discovery:**
+- List on [mcp.so](https://mcp.so) — the community MCP server directory.
+  Requires a public endpoint and a name, nothing else.
+- Add a `/.well-known/mcp.json` manifest so Claude Desktop's auto-
+  discovery can find it once that standard ships.
+- Document it in `README.md` and the developer API page.
+
+---
+
+### 8.4 Developer API
+
+The existing public GET routes are a de facto v1 API. Making that
+explicit costs one artifact (OpenAPI spec) and a naming commitment:
+
+**Public read routes to document as v1:**
+
+| Route                     | Returns                              |
+|---------------------------|--------------------------------------|
+| `GET /api/events`         | Occurrences, filters: date, category |
+| `GET /api/events/:id`     | Single occurrence                    |
+| `GET /api/events/:id/ics` | iCalendar file download              |
+| `GET /api/venues`         | Venue list                           |
+| `GET /api/series`         | Series list                          |
+| `GET /api/categories`     | Category list                        |
+
+**What to add:**
+- `GET /api/openapi.json` — OpenAPI 3.1 spec (hand-written, ~100 lines).
+  Stable field names. Documents `status`, `source_url`, `source_note`,
+  `last_confirmed_at` on every listing.
+- `Cache-Control: public, max-age=300` on all GET routes (5-min CDN
+  cache; Cloudflare already caches at the edge, this makes it explicit).
+- CORS: confirm `Access-Control-Allow-Origin: *` is set on GET routes
+  (verify in `api-handler.ts`; it is probably not set today).
+- Versioning: no `/api/v1/` prefix now. When a breaking change arrives,
+  add `/api/v2/` and keep v1 alive for 6 months. Document the policy.
+- **No API keys for reads.** Per-IP rate limits are the only gate.
+  Keys are more friction than value at 24 listings in one city.
+
+---
+
+### 8.5 What not to build yet
+
+With 24 active listings in one metro today, the demand signal is not
+present. Specifically avoid:
+
+- **Write MCP tools.** Host OAuth for external clients is the blocker.
+  Build when a host asks to manage their mics from Claude Desktop.
+- **Vector/semantic search.** The listing count doesn't warrant the
+  Vectorize index; FTS on D1 is more than enough.
+- **Developer keys + quotas.** Per-IP limits are sufficient. Add keys
+  when a developer is hitting those limits.
+- **Separate `mcp.stagebase.app` Worker.** Route `/mcp` on the main
+  Worker until traffic justifies a split.
+
+**Signal to watch:** 3 or more developers mention the API in the same
+month, or a host requests external Claude client access. Either is a
+sufficient trigger to start the MCP server build.
+
+---
+
 ## External sources
 
 - Anthropic tool use overview:
@@ -503,3 +670,6 @@ pick, then build.
 - MCP connector beta header: `mcp-client-2025-11-20`
 - Supported models for MCP connector include claude-haiku-5-5
   (confirmed in docs feature metadata, fetched 2026-12-12)
+- MCP server directory: https://mcp.so (fetched 2026-12-12)
+- Creative Commons CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+- Open Database License ODbL: https://opendatacommons.org/licenses/odbl/
