@@ -14,6 +14,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { renderEventCard } from './og-render'
+import { renderEventSquareCard } from './og-render-square'
 
 const BASE = {
   category:   'comedy_mic',
@@ -88,5 +89,92 @@ describe('renderEventCard — font-fit script', () => {
   it('h1 CSS uses max-height instead of old 10ch cap', () => {
     const html = renderEventCard({ ...BASE, name: 'Ugly Sweater Open Mic' })
     expect(html).toContain('max-height:227px')
+  })
+})
+
+// ── renderEventSquareCard ────────────────────────────────────────────────────
+
+const SQ_BASE = {
+  name:         'Yucca Tap Room Open Mic',
+  category:     'music_mic',
+  venue_name:   'Yucca Tap Room',
+  venue_city:   'Tempe',
+  date:         '2026-12-14',  // Monday
+  start_time:   '21:00',
+  status:       'confirmed',
+  cost_kind:    'free' as const,
+  cover_amount: null,
+}
+
+describe('renderEventSquareCard — dimensions and structure', () => {
+  it('declares 1080x1080 body', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('width:1080px')
+    expect(html).toContain('height:1080px')
+  })
+
+  it('day name appears in correct all-caps form', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    // date 2026-12-15 is a Monday
+    expect(html).toContain('MONDAY')
+  })
+
+  it('event name is present (HTML-escaped as written)', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('Yucca Tap Room Open Mic')
+  })
+
+  it('venue city is uppercased', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('TEMPE')
+  })
+
+  it('FREE price label for cost_kind=free', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('FREE')
+  })
+
+  it('TICKETS label for cost_kind=purchase', () => {
+    const html = renderEventSquareCard({ ...SQ_BASE, cost_kind: 'purchase', cover_amount: null })
+    expect(html).toContain('TICKETS')
+  })
+
+  it('COVER label with amount', () => {
+    const html = renderEventSquareCard({ ...SQ_BASE, cost_kind: 'cover', cover_amount: 5 })
+    expect(html).toContain('COVER')
+    expect(html).toContain('$5')
+  })
+
+  it('no price block when cost_kind is null', () => {
+    const html = renderEventSquareCard({ ...SQ_BASE, cost_kind: null, cover_amount: null })
+    expect(html).not.toContain('class="price"')
+  })
+
+  it('confirmed status has confirmed dot class', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('sdot confirmed')
+    expect(html).toContain('CONFIRMED')
+  })
+
+  it('likely status has likely dot class', () => {
+    const html = renderEventSquareCard({ ...SQ_BASE, status: 'likely' })
+    expect(html).toContain('sdot likely')
+    expect(html).toContain('LIKELY')
+  })
+
+  it('stagebase.app branding present', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('stagebase.app')
+  })
+
+  it('font-fit script sets data-ready', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain("dataset.ready='1'")
+  })
+
+  it('no ADD TO CALENDAR or REMIND ME text', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).not.toContain('ADD TO CALENDAR')
+    expect(html).not.toContain('REMIND ME')
   })
 })

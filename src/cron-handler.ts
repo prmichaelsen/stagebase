@@ -24,7 +24,7 @@ import { runHostCheckinSweep } from './lib/host-checkins'
 import { bskyCreateSession, bskyUploadBlob, bskyCreatePost } from './lib/bsky'
 
 export interface BskyDailyResult {
-  postUri?: string
+  postUris?: string[]
   skipped?: string
   error?: string
 }
@@ -226,11 +226,24 @@ export async function runCron(env: Env): Promise<void> {
 
 const BSKY_RENDER_ORIGIN = 'https://stagebase.app'
 
+const DAYS_BSKY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+
+function fmtBskyTime(t: string): string {
+  const [h, m] = t.split(':').map(Number)
+  const ap = h >= 12 ? 'pm' : 'am'
+  const h12 = h % 12 || 12
+  return `${h12}${m ? `:${String(m).padStart(2,'0')}` : ''}${ap}`
+}
+
 type BskyEventRow = {
-  name: string
-  start_time: string | null
-  category: string
-  venue_name: string
+  name:         string
+  start_time:   string | null
+  category:     string
+  venue_name:   string
+  venue_city:   string
+  status:       string
+  cost_kind:    string | null
+  cover_amount: number | null
 }
 
 /**
@@ -261,13 +274,17 @@ export async function runBskyDailyPost(
   console.log(JSON.stringify({ event: 'bsky_start', date: today }))
 
   // 1. Query today's events from D1 (up to 8, non-cancelled)
+  //    Includes venue city, event status, and series cost info for the square card.
   let events: BskyEventRow[] = []
   try {
     const { results } = await env.DB
       .prepare(`
-        SELECT e.name, e.start_time, e.category, v.name AS venue_name
+        SELECT e.name, e.start_time, e.category, e.status,
+               v.name AS venue_name, v.city AS venue_city,
+               s.cost_kind, s.cover_amount
         FROM events e
         JOIN venues v ON v.id = e.venue_id
+        LEFT JOIN series s ON s.id = e.series_id
         WHERE e.date = ? AND e.status != 'cancelled'
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 8
@@ -286,21 +303,22 @@ export async function runBskyDailyPost(
     return { skipped: 'no events today' }
   }
 
-  // 2. Render the daily card via Browser Rendering
-  const renderUrl = `${BSKY_RENDER_ORIGIN}/og-render/daily?date=${today}`
-  let png: ArrayBuffer
+  // 2. Render one square card per event via Browser Rendering (single browser session)
+  const pngs: ArrayBuffer[] = []
   try {
     const browser = await puppeteer.launch(env.BROWSER)
     try {
       const page = await browser.newPage()
-      await page.setViewport({ width: 1200, height: 630 })
-      await page.goto(renderUrl, { waitUntil: 'networkidle0', timeout: 20_000 })
-      // Wait for data-ready="1" (set by renderDailyCard's inline script)
-      await page.waitForFunction(
-        `document.documentElement.dataset.ready==='1'`,
-        { timeout: 5_000 },
-      ).catch(() => {})
-      png = await page.screenshot({ type: 'png' }) as unknown as ArrayBuffer
+      await page.setViewport({ width: 1080, height: 1080 })
+      for (let i = 0; i < events.length; i++) {
+        const renderUrl = `${BSKY_RENDER_ORIGIN}/og-render/event-square?date=${today}&idx=${i}`
+        await page.goto(renderUrl, { waitUntil: 'networkidle0', timeout: 20_000 })
+        await page.waitForFunction(
+          `document.documentElement.dataset.ready==='1'`,
+          { timeout: 5_000 },
+        ).catch(() => {})
+        pngs.push(await page.screenshot({ type: 'png' }) as unknown as ArrayBuffer)
+      }
     } finally {
       await browser.close()
     }
@@ -310,22 +328,30 @@ export async function runBskyDailyPost(
     return { error: `render failed: ${msg}` }
   }
 
-  // 3. Auth + upload + post
+  // 3. Auth once, then upload + post one per event with a small inter-post delay
   try {
     const session = await bskyCreateSession(env.BSKY_HANDLE, env.BSKY_APP_PASSWORD)
-    const blobRef = await bskyUploadBlob(session.accessJwt, png)
+    const dayName = DAYS_BSKY[new Date(today + 'T12:00:00').getDay()]
+    const postUris: string[] = []
 
-    const count = events.length
-    const text = count === 1
-      ? `1 open mic tonight in the Valley 🎤 stagebase.app`
-      : `${count} open mics tonight in the Valley 🎤 stagebase.app`
+    for (let i = 0; i < pngs.length; i++) {
+      const e = events[i]
+      const blobRef = await bskyUploadBlob(session.accessJwt, pngs[i])
 
-    const preview = events.slice(0, 3).map(e => e.name).join(', ')
-    const altText = `Tonight's open mics in the Valley: ${preview}${count > 3 ? ' and more' : ''}`
+      const time  = e.start_time ? fmtBskyTime(e.start_time) : ''
+      const venue = [e.venue_name, e.venue_city].filter(Boolean).join(', ')
+      const text  = `${dayName} in the Valley: ${e.name} at ${venue}${time ? ' — ' + time : ''} 🎤 stagebase.app`
+      const alt   = `${e.name} at ${venue}${time ? ' at ' + time : ''} — ${dayName} open mic. stagebase.app`
 
-    const postUri = await bskyCreatePost(session, text, blobRef, altText)
-    console.log(JSON.stringify({ event: 'bsky_post_ok', postUri, count, date: today }))
-    return { postUri }
+      const uri = await bskyCreatePost(session, text, blobRef, alt)
+      postUris.push(uri)
+      console.log(JSON.stringify({ event: 'bsky_post_ok', postUri: uri, idx: i, name: e.name, date: today }))
+
+      // 1-second pause between posts to avoid triggering rate-limit heuristics
+      if (i < pngs.length - 1) await new Promise(r => setTimeout(r, 1_000))
+    }
+
+    return { postUris }
   } catch (err) {
     const msg = String(err)
     console.error(JSON.stringify({ event: 'bsky_post_failed', error: msg }))

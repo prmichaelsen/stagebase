@@ -26,6 +26,7 @@
 
 import puppeteer from '@cloudflare/puppeteer'
 import { renderHomeCard, renderEventCard, renderDailyCard, type DailyCardEvent } from './og-render'
+import { renderEventSquareCard, type EventSquareCardData } from './og-render-square'
 
 const SITE_ORIGIN = 'https://stagebase.app'
 const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
@@ -180,6 +181,38 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
     }
 
     return new Response(renderDailyCard(events, date), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  }
+
+  // /og-render/event-square?date=YYYY-MM-DD&idx=N — per-event square card
+  if (path === '/og-render/event-square') {
+    const date = url.searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
+    const idx  = parseInt(url.searchParams.get('idx') ?? '0', 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(idx) || idx < 0) {
+      return new Response('Bad params', { status: 400 })
+    }
+    const row = await env.DB
+      .prepare(`
+        SELECT e.name, e.category, e.start_time, e.status,
+               v.name AS venue_name, v.city AS venue_city,
+               s.cost_kind, s.cover_amount
+        FROM events e
+        JOIN venues v ON v.id = e.venue_id
+        LEFT JOIN series s ON s.id = e.series_id
+        WHERE e.date = ? AND e.status != 'cancelled'
+        ORDER BY e.start_time ASC NULLS LAST
+        LIMIT 1 OFFSET ?
+      `)
+      .bind(date, idx)
+      .first<EventSquareCardData & { date?: never }>()
+
+    if (!row) {
+      return new Response('Event not found', { status: 404 })
+    }
+
+    const html = renderEventSquareCard({ ...row, date })
+    return new Response(html, {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     })
   }
