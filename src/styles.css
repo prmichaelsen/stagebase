@@ -416,8 +416,17 @@ header.top {
   font: 400 19px / 1 var(--font-display); text-transform: uppercase;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: -5px 4px 0 var(--ink2); transform: rotate(-8deg);
+  /* smooth shrink/grow on mobile scroll */
+  transition: width .25s ease, height .25s ease, font-size .25s ease, gap .25s ease;
+  overflow: hidden;
 }
-.ask svg { width: 24px; height: 24px }
+.ask svg { width: 24px; height: 24px; flex: none; transition: none }
+/* On phones, shrink to icon-only while page scrolls down */
+@media (max-width: 599px) {
+  .ask.ask-shrunk {
+    width: 56px; height: 56px; font-size: 0; gap: 0;
+  }
+}
 button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-offset: 2px }
 
 /* ── Chat overlay ────────────────────────────────────────────────────── */
@@ -674,7 +683,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 
 /* ── SiteFooter ───────────────────────────────────────────────────────── */
 .site-footer {
-  text-align: center; padding: 24px 20px 112px; /* 112px clears the floating Ask btn (88px + 14px bottom + 10px gap) */
+  text-align: center; padding: 24px 20px 118px; /* 118px clears the floating Ask btn (88px + 14px bottom + 16px gap) */
   font-size: 14px; color: var(--muted); font-family: var(--font-body);
 }
 .site-footer a { color: var(--ink1); text-decoration: underline; text-underline-offset: 3px }
@@ -975,7 +984,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 
 /* ── Policy pages (/terms, /privacy) ─────────────────────────────────── */
-.policy-page { padding-top: 32px; padding-bottom: 80px }
+.policy-page { padding-top: 32px; padding-bottom: 118px /* clears Ask btn (88+14+16) */ }
 .policy-body { max-width: 680px }
 .policy-title {
   font-family: var(--font-display); font-size: 32px; text-transform: uppercase;
@@ -1060,7 +1069,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 
 /* Adjust policy-page padding when using page-col instead of .wrap */
-.page-col.policy-page { padding-top: 32px; padding-bottom: 80px }
+.page-col.policy-page { padding-top: 32px; padding-bottom: 118px /* clears Ask btn (88+14+16) */ }
 
 /* ── Sheets → centered dialogs at ≥720px ─────────────────────────────── */
 
