@@ -7,7 +7,7 @@ import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
 import { runCron, runBskyDailyPost } from './cron-handler'
 import { runReminderSweep, runWeeklyRoundupSweep } from './lib/reminders'
-import { runFeedbackForwardSweep } from './lib/feedback-forward'
+import { runFeedbackForwardSweep, runSubmissionForwardSweep } from './lib/feedback-forward'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
 
 declare global {
@@ -167,9 +167,10 @@ export default {
 
   async scheduled(controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): Promise<void> {
     if (controller.cron === '*/15 * * * *') {
-      // 15-minute cron: reminder sweep + feedback forward sweep (both fast)
+      // 15-minute cron: reminder sweep + forward sweeps (all fast)
       ctx.waitUntil(runReminderSweep(env))
       ctx.waitUntil(runFeedbackForwardSweep(env))
+      ctx.waitUntil(runSubmissionForwardSweep(env))
     } else if (controller.cron === '0 14 * * *') {
       // 7am MST cron: Bluesky daily "Tonight in the Valley" post
       ctx.waitUntil(runBskyDailyPost(env).then(() => {}))

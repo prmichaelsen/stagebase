@@ -26,7 +26,9 @@ import { genId } from './utils/nanoid'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
 import {
   forwardFeedbackToReflect,
+  forwardSubmissionToReflect,
   type FeedbackForwardRow,
+  type ListingSubmissionRow,
 } from './lib/feedback-forward'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
@@ -524,7 +526,7 @@ export async function handleApi(
 
   // POST /api/list-mic — submit a new host listing (pending approval)
   if (path === '/api/list-mic' && request.method === 'POST') {
-    return handleListMic(request, env)
+    return handleListMic(request, env, ctx)
   }
 
   // GET /api/host/me — return the authenticated host's profile
@@ -1308,7 +1310,7 @@ async function handleDescribeListing(request: Request, env: Env): Promise<Respon
 
 // ── List mic (create pending listing) ─────────────────────────────────────────
 
-async function handleListMic(request: Request, env: Env): Promise<Response> {
+async function handleListMic(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   let body: {
     name?: string; venue?: string; category?: string
     schedule_rule?: Record<string, unknown>
@@ -1417,6 +1419,39 @@ async function handleListMic(request: Request, env: Env): Promise<Response> {
          (id, host_id, series_id, role, method, status, created_at)
        VALUES (?,?,?,?,?,?,?)`
     ).bind(claimId, resolvedHostId, seriesId, 'host', proveMethod, 'pending', now).run()
+
+    // Build a plain-text details summary (host email/phone values never included).
+    const detailParts: string[] = []
+    if (details.description) detailParts.push(String(details.description))
+    const costLabel = details.costKind === 'cover'
+      ? `Cover: ${details.coverAmount ?? '?'}`
+      : details.costKind === 'purchase'
+        ? `Purchase required: ${details.purchaseText ?? ''}`
+        : 'Free'
+    detailParts.push(`Cost: ${costLabel}`)
+    if (details.setMinutes) detailParts.push(`Set: ${details.setMinutes} min`)
+    else if (details.setSongs) detailParts.push(`Set: ${details.setSongs} songs`)
+    if (details.bringer) detailParts.push(`Bringer: yes${details.bringerCount ? ` (${details.bringerCount})` : ''}`)
+    if (details.clean) detailParts.push('Clean mic')
+    if (details.doBetter) detailParts.push('Do Better Comedy guidelines')
+    if (details.notes) detailParts.push(`Notes: ${String(details.notes).slice(0, 300)}`)
+    const detailsText = detailParts.join(' | ')
+
+    // Forward submission to reflect in the background — never delays the
+    // host's response or turns a forward failure into a submission failure.
+    const submissionRow: ListingSubmissionRow = {
+      series_id:     seriesId,
+      series_name:   name,
+      venue_name:    venueName,
+      city:          venueCity,
+      category:      catDb,
+      rule_json:     ruleJson,
+      details_text:  detailsText,
+      has_host_email: hostEmail ? 1 : 0,
+      has_host_phone: hostPhone ? 1 : 0,
+      created_at:    now,
+    }
+    ctx.waitUntil(forwardSubmissionToReflect(env, submissionRow))
 
     return json({ ok: true, seriesId, claimId })
   } catch (e) {
