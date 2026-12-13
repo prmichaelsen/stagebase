@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tonight's crawl</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}a{color:#8080ff}a:hover{color:#b3b3ff}svg{display:block}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:3px solid #8080ff}
+.top span{font:800 13px Archivo;letter-spacing:1.5px;text-transform:uppercase}
+.ib{flex:none;width:40px;height:40px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;display:flex;align-items:center;justify-content:center}
+.fh h3{font:400 22px/1 "Archivo Black";text-transform:uppercase;margin:18px 0 6px;color:#8080ff;position:relative;isolation:isolate}
+.fh h3::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:#4b4bd6;mix-blend-mode:screen;z-index:-1}
+.lab{display:block;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;margin:22px 0 8px}
+.mc{display:inline-flex;align-items:center;gap:4px;border:2px dashed #8080ff;padding:4px 8px;font:800 12px Archivo;letter-spacing:1px;text-transform:uppercase;color:#a9a9c4}
+.mc.on{border-style:solid;background:#8080ff;color:#0f0f11}.mc.pend{border-style:solid;background:#1b1b38;color:#e8e8ea}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;font:800 13px Archivo;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;box-shadow:3px 3px 0 #4b4bd6}
+.tl{border:3px solid #8080ff}.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px}.trow+.trow{border-top:2px solid #1b1b38}
+.trow b{display:block;font:800 14px Archivo;text-transform:uppercase;letter-spacing:.5px}.trow span{font-size:14px;color:#a9a9c4}
+.tog{width:52px;height:30px;border:3px solid #8080ff;background:#8080ff;position:relative;flex:none;padding:0}
+.tog::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;background:#0f0f11}
+.tog.no{background:#0f0f11}.tog.no::after{right:auto;left:2px;background:#8080ff}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{min-height:44px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;font:800 13px Archivo;text-transform:uppercase;letter-spacing:.5px;padding:8px 14px}
+.opts button[aria-pressed=true]{background:#8080ff;color:#0f0f11;box-shadow:3px 3px 0 #4b4bd6}
+.send{display:block;width:100%;margin-top:22px;border:3px solid #8080ff;background:#8080ff;color:#0f0f11;font:800 15px Archivo;text-transform:uppercase;letter-spacing:1px;padding:13px;text-align:center;text-decoration:none}
+.fine{font-size:13px;color:#a9a9c4;margin:10px 0 0;line-height:1.45}
+.lk{color:#8080ff;font:800 13px Archivo;letter-spacing:.5px;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;padding:12px 0;display:inline-block}
+</style>
+<style>
+.card{border-bottom:3px solid #8080ff;padding:18px 0}
+.tm{font:400 28px/1 "Archivo Black";color:#8080ff;text-shadow:2px 2px 0 #4b4bd6}.tm small{font:800 14px Archivo;margin-left:3px}
+.nm{font:400 22px/1.05 "Archivo Black";text-transform:uppercase;margin:10px 0 6px}
+.vn{display:flex;align-items:center;gap:6px;font-size:15px}.vn b{font:800 13px Archivo;letter-spacing:1px;text-transform:uppercase}
+.tag{display:inline-block;background:#8080ff;color:#0f0f11;font:800 12px Archivo;letter-spacing:1px;text-transform:uppercase;padding:4px 8px}
+.ghost{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:3px solid #8080ff;background:#0f0f11;color:#e8e8ea;font:800 13px Archivo;letter-spacing:.5px;text-transform:uppercase;text-decoration:none;padding:0 12px}
+.box{border:3px solid #8080ff;background:#1b1b38;padding:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:#8080ff;box-shadow:0 0 0 4px #4b4bd6}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1080px; box-sizing: border-box; background: #0f0f11; color: #e8e8ea; font-family: Archivo, system-ui, sans-serif; font-size: 16px">
+<div class="top"><a class="ib" href="#" aria-label="All events"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><span>Tonight · Mon Dec 14</span></div>
+<div style="padding: 0 16px 28px">
+  <div class="fh"><h3 data-t="Tonight's crawl">Tonight's crawl</h3></div>
+  <p style="margin: 0; font-size: 15px; color: #a9a9c4; line-height: 1.45">Three mics that fit one night, in order. Leave whenever you like.</p>
+  <span class="lab">Make it</span>
+  <div class="opts"><button aria-pressed="true">Any</button><button aria-pressed="false">Comedy</button><button aria-pressed="false">Music</button><button aria-pressed="false">Close by</button></div>
+  <div style="margin-top: 22px; display: flex; flex-direction: column">
+    <div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center; padding-top: 6px"><span class="dot"></span></div><div style="flex: 1; min-width: 0"><div class="tm">6:30<small>PM</small></div><div class="nm" style="font-size: 19px">Pho Cao Open Mic</div><div class="vn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Pho Cao</span><b>Scottsdale</b></div><div style="font-size: 14px; color: #a9a9c4; margin-top: 6px">Sign-up 6:00 PM at the bar. Comedy, 5 min sets.</div></div></div>
+    <div style="display: flex; gap: 14px; align-items: center; margin: 4px 0 4px 3px"><span style="width: 4px; height: 44px; background: repeating-linear-gradient(#8080ff 0 6px, transparent 6px 12px)"></span><span style="display: flex; align-items: center; gap: 8px; font: 800 12px Archivo; letter-spacing: 1px; text-transform: uppercase; color: #a9a9c4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a9a9c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg>18 min drive · leave by 7:45</span></div>
+    <div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center; padding-top: 6px"><span class="dot"></span></div><div style="flex: 1; min-width: 0"><div class="tm">8:00<small>PM</small></div><div class="nm" style="font-size: 19px">Laugh Lab Tuesdays</div><div class="vn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><span>The Hidden House</span><b>Phoenix</b></div><div style="font-size: 14px; color: #a9a9c4; margin-top: 6px">Sign-up 7:30 PM. You'd arrive at 8:03, after sign-up closes.</div></div></div>
+    <div style="display: flex; gap: 14px; align-items: center; margin: 4px 0 4px 3px"><span style="width: 4px; height: 44px; background: repeating-linear-gradient(#8080ff 0 6px, transparent 6px 12px)"></span><span style="display: flex; align-items: center; gap: 8px; font: 800 12px Archivo; letter-spacing: 1px; text-transform: uppercase; color: #a9a9c4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a9a9c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg>14 min drive · leave by 8:45</span></div>
+    <div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center; padding-top: 6px"><span class="dot"></span></div><div style="flex: 1; min-width: 0"><div class="tm">9<small>PM</small></div><div class="nm" style="font-size: 19px">Yucca Tap Room Open Mic</div><div class="vn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8080ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Yucca Tap Room</span><b>Tempe</b></div><div style="font-size: 14px; color: #a9a9c4; margin-top: 6px">Free. Music, sign up at the door.</div></div></div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px">
+    <a class="ghost" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>Add all</a><a class="ghost" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path></svg>Share crawl</a>
+  </div>
+  <a class="send" href="#">Swap the 8:00 stop</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
