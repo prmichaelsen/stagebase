@@ -169,7 +169,7 @@ function fetchUrl2xx(url) {
   if (isLocal()) return true  // skip during --local test runs
   try {
     const code = execSync(
-      `curl -s -o /dev/null -w "%{http_code}" -A "Mozilla/5.0 (compatible; stagebase-validator/1.0)" -L --max-time 10 ${JSON.stringify(url)}`,
+      `curl -s -o /dev/null -w "%{http_code}" -L --max-time 10 ${JSON.stringify(url)}`,
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
     ).trim()
     return String(code).startsWith('2')
