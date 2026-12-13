@@ -273,8 +273,10 @@ export async function runBskyDailyPost(
   const today = forceDate ?? todayPhoenix()
   console.log(JSON.stringify({ event: 'bsky_start', date: today }))
 
-  // 1. Query today's events from D1 (up to 8, non-cancelled)
+  // 1. Query today's events from D1 (up to 8, confirmed/likely only).
+  //    Unverified events are excluded: we only post events we can stand behind.
   //    Includes venue city, event status, and series cost info for the square card.
+  //    ORDER BY start_time ASC so posts arrive on followers' TL in time order.
   let events: BskyEventRow[] = []
   try {
     const { results } = await env.DB
@@ -285,7 +287,7 @@ export async function runBskyDailyPost(
         FROM events e
         JOIN venues v ON v.id = e.venue_id
         LEFT JOIN series s ON s.id = e.series_id
-        WHERE e.date = ? AND e.status != 'cancelled'
+        WHERE e.date = ? AND e.status IN ('confirmed', 'likely')
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 8
       `)

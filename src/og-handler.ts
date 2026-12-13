@@ -192,6 +192,8 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(idx) || idx < 0) {
       return new Response('Bad params', { status: 400 })
     }
+    // Filter must match cron-handler.ts so idx is consistent across both queries.
+    // Unverified events are excluded from Bluesky posts.
     const row = await env.DB
       .prepare(`
         SELECT e.name, e.category, e.start_time, e.status,
@@ -200,7 +202,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
         FROM events e
         JOIN venues v ON v.id = e.venue_id
         LEFT JOIN series s ON s.id = e.series_id
-        WHERE e.date = ? AND e.status != 'cancelled'
+        WHERE e.date = ? AND e.status IN ('confirmed', 'likely')
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 1 OFFSET ?
       `)

@@ -113,10 +113,10 @@ describe('renderEventSquareCard — dimensions and structure', () => {
     expect(html).toContain('height:1080px')
   })
 
-  it('day name appears in correct all-caps form', () => {
+  it('no day-name header element (day communicated via post text, not card)', () => {
     const html = renderEventSquareCard(SQ_BASE)
-    // date 2026-12-15 is a Monday
-    expect(html).toContain('MONDAY')
+    expect(html).not.toContain('day-hdr')
+    expect(html).not.toContain('MONDAY')
   })
 
   it('event name is present (HTML-escaped as written)', () => {
@@ -172,9 +172,21 @@ describe('renderEventSquareCard — dimensions and structure', () => {
     expect(html).toContain("dataset.ready='1'")
   })
 
-  it('no ADD TO CALENDAR or REMIND ME text', () => {
+  it('ADD TO CALENDAR and REMIND ME action buttons present', () => {
     const html = renderEventSquareCard(SQ_BASE)
-    expect(html).not.toContain('ADD TO CALENDAR')
-    expect(html).not.toContain('REMIND ME')
+    expect(html).toContain('ADD TO CALENDAR')
+    expect(html).toContain('REMIND ME')
+  })
+
+  it('"Click the link in the post for details!" footer text present', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    expect(html).toContain('Click the link in the post for details!')
+  })
+
+  it('calendar and bell SVG icons present in action buttons', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    // CalendarDays icon has a rect element; Bell icon has a bell path
+    expect(html).toContain('<rect x="3" y="4" width="18" height="18"')
+    expect(html).toContain('d="M13.73 21a2 2 0 0 1-3.46 0"')
   })
 })
