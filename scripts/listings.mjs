@@ -11,8 +11,12 @@
  *   series list                Alias: list
  *   series list --needs-source Alias: list --needs-source
  *   series list --needs-note   Alias: list --needs-note
- *   series update              Alias: record-check
+ *   series update              Alias: record-check; also accepts --category,
+ *                              --name, --tags, --start-time (field-only when
+ *                              no --status provided)
  *   series promote             Promote a verified series from pending → active
+ *   drift-check [--fix]        Find (and optionally fix) future events whose
+ *                              copied fields disagree with their series
  *   <file.json>                Shorthand for propose <file.json>
  *
  * Global flags: --local   use local D1 (also skips the 2xx URL fetch)
@@ -374,10 +378,48 @@ function cmdRecordCheck(argv) {
   const sourceNote = getArg(argv, '--source-note')
   const checkedAt = getArg(argv, '--checked-at')
   const checkedBy = getArg(argv, '--checked-by') ?? 'stagebase-validator'
+  // Field flags — usable without --status (field-only update path)
+  const category = getArg(argv, '--category')
+  const newName = getArg(argv, '--name')
+  const newTags = getArg(argv, '--tags')
+  const newStartTime = getArg(argv, '--start-time')
+  const hasFieldChanges = category != null || newName != null || newTags != null || newStartTime != null
 
   if (!id) { console.error('--id is required'); process.exit(1) }
+
+  // ── Field-only update path ─────────────────────────────────────────────
+  // When field flags (--category, --name, --tags, --start-time) are given
+  // without --status, update series fields and cascade to all future events.
+  // No listing_checks entry — this is a factual correction, not a verdict.
+  if (!status && hasFieldChanges) {
+    const existing = query(`SELECT id FROM series WHERE id = ${esc(id)}`)
+    if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
+    const setClauses = []
+    if (category != null) setClauses.push(`category = ${esc(category)}`)
+    if (newName != null) setClauses.push(`name = ${esc(newName)}`)
+    if (newTags != null) setClauses.push(`tags = ${esc(newTags)}`)
+    if (newStartTime != null) setClauses.push(`start_time = ${esc(newStartTime)}`)
+    exec(`UPDATE series SET ${setClauses.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
+    exec(`UPDATE events SET ${setClauses.join(', ')}, updated_at = unixepoch() ` +
+      `WHERE series_id = ${esc(id)} AND date >= date('now');`)
+    const cntRows = query(`SELECT COUNT(*) AS cnt FROM events ` +
+      `WHERE series_id = ${esc(id)} AND date >= date('now')`)
+    const eventsUpdated = cntRows[0]?.cnt ?? 0
+    console.log(JSON.stringify({
+      updated: true, series_id: id,
+      fields: { category, name: newName, tags: newTags, start_time: newStartTime },
+      events_updated: eventsUpdated,
+    }))
+    return
+  }
+
+  // ── Status-recording path ──────────────────────────────────────────────
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
-    console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`); process.exit(1)
+    console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
+    if (!hasFieldChanges) {
+      console.error('Or provide --category/--name/--tags/--start-time to update fields without recording a check.')
+    }
+    process.exit(1)
   }
   if (!sourceUrl) { console.error('--source-url is required'); process.exit(1) }
   if (!sourceText) { console.error('--source-text is required'); process.exit(1) }
@@ -483,11 +525,36 @@ function cmdRecordCheck(argv) {
     }
   }
 
+  // Cascade field changes (category, name, tags, start_time) alongside a status check.
+  // Runs after the status cascade so both series and events are fully in sync.
+  let fieldEventsUpdated = 0
+  if (hasFieldChanges) {
+    const fClauses = []
+    if (category != null) fClauses.push(`category = ${esc(category)}`)
+    if (newName != null) fClauses.push(`name = ${esc(newName)}`)
+    if (newTags != null) fClauses.push(`tags = ${esc(newTags)}`)
+    if (newStartTime != null) fClauses.push(`start_time = ${esc(newStartTime)}`)
+    exec(`UPDATE series SET ${fClauses.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
+    const fcRows = query(`SELECT COUNT(*) AS cnt FROM events ` +
+      `WHERE series_id = ${esc(id)} AND date >= date('now')`)
+    fieldEventsUpdated = fcRows[0]?.cnt ?? 0
+    if (fieldEventsUpdated > 0) {
+      exec(`UPDATE events SET ${fClauses.join(', ')}, updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(id)} AND date >= date('now');`)
+    }
+  }
+
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
     source_url_set: ['confirmed', 'likely'].includes(status) ? sourceUrl : null,
     events_updated: eventsUpdated,
+    ...(hasFieldChanges && {
+      fields_updated: {
+        category, name: newName, tags: newTags, start_time: newStartTime,
+        events_updated: fieldEventsUpdated,
+      },
+    }),
   }))
 
   // Notify reminder subscribers if the status changed to something worth surfacing
@@ -538,11 +605,86 @@ function cmdSeriesPromote(argv) {
   }))
 }
 
+// ── drift-check ───────────────────────────────────────────────────────────
+// Find future events whose copied fields disagree with their parent series.
+// Copied fields: name, category, tags, start_time.
+// --fix: update drifting events to match their series in one pass.
+// --local: run against local D1 (same semantics as other subcommands).
+
+function cmdDriftCheck(argv) {
+  const fix = argv.includes('--fix')
+
+  const rows = query(`
+    SELECT e.id      AS event_id,
+           e.series_id,
+           e.date,
+           e.name       AS e_name,    s.name       AS s_name,
+           e.category   AS e_cat,     s.category   AS s_cat,
+           e.tags       AS e_tags,    s.tags       AS s_tags,
+           COALESCE(e.start_time, '') AS e_start,
+           COALESCE(s.start_time, '') AS s_start
+    FROM events e
+    JOIN series s ON s.id = e.series_id
+    WHERE e.date >= date('now')
+      AND s.status != 'cancelled'
+      AND (
+            e.name     != s.name
+         OR e.category != s.category
+         OR e.tags     != s.tags
+         OR COALESCE(e.start_time, '') != COALESCE(s.start_time, '')
+      )
+    ORDER BY e.series_id, e.date
+  `)
+
+  if (rows.length === 0) {
+    console.log(JSON.stringify({ drift: false, events: [] }))
+    return
+  }
+
+  const result = rows.map(r => {
+    const fields = []
+    if (r.e_name  !== r.s_name)  fields.push({ field: 'name',       event: r.e_name,  series: r.s_name  })
+    if (r.e_cat   !== r.s_cat)   fields.push({ field: 'category',   event: r.e_cat,   series: r.s_cat   })
+    if (r.e_tags  !== r.s_tags)  fields.push({ field: 'tags',       event: r.e_tags,  series: r.s_tags  })
+    if (r.e_start !== r.s_start) fields.push({ field: 'start_time', event: r.e_start, series: r.s_start })
+    return { event_id: r.event_id, series_id: r.series_id, date: r.date, drift: fields }
+  })
+
+  console.log(JSON.stringify({ drift: true, count: result.length, events: result }))
+
+  if (fix) {
+    const seriesIds = [...new Set(rows.map(r => r.series_id))]
+    for (const sid of seriesIds) {
+      exec(
+        `UPDATE events ` +
+        `SET name       = (SELECT name       FROM series WHERE id = ${esc(sid)}), ` +
+        `    category   = (SELECT category   FROM series WHERE id = ${esc(sid)}), ` +
+        `    tags       = (SELECT tags       FROM series WHERE id = ${esc(sid)}), ` +
+        `    start_time = (SELECT start_time FROM series WHERE id = ${esc(sid)}), ` +
+        `    updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(sid)} AND date >= date('now');`
+      )
+    }
+    console.error(`[drift-check --fix] Fixed ${result.length} events across ${seriesIds.length} series`)
+  }
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2).filter(a => a !== '--local')
 
-const USAGE = 'Subcommands: list [--needs-source] [--needs-note], propose, record-check [--source-note], series list [--needs-source] [--needs-note], series update, series promote'
+const USAGE = [
+  'Subcommands:',
+  '  list [--needs-source] [--needs-note]',
+  '  propose <file.json>',
+  '  record-check --id <id> --status <s> --source-url <u> --source-text <t>',
+  '  series list [--needs-source] [--needs-note]',
+  '  series update --id <id> --status <s> --source-url <u> --source-text <t>',
+  '                [--category <cat>] [--name <n>] [--tags <json>] [--start-time <HH:MM>]',
+  '  series update --id <id> --category <cat>  # field-only, no status check required',
+  '  series promote --id <id>',
+  '  drift-check [--fix]',
+].join('\n')
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')
@@ -558,6 +700,8 @@ if (sub === 'list') {
   cmdPropose(args.slice(1))
 } else if (sub === 'record-check') {
   cmdRecordCheck(args.slice(1))
+} else if (sub === 'drift-check') {
+  cmdDriftCheck(args.slice(1))
 } else if (sub === 'series') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))
