@@ -24,6 +24,10 @@ import {
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
+import {
+  forwardFeedbackToReflect,
+  type FeedbackForwardRow,
+} from './lib/feedback-forward'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -437,7 +441,7 @@ export async function handleApi(
 
   // POST /api/feedback
   if (path === '/api/feedback' && request.method === 'POST') {
-    return handleFeedback(request, env)
+    return handleFeedback(request, env, ctx)
   }
 
   // POST /api/reminders
@@ -606,7 +610,11 @@ async function verifyTurnstile(token: string, secret: string, ip: string): Promi
   }
 }
 
-async function handleFeedback(request: Request, env: Env): Promise<Response> {
+async function handleFeedback(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
 
   // Rate limit: 5 per 10 min per IP
@@ -655,6 +663,20 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
       `INSERT INTO feedback (id, kind, series_id, reasons, body, source_url, email)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).bind(id, kind, series_id, reasons, bodyText, source_url, email).run()
+
+    // Forward to reflect external inbox in the background — never delays the
+    // visitor's response or turns a forward failure into a submission failure.
+    const forwardRow: FeedbackForwardRow = {
+      id,
+      kind,
+      series_id,
+      reasons,
+      body: bodyText,
+      has_contact_email: email !== null ? 1 : 0,
+      created_at: Math.floor(Date.now() / 1000),
+    }
+    ctx.waitUntil(forwardFeedbackToReflect(env, forwardRow))
+
     return json({ ok: true, id })
   } catch (e) {
     console.error('[api/feedback] db error', e)

@@ -13,4 +13,5 @@ interface Env {
   NOTIFY_SECRET?: string      // Bearer token for /api/notify-change (optional; skip auth if unset)
   BSKY_HANDLE?: string        // @stagebase.app Bluesky handle (not secret)
   BSKY_APP_PASSWORD?: string  // Bluesky app password — wrangler secret, never in git
+  REFLECT_INBOX_TOKEN?: string // Bearer token for reflect external-inbox forwarding
 }
