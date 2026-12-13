@@ -7,6 +7,7 @@
  * Implements the picked designs:
  *   - home:  og-home.html (static large wordmark + "Open mics and jams…")
  *   - event: og-event-b.html (ticket layout: left=name/venue, right=day/time/brand)
+ *   - daily: dark "Tonight in the Valley" card for Bluesky daily post
  */
 
 export interface EventCardData {
@@ -181,5 +182,92 @@ document.fonts.ready.then(function(){
 <div class="brand">Stagebase</div>
 </div>
 </div></div>${fitScript}`
+  return htmlDoc(css, body)
+}
+
+// ── Daily "Tonight in the Valley" card ──────────────────────────────────────
+
+export interface DailyCardEvent {
+  name:       string
+  start_time: string | null
+  category:   string
+  venue_name: string
+}
+
+/**
+ * Daily Bluesky card — dark risograph, 1200×630.
+ * Shows tonight's events: time | name | venue | category chip.
+ * Up to 8 events (truncated server-side before calling this).
+ */
+export function renderDailyCard(events: DailyCardEvent[], date: string): string {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun',
+                  'Jul','Aug','Sep','Oct','Nov','Dec']
+  const DAYS = ['Sunday','Monday','Tuesday','Wednesday',
+                'Thursday','Friday','Saturday']
+  const d = new Date(date + 'T12:00:00')
+  const fmtDate = `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`
+
+  const rows = events.map(e => {
+    const time = e.start_time ? fmtOgTime(e.start_time) : 'TBA'
+    const cat  = esc(CAT_LABEL[e.category] ?? e.category)
+    return `<tr>
+<td class="tm">${esc(time)}</td>
+<td class="nm">${esc(e.name)}</td>
+<td class="vn">${esc(e.venue_name)}</td>
+<td class="ct">${cat}</td>
+</tr>`
+  }).join('\n')
+
+  // Grain SVG (same as SHARED_CSS but inline for dark palette)
+  const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
+
+  const css = `
+*{box-sizing:border-box} html,body{margin:0;padding:0}
+:root{
+  --bg:#0f0f11;--text:#f2f2f6;--muted:#9898cc;
+  --ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;
+}
+body{background:var(--bg);color:var(--text);
+  font-family:Archivo,system-ui,sans-serif;
+  width:1200px;height:630px;overflow:hidden;
+  padding:50px 60px 44px;
+  display:flex;flex-direction:column;position:relative}
+body::after{content:"";position:absolute;inset:0;pointer-events:none;
+  opacity:.25;mix-blend-mode:screen;background-image:${GRAIN}}
+.hdr{flex-shrink:0;margin-bottom:20px}
+.title{font-family:'Archivo Black';text-transform:uppercase;
+  font-size:62px;line-height:1;color:var(--ink2);letter-spacing:-.02em}
+.sub{font-size:22px;font-weight:600;color:var(--muted);margin-top:8px;
+  text-transform:uppercase;letter-spacing:.08em}
+.div{flex-shrink:0;height:3px;background:var(--ink1);margin-bottom:18px}
+table{flex:1;border-collapse:collapse;width:100%;min-width:0}
+tr+tr{border-top:1px solid #282836}
+td{padding:9px 0;vertical-align:middle}
+.tm{font:700 23px Archivo;color:var(--ink2);width:105px;white-space:nowrap}
+.nm{font:600 23px Archivo;color:var(--text);padding-left:14px;
+  min-width:0;max-width:430px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vn{font:400 19px Archivo;color:var(--muted);padding-left:14px;flex:1;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct{font:700 13px Archivo;color:var(--ink1);text-transform:uppercase;
+  letter-spacing:.06em;text-align:right;padding-left:14px;
+  white-space:nowrap;width:120px}
+.foot{flex-shrink:0;display:flex;justify-content:flex-end;align-items:center;
+  margin-top:14px;font:400 22px 'Archivo Black';text-transform:uppercase;
+  color:var(--ink1)}
+`
+
+  const body = `
+<div class="hdr">
+  <div class="title">Tonight in the Valley</div>
+  <div class="sub">${esc(fmtDate)} · Open mics &amp; jams</div>
+</div>
+<div class="div"></div>
+<table><tbody>
+${rows}
+</tbody></table>
+<div class="foot">stagebase.app</div>
+<script>document.documentElement.dataset.ready='1'</script>
+`
+
   return htmlDoc(css, body)
 }

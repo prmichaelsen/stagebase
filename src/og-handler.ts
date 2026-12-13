@@ -4,7 +4,7 @@
  * Two responsibilities:
  *
  * 1. handleOgRenderPage(url, env) — serve standalone HTML render pages at
- *    /og-render/home and /og-render/e/:seriesId.
+ *    /og-render/home, /og-render/e/:seriesId, and /og-render/daily?date=YYYY-MM-DD.
  *    These are screenshotted by Browser Rendering. No React, no TanStack.
  *
  * 2. handleOgImage(request, url, env, ctx) — OG image endpoint.
@@ -16,15 +16,16 @@
  *   og:v1:e:{seriesId}:{v}  → event card PNG, v = updated_at unix timestamp
  *
  * URL schema:
- *   GET /og-render/home      → home card HTML (for puppeteer preview)
- *   GET /og-render/e/:id     → event card HTML (queries D1 for series data)
- *   GET /og/e/:id?v=:ts      → event card PNG, version-keyed by updated_at
+ *   GET /og-render/home             → home card HTML (for puppeteer preview)
+ *   GET /og-render/e/:id            → event card HTML (queries D1 for series data)
+ *   GET /og-render/daily?date=YYYY-MM-DD → daily Bluesky card HTML (queries D1)
+ *   GET /og/e/:id?v=:ts             → event card PNG, version-keyed by updated_at
  *
  * Never return a non-image from /og/*  — fall back to static home PNG.
  */
 
 import puppeteer from '@cloudflare/puppeteer'
-import { renderHomeCard, renderEventCard } from './og-render'
+import { renderHomeCard, renderEventCard, renderDailyCard, type DailyCardEvent } from './og-render'
 
 const SITE_ORIGIN = 'https://stagebase.app'
 const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
@@ -151,6 +152,34 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
     })
 
     return new Response(html, {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  }
+
+  // /og-render/daily?date=YYYY-MM-DD  — daily Bluesky card
+  if (path === '/og-render/daily') {
+    const date = url.searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
+    // Validate date format
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return new Response('Bad date', { status: 400 })
+    }
+    const { results: events } = await env.DB
+      .prepare(`
+        SELECT e.name, e.start_time, e.category, v.name AS venue_name
+        FROM events e
+        JOIN venues v ON v.id = e.venue_id
+        WHERE e.date = ? AND e.status != 'cancelled'
+        ORDER BY e.start_time ASC NULLS LAST
+        LIMIT 8
+      `)
+      .bind(date)
+      .all<DailyCardEvent>()
+
+    if (!events.length) {
+      return new Response('No events', { status: 404 })
+    }
+
+    return new Response(renderDailyCard(events, date), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     })
   }

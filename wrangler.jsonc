@@ -25,10 +25,14 @@
   ],
   "vars": {
     "CHAT_ENABLED": "1",
-    "MONTHLY_SPEND_CAP_USD": "50"
+    "MONTHLY_SPEND_CAP_USD": "50",
+    "BSKY_HANDLE": "stagebase.app"
   },
   "triggers": {
-    "crons": ["0 8 * * *", "*/15 * * * *"]
+    // 0 8 * * *   — 1am MST: event generator + validator + cleanup + host check-ins
+    // 0 14 * * *  — 7am MST: Bluesky daily "Tonight in the Valley" post
+    // */15 * * * * — every 15 min: reminder sweep
+    "crons": ["0 8 * * *", "0 14 * * *", "*/15 * * * *"]
   },
   // Serve files from public/ as static assets (favicons, manifests, etc.)
   // Browser Rendering — used by og-handler.ts for event OG images.

@@ -2,7 +2,7 @@
  * Cloudflare Cron handler for Stagebase.
  *
  * Runs daily (see wrangler.jsonc crons trigger).
- * Two jobs:
+ * Jobs:
  *   1. Event generator — expands active series → events for the next 90 days
  *      (3-month horizon). Prefers series_schedule.rule_json (new schedule
  *      engine); falls back to series.rrule (legacy FREQ=WEEKLY expander) for
@@ -10,14 +10,24 @@
  *      ended) so those dates are not inserted as 'likely' events.
  *      Uses INSERT OR IGNORE so reruns are idempotent.
  *   2. Validator — marks stale events as 'unverified'.
+ *   3. Bluesky daily post — 7am MST ("0 14 * * *" UTC), renders a
+ *      "Tonight in the Valley" graphic and posts it to @stagebase.app.
  *
  * Rules from design.valley-open-mic-list~3ec5f174, sections 2 and 3.
  */
 
+import puppeteer from '@cloudflare/puppeteer'
 import { expandSeries, todayPhoenix } from './utils/event-generator'
 import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/schedule'
 import { eventId } from './utils/nanoid'
 import { runHostCheckinSweep } from './lib/host-checkins'
+import { bskyCreateSession, bskyUploadBlob, bskyCreatePost } from './lib/bsky'
+
+export interface BskyDailyResult {
+  postUri?: string
+  skipped?: string
+  error?: string
+}
 
 /** Add n calendar days to a YYYY-MM-DD string. */
 function addDays(dateStr: string, n: number): string {
@@ -210,4 +220,115 @@ export async function runCron(env: Env): Promise<void> {
   }
 
   console.log(JSON.stringify({ event: 'cron_complete', today }))
+}
+
+// ── Bluesky daily post ───────────────────────────────────────────────────────
+
+const BSKY_RENDER_ORIGIN = 'https://stagebase.app'
+
+type BskyEventRow = {
+  name: string
+  start_time: string | null
+  category: string
+  venue_name: string
+}
+
+/**
+ * Post today's "Tonight in the Valley" graphic to @stagebase.app on Bluesky.
+ *
+ * Schedule: "0 14 * * *" UTC = 7:00 am MST — well after the event-generator
+ * cron (08:00 UTC = 1am MST) has expanded series → events.
+ *
+ * Guard: skip silently when no events exist for today (holiday, sparse week).
+ * On error: log and return { error } — never throw; callers use waitUntil.
+ *
+ * @param forceDate  YYYY-MM-DD override for manual test posts (optional)
+ */
+export async function runBskyDailyPost(
+  env: Env,
+  forceDate?: string,
+): Promise<BskyDailyResult> {
+  if (!env.BSKY_APP_PASSWORD || !env.BSKY_HANDLE) {
+    console.warn(JSON.stringify({ event: 'bsky_skip', reason: 'no credentials' }))
+    return { skipped: 'no credentials' }
+  }
+  if (!env.BROWSER) {
+    console.warn(JSON.stringify({ event: 'bsky_skip', reason: 'no BROWSER binding' }))
+    return { skipped: 'no BROWSER binding' }
+  }
+
+  const today = forceDate ?? todayPhoenix()
+  console.log(JSON.stringify({ event: 'bsky_start', date: today }))
+
+  // 1. Query today's events from D1 (up to 8, non-cancelled)
+  let events: BskyEventRow[] = []
+  try {
+    const { results } = await env.DB
+      .prepare(`
+        SELECT e.name, e.start_time, e.category, v.name AS venue_name
+        FROM events e
+        JOIN venues v ON v.id = e.venue_id
+        WHERE e.date = ? AND e.status != 'cancelled'
+        ORDER BY e.start_time ASC NULLS LAST
+        LIMIT 8
+      `)
+      .bind(today)
+      .all<BskyEventRow>()
+    events = results ?? []
+  } catch (err) {
+    const msg = String(err)
+    console.error(JSON.stringify({ event: 'bsky_db_error', error: msg }))
+    return { error: `db query failed: ${msg}` }
+  }
+
+  if (!events.length) {
+    console.log(JSON.stringify({ event: 'bsky_no_events', date: today }))
+    return { skipped: 'no events today' }
+  }
+
+  // 2. Render the daily card via Browser Rendering
+  const renderUrl = `${BSKY_RENDER_ORIGIN}/og-render/daily?date=${today}`
+  let png: ArrayBuffer
+  try {
+    const browser = await puppeteer.launch(env.BROWSER)
+    try {
+      const page = await browser.newPage()
+      await page.setViewport({ width: 1200, height: 630 })
+      await page.goto(renderUrl, { waitUntil: 'networkidle0', timeout: 20_000 })
+      // Wait for data-ready="1" (set by renderDailyCard's inline script)
+      await page.waitForFunction(
+        `document.documentElement.dataset.ready==='1'`,
+        { timeout: 5_000 },
+      ).catch(() => {})
+      png = await page.screenshot({ type: 'png' }) as unknown as ArrayBuffer
+    } finally {
+      await browser.close()
+    }
+  } catch (err) {
+    const msg = String(err)
+    console.error(JSON.stringify({ event: 'bsky_render_failed', error: msg }))
+    return { error: `render failed: ${msg}` }
+  }
+
+  // 3. Auth + upload + post
+  try {
+    const session = await bskyCreateSession(env.BSKY_HANDLE, env.BSKY_APP_PASSWORD)
+    const blobRef = await bskyUploadBlob(session.accessJwt, png)
+
+    const count = events.length
+    const text = count === 1
+      ? `1 open mic tonight in the Valley 🎤 stagebase.app`
+      : `${count} open mics tonight in the Valley 🎤 stagebase.app`
+
+    const preview = events.slice(0, 3).map(e => e.name).join(', ')
+    const altText = `Tonight's open mics in the Valley: ${preview}${count > 3 ? ' and more' : ''}`
+
+    const postUri = await bskyCreatePost(session, text, blobRef, altText)
+    console.log(JSON.stringify({ event: 'bsky_post_ok', postUri, count, date: today }))
+    return { postUri }
+  } catch (err) {
+    const msg = String(err)
+    console.error(JSON.stringify({ event: 'bsky_post_failed', error: msg }))
+    return { error: `post failed: ${msg}` }
+  }
 }

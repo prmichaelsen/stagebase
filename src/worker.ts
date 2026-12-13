@@ -1,11 +1,11 @@
 // Custom Cloudflare Worker entry for stagebase.app
 // Routes /api/* to api-handler.ts; OG image/render paths to og-handler.ts;
 // all other requests to TanStack Start SSR.
-// Also exports scheduled handler for the daily event-generator cron.
+// Also exports scheduled handler for daily event-generator + Bluesky crons.
 
 import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
-import { runCron } from './cron-handler'
+import { runCron, runBskyDailyPost } from './cron-handler'
 import { runReminderSweep, runWeeklyRoundupSweep } from './lib/reminders'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
 
@@ -168,8 +168,11 @@ export default {
     if (controller.cron === '*/15 * * * *') {
       // 15-minute cron: reminder sweep only (fast)
       ctx.waitUntil(runReminderSweep(env))
+    } else if (controller.cron === '0 14 * * *') {
+      // 7am MST cron: Bluesky daily "Tonight in the Valley" post
+      ctx.waitUntil(runBskyDailyPost(env).then(() => {}))
     } else {
-      // Daily cron: full pipeline (event generation, validation, cleanup, reminders)
+      // Daily cron (0 8 * * *): full event pipeline
       // On Sundays (day 0), also send weekly roundup emails.
       const utcDay = new Date(controller.scheduledTime).getUTCDay()
       ctx.waitUntil(

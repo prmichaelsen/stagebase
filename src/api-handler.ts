@@ -1,10 +1,12 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
-// Routes: health, events, venues, series, categories, chat, ICS, gcal link, feedback, reminders, notify-change
+// Routes: health, events, venues, series, categories, chat, ICS, gcal link,
+//         feedback, reminders, notify-change, admin/bsky-test-post
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
   listEventsForChat, listSeriesForChat,
 } from './utils/db'
+import { runBskyDailyPost } from './cron-handler'
 import { parseChatResponse } from './utils/parse-chat-response'
 import { sanitizeHistory } from './utils/chat-history'
 import type { HistoryTurn } from './utils/chat-history'
@@ -451,6 +453,23 @@ export async function handleApi(
   // POST /api/notify-change — called by scripts/listings.mjs on status/time changes
   if (path === '/api/notify-change' && request.method === 'POST') {
     return handleNotifyChange(request, env)
+  }
+
+  // POST /api/admin/bsky-test-post — trigger a Bluesky post manually for testing.
+  // Protected by NOTIFY_SECRET. Optional body: { "date": "YYYY-MM-DD" }.
+  // Returns { postUri } on success, { skipped } when no events, { error } on fail.
+  if (path === '/api/admin/bsky-test-post' && request.method === 'POST') {
+    if (env.NOTIFY_SECRET) {
+      const auth = request.headers.get('Authorization') ?? ''
+      if (auth !== `Bearer ${env.NOTIFY_SECRET}`) return err('Unauthorized', 401)
+    }
+    let forceDate: string | undefined
+    try {
+      const body = await request.json() as { date?: string }
+      if (body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date)) forceDate = body.date
+    } catch { /* no body — use today */ }
+    const result = await runBskyDailyPost(env, forceDate)
+    return json(result)
   }
 
   // POST /api/roundup-subscribe — subscribe to weekly email roundup
