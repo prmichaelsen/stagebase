@@ -9,6 +9,9 @@ import { StatusBadge } from '../components/StatusBadge'
 import { SuggestionSheet } from '../components/SuggestionSheet'
 import { RemindMeSheet } from '../components/RemindMeSheet'
 import { AddToCalendarSheet } from '../components/AddToCalendarSheet'
+import { MenuSheet } from '../components/MenuSheet'
+import { ContactSheet } from '../components/ContactSheet'
+import { WeeklyRoundupSheet } from '../components/WeeklyRoundupSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
@@ -211,6 +214,9 @@ function Home() {
   const [activeCat, setActiveCat]       = useState('all')
   const [q, setQ]                       = useState('')
   const [theme, setTheme]               = useState<'system' | 'light' | 'dark'>('system')
+  const [menuOpen, setMenuOpen]           = useState(false)
+  const [contactOpen, setContactOpen]     = useState(false)
+  const [roundupOpen, setRoundupOpen]     = useState(false)
   const [suggestOpen, setSuggestOpen]     = useState(false)
   const [remindState, setRemindState]     = useState<{
     seriesId: string; seriesName: string; nextDate: string | null
@@ -319,7 +325,7 @@ function Home() {
     <div className="wrap">
       <header className="top">
         <a className="brand mis" data-t="Stagebase" href="/">Stagebase</a>
-        <div className="theme" role="group" aria-label="Theme">
+        <div className="theme sb-theme-header" role="group" aria-label="Theme">
           {(['system', 'light', 'dark'] as const).map(v => (
             <button key={v} type="button" data-v={v} aria-pressed={theme === v} onClick={() => setTheme(v)}
               aria-label={`${v} theme`}>
@@ -328,7 +334,33 @@ function Home() {
             </button>
           ))}
         </div>
+        <button type="button" className="sb-menu-btn" aria-label="Menu"
+                onClick={() => setMenuOpen(true)}>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
+               stroke="currentColor" strokeWidth="2.6"
+               strokeLinecap="round" strokeLinejoin="round"
+               aria-hidden="true">
+            <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+          </svg>
+        </button>
       </header>
+
+      <nav className="sb-sitenav" aria-label="Site">
+        <a href="/-/list">List a mic</a>
+        <button type="button" onClick={() => setSuggestOpen(true)}>
+          Tell us about a mic
+        </button>
+        <button type="button" onClick={() => setRoundupOpen(true)}>
+          Weekly roundup
+        </button>
+        <button type="button" onClick={() => setContactOpen(true)}>
+          Contact
+        </button>
+        <a href="https://bsky.app/profile/stagebase.app" target="_blank"
+           rel="noopener" className="sb-sitenav-bsky">
+          @stagebase.app
+        </a>
+      </nav>
 
       <InfiniteStrip
         series={series}
@@ -433,6 +465,18 @@ function Home() {
         </main>
       )}
 
+      {menuOpen && (
+        <MenuSheet
+          theme={theme}
+          onTheme={setTheme}
+          onSuggest={() => { setSuggestOpen(true); setMenuOpen(false) }}
+          onRoundup={() => { setRoundupOpen(true); setMenuOpen(false) }}
+          onContact={() => { setContactOpen(true); setMenuOpen(false) }}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+      {contactOpen && <ContactSheet onClose={() => setContactOpen(false)} />}
+      {roundupOpen && <WeeklyRoundupSheet onClose={() => setRoundupOpen(false)} />}
       {suggestOpen && <SuggestionSheet onClose={() => setSuggestOpen(false)} />}
       {remindState && (
         <RemindMeSheet

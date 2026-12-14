@@ -100,6 +100,61 @@ header.top {
 .theme button[aria-pressed="true"] span { display: inline }
 @media (min-width: 560px) { .theme button span { display: inline } }
 
+/* ── Phone hamburger menu button ────────────────────────────────────── */
+.sb-menu-btn {
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px solid var(--ink1); background: var(--paper); color: var(--ink1);
+  box-shadow: 3px 3px 0 var(--mis); cursor: pointer;
+}
+@media (min-width: 1024px) {
+  .sb-menu-btn { display: none; }
+}
+
+/* ── Desktop site nav row ────────────────────────────────────────────── */
+.sb-sitenav {
+  display: none;
+  align-items: center; gap: 26px; flex-wrap: nowrap; white-space: nowrap;
+  padding: 12px var(--pad, 0); border-bottom: 3px solid var(--ink1);
+}
+.sb-sitenav a, .sb-sitenav button {
+  color: var(--ink1); font: 800 14px var(--font-body);
+  text-transform: uppercase; letter-spacing: 1px;
+  text-decoration: underline; text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+  background: none; border: none; padding: 0; cursor: pointer;
+}
+.sb-sitenav-bsky {
+  margin-left: auto; text-transform: none; letter-spacing: 0;
+  text-decoration-thickness: 2px;
+}
+@media (min-width: 1024px) {
+  .sb-sitenav { display: flex; }
+  .sb-theme-header { display: none; }
+}
+
+/* ── Menu sheet nav rows ─────────────────────────────────────────────── */
+.menu-nav { display: flex; flex-direction: column; margin-top: 8px }
+.menu-nav-row {
+  display: flex; align-items: center; gap: 14px; padding: 14px 2px;
+  border: none; border-bottom: 3px solid var(--ink1);
+  color: var(--ink1); text-decoration: none; background: none;
+  font: 800 18px var(--font-display); text-transform: uppercase;
+  letter-spacing: 0.5px; cursor: pointer; width: 100%; text-align: left;
+}
+.menu-nav-ico { display: flex }
+.menu-nav-bsky-handle {
+  margin-left: auto; font: 700 14px var(--font-body);
+  text-transform: none; letter-spacing: 0; color: var(--muted);
+}
+.menu-theme-label {
+  margin: 22px 0 8px;
+  font: 800 13px var(--font-body);
+  text-transform: uppercase; letter-spacing: 1.5px;
+}
+.menu-theme-row { display: flex; width: 100% }
+.menu-theme-row button { flex: 1; justify-content: center }
+
 /* ── Month row ───────────────────────────────────────────────────────── */
 .mrow {
   display: flex; justify-content: space-between; align-items: center;
