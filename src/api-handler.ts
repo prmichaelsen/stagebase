@@ -86,10 +86,11 @@ async function isApiReadRateLimited(kv: KVNamespace, ip: string): Promise<boolea
   return false
 }
 
-/** Returns a Headers object with public cache-control for read endpoints. */
+/** Returns a Headers object with public cache-control + CORS for read endpoints. */
 function readHeaders(): Headers {
   const h = new Headers()
   h.set('Cache-Control', CC_READ)
+  h.set('Access-Control-Allow-Origin', '*')
   return h
 }
 
@@ -375,6 +376,21 @@ export async function handleApi(
       await env.DB.prepare('SELECT 1').first()
       return json({ ok: true, db: 'ok' })
     } catch { return json({ ok: false, db: 'down' }, 503) }
+  }
+
+  // OPTIONS preflight for CORS on public read endpoints.
+  // /api/host/* is excluded — those are authenticated writes,
+  // not part of the public read API.
+  if (request.method === 'OPTIONS' && !path.startsWith('/api/host/')) {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin':  '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age':       '86400',
+      },
+    })
   }
 
   // Per-IP rate limit on all public GET read routes.
