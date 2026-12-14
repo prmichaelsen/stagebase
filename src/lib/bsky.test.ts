@@ -12,8 +12,8 @@ import { categoryEmoji, buildBskyPost, bskyLinkFacets } from './bsky'
 
 describe('categoryEmoji', () => {
   it('music_mic → 🎶', () => expect(categoryEmoji('music_mic')).toBe('🎶'))
-  it('blues_jam → 🎶', () => expect(categoryEmoji('blues_jam')).toBe('🎶'))
-  it('open_jam → 🎶', () => expect(categoryEmoji('open_jam')).toBe('🎶'))
+  it('blues_jam → 🎸', () => expect(categoryEmoji('blues_jam')).toBe('🎸'))
+  it('open_jam → 🎸🥁🎹', () => expect(categoryEmoji('open_jam')).toBe('🎸🥁🎹'))
   it('singer_songwriter → 🎶', () => expect(categoryEmoji('singer_songwriter')).toBe('🎶'))
   it('jazz_jam → 🎶', () => expect(categoryEmoji('jazz_jam')).toBe('🎶'))
   it('acoustic_night → 🎶', () => expect(categoryEmoji('acoustic_night')).toBe('🎶'))
@@ -76,7 +76,7 @@ describe('buildBskyPost — text', () => {
     expect(text).not.toContain('🎭')
   })
 
-  it('blues_jam is treated as music → 🎶', () => {
+  it('blues_jam → 🎤🎸', () => {
     const { text } = buildBskyPost({
       dayName: 'Friday',
       name: 'Blues Jam',
@@ -84,7 +84,20 @@ describe('buildBskyPost — text', () => {
       time: '7pm',
       category: 'blues_jam',
     })
-    expect(text).toContain('🎤🎶')
+    expect(text).toContain('🎤🎸')
+    expect(text).not.toContain('🎶')
+  })
+
+  it('open_jam → 🎤🎸🥁🎹', () => {
+    const { text } = buildBskyPost({
+      dayName: 'Saturday',
+      name: 'Open Jam',
+      venue: 'The Venue, Mesa',
+      time: '6pm',
+      category: 'open_jam',
+    })
+    expect(text).toContain('🎤🎸🥁🎹')
+    expect(text).not.toContain('🎶')
   })
 
   it('post text ends with stagebase.app', () => {
@@ -217,6 +230,28 @@ describe('bskyLinkFacets', () => {
     // 🎤🎶 = 8 bytes, space = 1, link starts at 9
     const facets = bskyLinkFacets('🎤🎶 stagebase.app', 'stagebase.app', 'https://stagebase.app')
     expect(facets[0].index.byteStart).toBe(9)  // 4+4 (emoji) + 1 (space)
+  })
+
+  it('accounts for three 4-byte emoji before link (12+1 = 13) — open_jam', () => {
+    // 🎸🥁🎹 = 12 bytes, space = 1, link starts at 13
+    // (open_jam emits 🎤🎸🥁🎹 → 16 bytes for the four emoji, then space)
+    const facets = bskyLinkFacets('🎸🥁🎹 stagebase.app', 'stagebase.app', 'https://stagebase.app')
+    expect(facets[0].index.byteStart).toBe(13)  // 4+4+4 (emoji) + 1 (space)
+  })
+
+  it('facet byteStart/byteEnd correctly decode to "stagebase.app" (open_jam, 4 emoji)', () => {
+    const { text, facets } = buildBskyPost({
+      dayName: 'Sunday',
+      name: 'Sunday Open Jam',
+      venue: 'The Venue, Tempe',
+      time: '5pm',
+      category: 'open_jam',  // 🎤🎸🥁🎹 — four 4-byte emoji before the link
+    })
+    const enc = new TextEncoder()
+    const dec = new TextDecoder()
+    const bytes = enc.encode(text)
+    const { byteStart, byteEnd } = facets[0].index
+    expect(dec.decode(bytes.slice(byteStart, byteEnd))).toBe('stagebase.app')
   })
 
   it('returns empty array when link text not found', () => {

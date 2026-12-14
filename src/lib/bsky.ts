@@ -38,29 +38,26 @@ export interface BskyFacet {
 // ── Post text helpers ────────────────────────────────────────────────────────
 
 /**
- * Music-type categories — these get the musical notes emoji (🎶) after 🎤.
- * comedy_mic gets the performing-arts emoji (🎭).
- * Everything else gets nothing.
- */
-const MUSIC_CATEGORIES = new Set([
-  'music_mic',
-  'blues_jam',
-  'open_jam',
-  'singer_songwriter',
-  'jazz_jam',
-  'acoustic_night',
-])
-
-/**
- * Returns the category-specific emoji to append immediately after 🎤.
- *   music → '🎶'  (U+1F3B6, multiple musical notes)
- *   comedy → '🎭'  (U+1F3AD, performing arts / comedy-tragedy masks)
- *   anything else → ''
+ * Returns the category-specific emoji string to append immediately after 🎤.
+ *
+ * Final rule (originator, 2026-12-14):
+ *   comedy_mic                                 → 🎭  (U+1F3AD)
+ *   blues_jam                                  → 🎸  (U+1F3B8 guitar)
+ *   open_jam                                   → 🎸🥁🎹 (guitar + drum + keyboard)
+ *   music_mic, singer_songwriter, (other music)→ 🎶  (U+1F3B6)
+ *   poetry, variety, unknown, everything else  → '' (bare 🎤 only)
  */
 export function categoryEmoji(category: string): string {
-  if (category === 'comedy_mic') return '🎭'
-  if (MUSIC_CATEGORIES.has(category)) return '🎶'
-  return ''
+  switch (category) {
+    case 'comedy_mic':      return '🎭'
+    case 'blues_jam':       return '🎸'
+    case 'open_jam':        return '🎸🥁🎹'
+    case 'music_mic':
+    case 'singer_songwriter':
+    case 'jazz_jam':
+    case 'acoustic_night':  return '🎶'
+    default:                return ''
+  }
 }
 
 /**
