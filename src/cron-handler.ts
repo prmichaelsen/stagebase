@@ -21,7 +21,7 @@ import { expandSeries, todayPhoenix } from './utils/event-generator'
 import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/schedule'
 import { eventId } from './utils/nanoid'
 import { runHostCheckinSweep } from './lib/host-checkins'
-import { bskyCreateSession, bskyUploadBlob, bskyCreatePost } from './lib/bsky'
+import { bskyCreateSession, bskyUploadBlob, bskyCreatePost, buildBskyPost } from './lib/bsky'
 import { statusFromVerdict, DEFAULT_WINDOW_SEC } from './lib/verdict'
 
 export interface BskyDailyResult {
@@ -395,10 +395,16 @@ export async function runBskyDailyPost(
 
       const time  = e.start_time ? fmtBskyTime(e.start_time) : ''
       const venue = [e.venue_name, e.venue_city].filter(Boolean).join(', ')
-      const text  = `${dayName} in the Valley: ${e.name} at ${venue}${time ? ' — ' + time : ''} 🎤 stagebase.app`
+      const { text, facets } = buildBskyPost({
+        dayName,
+        name: e.name,
+        venue,
+        time,
+        category: e.category,
+      })
       const alt   = `${e.name} at ${venue}${time ? ' at ' + time : ''} — ${dayName} open mic. stagebase.app`
 
-      const uri = await bskyCreatePost(session, text, blobRef, alt)
+      const uri = await bskyCreatePost(session, text, blobRef, alt, facets)
       postUris.push(uri)
       console.log(JSON.stringify({ event: 'bsky_post_ok', postUri: uri, idx: i, name: e.name, date: today }))
 
