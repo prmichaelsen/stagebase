@@ -25,6 +25,7 @@ import {
   clearChatStore, sendChatMessage,
   type Msg,
 } from '../lib/chat-store'
+import { ConfirmActionCard } from './ConfirmActionCard'
 
 export { type Msg }
 
@@ -108,6 +109,9 @@ function ChatContent({
                 <p className="chat-m asst">
                   <LinkedReplyText text={m.text} refs={m.refs} />
                 </p>
+                {m.action && (
+                  <ConfirmActionCard action={m.action} />
+                )}
                 <RefChipList refs={m.refs} />
               </div>
             )
@@ -269,7 +273,10 @@ export function ChatPanel({ mobileChatOpen, onMobileClose, onMobileOpen }: Props
         saveSession(data.session_id)
       }
       if (data.reply) {
-        const withReply: Msg[] = [...next, { role: 'assistant', text: data.reply, refs: data.refs }]
+        const withReply: Msg[] = [
+          ...next,
+          { role: 'assistant', text: data.reply, refs: data.refs, action: data.action },
+        ]
         setMsgs(withReply)
         saveMessages(withReply)
       } else {

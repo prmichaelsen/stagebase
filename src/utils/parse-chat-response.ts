@@ -4,6 +4,9 @@
  * The gateway returns JSON shaped like:
  *   {"text":"<reply>","refs":[{"id":"...","name":"...","date":"..."},…]}
  *
+ * For signed-in hosts, the response may also include:
+ *   {"text":"...","action":{"type":"confirm_skip","series_id":"...","series_name":"...","date":"...","date_label":"..."}}
+ *
  * When max_tokens truncates the output, JSON is broken. This module handles:
  *   1. Happy path  — JSON.parse succeeds; extract text + validate refs.
  *   2. Salvage     — partial JSON: regex-extract the "text" value.
@@ -14,6 +17,15 @@
 
 export type EventRef = { id: string; name: string; date?: string }
 
+/** A host action the AI is proposing. Only confirm_skip for Phase 1. */
+export type ChatAction = {
+  type: 'confirm_skip'
+  series_id: string
+  series_name: string
+  date: string        // YYYY-MM-DD
+  date_label: string  // human-readable, e.g. "Thu Dec 17"
+}
+
 export type ParseResult = {
   /** The user-visible reply string — never raw JSON. */
   reply: string
@@ -21,6 +33,8 @@ export type ParseResult = {
   refs: EventRef[]
   /** true when the response was truncated or non-JSON (no chips). */
   salvaged: boolean
+  /** Optional host action to render as a confirm card. */
+  action?: ChatAction
 }
 
 /**
@@ -40,7 +54,9 @@ export function parseChatResponse(
 
   // ── Happy path: well-formed JSON ──────────────────────────────────────────
   try {
-    const parsed = JSON.parse(cleaned) as { text?: string; refs?: unknown }
+    const parsed = JSON.parse(cleaned) as {
+      text?: string; refs?: unknown; action?: unknown
+    }
     if (typeof parsed.text === 'string') {
       const refs: EventRef[] = (
         Array.isArray(parsed.refs) ? (parsed.refs as EventRef[]) : []
@@ -51,7 +67,32 @@ export function parseChatResponse(
           typeof r.name === 'string' &&
           validIds.has(r.id),
       )
-      return { reply: parsed.text, refs, salvaged: false }
+
+      // Extract host action if present and well-formed
+      let action: ChatAction | undefined
+      if (
+        parsed.action &&
+        typeof parsed.action === 'object' &&
+        (parsed.action as Record<string, unknown>).type === 'confirm_skip'
+      ) {
+        const a = parsed.action as Record<string, unknown>
+        if (
+          typeof a.series_id === 'string' &&
+          typeof a.series_name === 'string' &&
+          typeof a.date === 'string' &&
+          typeof a.date_label === 'string'
+        ) {
+          action = {
+            type: 'confirm_skip',
+            series_id: a.series_id as string,
+            series_name: a.series_name as string,
+            date: a.date as string,
+            date_label: a.date_label as string,
+          }
+        }
+      }
+
+      return { reply: parsed.text, refs, salvaged: false, action }
     }
   } catch {
     // Fall through to salvage.

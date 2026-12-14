@@ -1304,6 +1304,134 @@
   border: 1px solid color-mix(in srgb, var(--ink2) 30%, transparent);
 }
 
+/* ── ConfirmActionCard (inline chat confirm card for hosts) ──────────── */
+
+/* Container: sits inline after an assistant message bubble */
+.cac {
+  margin-top: 10px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  padding: 14px;
+  box-shadow: 3px 3px 0 var(--mis);
+}
+.cac-title {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.cac-label {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+.cac-opt {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.cac-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  /* font-size inline-set to 16 to prevent iOS autozoom */
+  padding: 10px 12px;
+  outline: none;
+  margin-bottom: 14px;
+}
+.cac-input::placeholder { color: var(--muted); opacity: 1 }
+.cac-input:disabled { opacity: .55 }
+.cac-btns {
+  display: flex;
+  gap: 10px;
+}
+.cac-btn-confirm {
+  flex: 1;
+  border: 3px solid var(--ink1);
+  background: var(--ink1);
+  color: var(--on1);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 11px 12px;
+  cursor: pointer;
+}
+.cac-btn-confirm:disabled { opacity: .55; cursor: default }
+.cac-btn-cancel {
+  flex: none;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+.cac-btn-cancel:disabled { opacity: .55; cursor: default }
+
+/* Done / undone state */
+.cac-done {
+  margin-top: 10px;
+  border: 3px solid var(--ink1);
+  background: var(--tint);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cac-done-text {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cac-undo {
+  flex: none;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cac-undo:disabled { opacity: .55; cursor: default }
+
+/* Error state */
+.cac-cancelled {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+.cac-error {
+  margin-top: 10px;
+  border: 3px solid var(--ink1);
+  background: var(--paper);
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
 /* ── FullScreenModal desktop override ─────────────────────────────────
    host-components.css loads after styles.css, so the .fsm base rule
    would otherwise override the @media query in styles.css. These

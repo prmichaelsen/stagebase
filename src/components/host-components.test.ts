@@ -182,6 +182,40 @@ describe('host schedule editor CSS coverage', () => {
   }
 })
 
+// ── ConfirmActionCard CSS coverage ──────────────────────────────────
+
+describe('ConfirmActionCard CSS coverage', () => {
+  const cacClasses = [
+    '.cac',
+    '.cac-title',
+    '.cac-label',
+    '.cac-input',
+    '.cac-btns',
+    '.cac-btn-confirm',
+    '.cac-btn-cancel',
+    '.cac-done',
+    '.cac-done-text',
+    '.cac-undo',
+    '.cac-cancelled',
+    '.cac-error',
+  ]
+  for (const cls of cacClasses) {
+    it(`defines ${cls}`, () => {
+      expect(css).toContain(cls)
+    })
+  }
+})
+
+// ── ConfirmActionCard export ─────────────────────────────────────────
+
+import { ConfirmActionCard } from './ConfirmActionCard'
+
+describe('ConfirmActionCard export', () => {
+  it('ConfirmActionCard is a function', () => {
+    expect(typeof ConfirmActionCard).toBe('function')
+  })
+})
+
 // ── New component exports ────────────────────────────────────────────
 
 import { ScheduleEditor } from './ScheduleEditor'

@@ -23,6 +23,7 @@ import {
   sendCheckinEmailConfirm, sendSubmissionConfirmEmail,
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
+import { loadHostChatContext } from './lib/host-chat'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
 import {
   forwardFeedbackToReflect,
@@ -233,10 +234,14 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
     return json({ reply: "This session has used its share of the AI budget. Browse the listings to find what you're after!", session_id: sessionId, session_capped: true })
   }
 
-  // Load upcoming events + active series for context
-  const [events, series] = await Promise.all([
+  // Load host session (null for anonymous visitors)
+  const host = await requireHost(request, env.DB)
+
+  // Load upcoming events + active series for context (and host series if signed in)
+  const [events, series, hostSeries] = await Promise.all([
     listEventsForChat(env.DB),
     listSeriesForChat(env.DB),
+    host ? loadHostChatContext(host.id, env.DB) : Promise.resolve(null),
   ])
 
   const today = new Date().toISOString().slice(0, 10)
@@ -255,6 +260,31 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
     return `[${s.category.toUpperCase()}] ${s.name}${rrule}${time} @ ${s.venue_name}, ${s.venue_city}`
   }).join('\n')
 
+  // Build host context section (injected only when host is signed in)
+  let hostSection = ''
+  if (host && hostSeries && hostSeries.length > 0) {
+    const seriesJson = JSON.stringify(hostSeries, null, 2)
+    hostSection = `
+
+SIGNED-IN HOST: ${host.name}
+YOUR MICS (approved series you manage):
+${seriesJson}
+
+HOST ACTIONS you may propose (only when the host asks to do something):
+- Skip a future occurrence: respond with an "action" field alongside your text.
+  Action format: {"type":"confirm_skip","series_id":"<id>","series_name":"<name>","date":"<YYYY-MM-DD>","date_label":"<e.g. Thu Dec 17>"}
+  Rules for skip actions:
+  * Only use a series_id from YOUR MICS above.
+  * "next" or "the next one" resolves to next_date in the series data above.
+  * If next_date is null, all upcoming dates are already skipped — tell the host.
+  * If the request matches multiple mics, ask which one before proposing an action.
+  * If the series is not in YOUR MICS, say you can't skip a mic you don't manage.
+  * Only propose one action per message.
+
+When the host asks about their own mics, use YOUR MICS above. For general
+listener questions, use the UPCOMING EVENTS and RECURRING SERIES sections.`
+  }
+
   const systemPrompt = `You are the Stagebase assistant — a helpful guide for finding open mics, comedy mics, blues jams, and music events around the Phoenix metro (the Valley). Answer questions using ONLY the data below. Never invent events or venues not in the list.
 
 Today's date: ${today}
@@ -263,16 +293,20 @@ UPCOMING EVENTS (next 14 days):
 ${eventLines || '(none loaded)'}
 
 RECURRING SERIES (weekly schedule):
-${seriesLines || '(none loaded)'}
+${seriesLines || '(none loaded)'}${hostSection}
 
 Respond with valid JSON only — no markdown, no prose outside the JSON object:
 {"text":"<your answer>","refs":[{"id":"<event id>","name":"<event name>","date":"<YYYY-MM-DD>"}]}
+
+When proposing a host action, include an "action" field alongside text and refs:
+{"text":"<confirm question>","refs":[],"action":{"type":"confirm_skip",...}}
 
 Rules:
 - Use the event ID exactly as shown above.
 - Include a ref for every event you explicitly name.
 - If nothing matches, say so in text and return "refs":[].
-- Keep answers concise (2–4 sentences). Be direct and helpful.`
+- Keep answers concise (2–4 sentences). Be direct and helpful.
+- Never include an "action" field unless the host explicitly asked to do something.`
 
   const prior = sanitizeHistory(body.history)
   let gatewayResult: GatewayResult
@@ -288,7 +322,7 @@ Rules:
   }
 
   const validIds = new Set(events.map(e => e.id))
-  const { reply, refs } = parseChatResponse(gatewayResult.text, validIds)
+  const { reply, refs, action } = parseChatResponse(gatewayResult.text, validIds)
 
   // Map each ref's event id → series id (server-side; never trust model output for routing).
   // Events without a series_id fall back to the event id as a last resort — the detail
@@ -319,6 +353,9 @@ Rules:
 
   return json({
     reply, refs: refsWithSeriesId, session_id: sessionId,
+    // Include action only for authenticated hosts (double-checked: action
+    // comes from the AI, but we only trust it when a host is signed in)
+    ...(host && action ? { action } : {}),
     cost_usd: gatewayResult.costUsd,
     input_tokens: gatewayResult.inputTokens,
     output_tokens: gatewayResult.outputTokens,

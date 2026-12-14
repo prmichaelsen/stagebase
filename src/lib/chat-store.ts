@@ -10,12 +10,17 @@
 
 import { buildChatRequestBody } from '../utils/chat-history'
 import type { StoredMessage } from '../utils/chat-history'
+import type { ChatAction } from '../utils/parse-chat-response'
+
+export type { ChatAction }
 
 /** Client-side message with error variant for failed turns. */
 export interface Msg {
   role: 'user' | 'assistant' | 'error'
   text: string
   refs?: Array<{ id: string; name: string; date?: string }>
+  /** Host action to render as a confirm card (assistant messages only). */
+  action?: ChatAction
 }
 
 // ── Storage keys ──────────────────────────────────────────────────────────────
@@ -80,6 +85,7 @@ export interface SendChatParams {
 export interface ChatResponse {
   reply?:      string
   refs?:       Array<{ id: string; name: string; date?: string }>
+  action?:     ChatAction
   error?:      string
   session_id?: string
 }
