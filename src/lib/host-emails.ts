@@ -1,12 +1,13 @@
 /**
  * Host-related email templates for Stagebase.
  *
- * Five email types:
+ * Six email types:
  *   1. Sign-in link — sent when a host requests to sign in
  *   2. Review email — sent to hi@stagebase.app when a claim arrives
  *   3. Approval notification — sent to host when claim is approved
  *   4. Rejection notification — sent to host when claim is rejected
  *   5. Check-in email confirm — sent when a host sets a new check-in email
+ *   6. Submission confirm — sent to submitter when a new mic is submitted
  *
  * From address: host@stagebase.app
  * Admin inbox:  hi@stagebase.app
@@ -335,3 +336,76 @@ export async function sendCheckinEmailConfirm(
   })
 }
 
+// ── Submission confirmation (to submitter) ────────────────────────────────────
+
+export interface SendSubmissionConfirmEmailOpts {
+  to: string        // host email
+  hostName: string
+  micName: string
+  venueName: string
+  signinUrl: string // one-time link to sign in and track the submission
+  apiKey: string
+}
+
+export async function sendSubmissionConfirmEmail(
+  opts: SendSubmissionConfirmEmailOpts,
+): Promise<{ ok: boolean; error?: string }> {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Mic submitted — Stagebase</title></head>
+<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
+  padding:24px;margin:0;">
+  <div style="max-width:480px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
+    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+      We got it, ${opts.hostName}
+    </h1>
+    <p style="margin:0 0 8px;color:#a0a0b8;font-size:16px;">
+      <strong style="color:#e8e8ea;">${opts.micName}</strong>
+      at ${opts.venueName} has been submitted for review.
+    </p>
+    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+      We review new listings within a few days. Once approved,
+      it will appear on Stagebase. Click below to sign in and
+      check on your submission.
+    </p>
+    <a href="${opts.signinUrl}"
+       style="display:inline-block;background:#6b6bf5;color:#fff;
+         padding:12px 24px;border-radius:6px;text-decoration:none;
+         font-weight:600;font-size:15px;">
+      Sign in to Stagebase
+    </a>
+    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
+      This sign-in link expires in 1 hour and can only be used once.
+      Questions? Reply to this email.
+    </p>
+  </div>
+</body>
+</html>`
+
+  const text = [
+    `We got it, ${opts.hostName}`,
+    '',
+    `${opts.micName} at ${opts.venueName} has been submitted for review.`,
+    '',
+    'We review new listings within a few days. Once approved, it will',
+    'appear on Stagebase.',
+    '',
+    'Sign in to check on your submission (expires in 1 hour):',
+    opts.signinUrl,
+    '',
+    'Questions? Reply to this email.',
+  ].join('\n')
+
+  return sendEmail(opts.apiKey, {
+    to: opts.to,
+    toName: opts.hostName,
+    subject: `Submission received: ${opts.micName}`,
+    html,
+    text,
+    fromEmail: 'host@stagebase.app',
+    fromName: 'Stagebase',
+    tags: ['host-submission-confirm'],
+  })
+}

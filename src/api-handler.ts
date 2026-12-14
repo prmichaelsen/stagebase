@@ -20,7 +20,7 @@ import {
 import { generateHostCode } from './lib/host-code'
 import {
   sendSigninEmail, sendReviewEmail, sendDecisionEmail,
-  sendCheckinEmailConfirm,
+  sendCheckinEmailConfirm, sendSubmissionConfirmEmail,
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
@@ -1452,6 +1452,23 @@ async function handleListMic(request: Request, env: Env, ctx: ExecutionContext):
       created_at:    now,
     }
     ctx.waitUntil(forwardSubmissionToReflect(env, submissionRow))
+
+    // Send submission confirmation email — non-blocking; never delays the
+    // host's response or turns an email failure into a submission failure.
+    if (env.MANDRILL_API_KEY) {
+      const signinToken = await createSigninToken(env.DB, resolvedHostId)
+      const signinUrl   = `https://stagebase.app/api/host/signin/${signinToken}`
+      ctx.waitUntil(
+        sendSubmissionConfirmEmail({
+          to: hostEmail,
+          hostName,
+          micName: name,
+          venueName,
+          signinUrl,
+          apiKey: env.MANDRILL_API_KEY,
+        }).catch(e => console.error('[list-mic] confirm email failed', e))
+      )
+    }
 
     return json({ ok: true, seriesId, claimId })
   } catch (e) {
