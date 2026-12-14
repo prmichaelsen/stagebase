@@ -111,9 +111,12 @@ header.top {
   .sb-menu-btn { display: none; }
 }
 
-/* ── Theme switcher: hidden in header on mobile (lives in MenuSheet) ─── */
-/* On desktop the sitenav shows instead; theme is in the menu sheet.     */
+/* ── Theme switcher: hidden on mobile (lives in MenuSheet) ──────────── */
+/* On desktop (>=1024px) the hamburger hides; show toggle in the header. */
 .sb-theme-header { display: none; }
+@media (min-width: 1024px) {
+  .sb-theme-header { display: flex; }
+}
 
 /* ── Desktop site nav row ────────────────────────────────────────────── */
 .sb-sitenav {
