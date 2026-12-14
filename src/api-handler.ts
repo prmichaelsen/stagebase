@@ -640,8 +640,8 @@ async function handleFeedback(
   }
 
   const kind = body.kind
-  if (kind !== 'correction' && kind !== 'suggestion') {
-    return err('kind must be correction or suggestion', 400)
+  if (kind !== 'correction' && kind !== 'suggestion' && kind !== 'contact') {
+    return err('kind must be correction, suggestion, or contact', 400)
   }
 
   // Turnstile verification

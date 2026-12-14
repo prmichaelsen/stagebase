@@ -174,7 +174,7 @@ function EmptyDay({
       )}
       <div className="empty-day-links">
         <button type="button" className="empty-day-suggest" onClick={onSuggest}>
-          Know one? Tell us
+          Missing a mic? Tell us
         </button>
         <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
       </div>
@@ -421,6 +421,15 @@ function Home() {
                 />
               ))
           }
+          {!searching && filtered.length > 0 && (
+            <div className="more-links">
+              <button type="button" className="empty-day-suggest"
+                      onClick={() => setSuggestOpen(true)}>
+                Missing a mic? Tell us
+              </button>
+              <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
+            </div>
+          )}
         </main>
       )}
 

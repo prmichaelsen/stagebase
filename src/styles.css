@@ -762,6 +762,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .fb-input::placeholder, .fb-textarea::placeholder { color: var(--muted); opacity: 1 }
 .fb-select { appearance: none; cursor: pointer }
 .fb-textarea { min-height: 96px; resize: vertical; line-height: 1.45 }
+.fb-textarea--tall { min-height: 140px }
 /* Reason chips */
 .fb-reasons-label {
   display: block; font: 800 12px var(--font-body);
@@ -978,6 +979,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 
 /* ── List entry points (index + detail) ─────────────────────────────── */
 .empty-day-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+/* More links row — last child inside .grid on non-empty days */
+.more-links {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 20px; margin: 8px 0 0;
+}
 .lmf-entry-link {
   font-size: 14px; font-weight: 800; color: var(--ink1); text-decoration: underline; cursor: pointer;
   background: none; border: 0; padding: 0;
