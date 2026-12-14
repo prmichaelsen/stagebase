@@ -669,6 +669,135 @@ function cmdDriftCheck(argv) {
   }
 }
 
+// ── reapply-verdicts ──────────────────────────────────────────────────────
+// Re-apply each series' latest listing_checks verdict to all future
+// generator/crawler events. Use this after a cron bug to restore correct
+// statuses without re-running individual record-check commands.
+//
+// Logic (same rule as cron-handler.ts statusFromVerdict):
+//   verdict fresh (≤ 30 days):  set future events to that verdict
+//   verdict stale (> 30 days):  demote one step (confirmed→likely, likely→unverified)
+//   no verdict or unverified:   no change
+//
+// By default only upgrades events (never lowers a status above the target).
+// Pass --force to also downgrade where the verdict is below the current status.
+//
+// Output: JSON with counts { series_checked, events_upgraded, events_downgraded }
+
+function cmdReapplyVerdicts(argv) {
+  const force = argv.includes('--force')
+  const now = Math.floor(Date.now() / 1000)
+  const thirtyDaysAgo = now - 30 * 24 * 60 * 60
+
+  // Latest scoring verdict per series
+  const verdicts = query(`
+    SELECT lc.series_id, lc.new_status, lc.checked_at
+    FROM listing_checks lc
+    INNER JOIN (
+      SELECT series_id, MAX(checked_at) AS latest_at
+      FROM listing_checks
+      WHERE new_status IN ('confirmed', 'likely')
+      GROUP BY series_id
+    ) latest ON lc.series_id = latest.series_id
+            AND lc.checked_at = latest.latest_at
+            AND lc.new_status IN ('confirmed', 'likely')
+  `)
+
+  // Status rank for comparison (higher = more confident)
+  const RANK = { unverified: 0, likely: 1, confirmed: 2 }
+
+  let eventsUpgraded = 0
+  let eventsDowngraded = 0
+
+  for (const v of verdicts) {
+    const { series_id, new_status, checked_at } = v
+
+    // Determine target status using same rule as cron
+    let targetStatus
+    const isFresh = checked_at > thirtyDaysAgo
+    if (isFresh) {
+      targetStatus = new_status  // 'confirmed' or 'likely'
+    } else {
+      // Stale: demote one step
+      targetStatus = new_status === 'confirmed' ? 'likely' : 'unverified'
+    }
+
+    if (targetStatus === 'unverified') continue  // no-op: don't wipe things down
+
+    const targetRank = RANK[targetStatus] ?? 0
+
+    // Upgrade: events below targetStatus → targetStatus
+    const upgradeRows = query(
+      `SELECT COUNT(*) AS cnt FROM events ` +
+      `WHERE series_id = ${esc(series_id)} ` +
+      `AND source IN ('generator', 'crawler') ` +
+      `AND date >= date('now') ` +
+      `AND status IN (${
+        Object.entries(RANK)
+          .filter(([, r]) => r < targetRank)
+          .map(([s]) => esc(s))
+          .join(', ')
+      })`
+    )
+    const upgradeCount = upgradeRows[0]?.cnt ?? 0
+    if (upgradeCount > 0) {
+      exec(
+        `UPDATE events SET status = ${esc(targetStatus)}, updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(series_id)} ` +
+        `AND source IN ('generator', 'crawler') ` +
+        `AND date >= date('now') ` +
+        `AND status IN (${
+          Object.entries(RANK)
+            .filter(([, r]) => r < targetRank)
+            .map(([s]) => esc(s))
+            .join(', ')
+        })`
+      )
+      eventsUpgraded += upgradeCount
+    }
+
+    // Downgrade (only with --force): events above targetStatus → targetStatus
+    if (force) {
+      const downgradeRows = query(
+        `SELECT COUNT(*) AS cnt FROM events ` +
+        `WHERE series_id = ${esc(series_id)} ` +
+        `AND source IN ('generator', 'crawler') ` +
+        `AND date >= date('now') ` +
+        `AND status IN (${
+          Object.entries(RANK)
+            .filter(([, r]) => r > targetRank)
+            .map(([s]) => esc(s))
+            .join(', ')
+        })`
+      )
+      const downgradeCount = downgradeRows[0]?.cnt ?? 0
+      if (downgradeCount > 0) {
+        exec(
+          `UPDATE events SET status = ${esc(targetStatus)}, updated_at = unixepoch() ` +
+          `WHERE series_id = ${esc(series_id)} ` +
+          `AND source IN ('generator', 'crawler') ` +
+          `AND date >= date('now') ` +
+          `AND status IN (${
+            Object.entries(RANK)
+              .filter(([, r]) => r > targetRank)
+              .map(([s]) => esc(s))
+              .join(', ')
+          })`
+        )
+        eventsDowngraded += downgradeCount
+      }
+    }
+  }
+
+  console.log(JSON.stringify({
+    reapplied: true,
+    series_checked: verdicts.length,
+    events_upgraded: eventsUpgraded,
+    events_downgraded: eventsDowngraded,
+    force,
+  }))
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2).filter(a => a !== '--local')
@@ -684,6 +813,7 @@ const USAGE = [
   '  series update --id <id> --category <cat>  # field-only, no status check required',
   '  series promote --id <id>',
   '  drift-check [--fix]',
+  '  reapply-verdicts [--force]',
 ].join('\n')
 
 if (args.length === 0) {
@@ -702,6 +832,8 @@ if (sub === 'list') {
   cmdRecordCheck(args.slice(1))
 } else if (sub === 'drift-check') {
   cmdDriftCheck(args.slice(1))
+} else if (sub === 'reapply-verdicts') {
+  cmdReapplyVerdicts(args.slice(1))
 } else if (sub === 'series') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))
