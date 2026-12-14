@@ -113,10 +113,34 @@ describe('renderEventSquareCard — dimensions and structure', () => {
     expect(html).toContain('height:1080px')
   })
 
-  it('no day-name header element (day communicated via post text, not card)', () => {
+  it('day-name header element present for the event date', () => {
+    // SQ_BASE.date = '2026-12-14' which is a Monday
     const html = renderEventSquareCard(SQ_BASE)
-    expect(html).not.toContain('day-hdr')
-    expect(html).not.toContain('MONDAY')
+    expect(html).toContain('day-hdr')
+    expect(html).toContain('MONDAY')
+  })
+
+  it('day-name changes with the date (Wednesday check)', () => {
+    const html = renderEventSquareCard({ ...SQ_BASE, date: '2026-12-16' }) // Wednesday
+    expect(html).toContain('WEDNESDAY')
+  })
+
+  it('venue appears directly after event name (before action buttons)', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    const nameIdx    = html.indexOf('Yucca Tap Room Open Mic')
+    const venueIdx   = html.indexOf('>Yucca Tap Room<')
+    const actionsIdx = html.indexOf('ADD TO CALENDAR')
+    expect(nameIdx).toBeGreaterThan(-1)
+    expect(venueIdx).toBeGreaterThan(nameIdx)
+    expect(venueIdx).toBeLessThan(actionsIdx)
+  })
+
+  it('category stamp has filled background (not outlined-only)', () => {
+    const html = renderEventSquareCard(SQ_BASE)
+    // The stamp CSS sets background on .cat, not just a border
+    expect(html).toContain('background:var(--ink1)')
+    // No border-only outlined badge for the category
+    expect(html).not.toContain('border:3px solid var(--ink1);color:var(--ink1)')
   })
 
   it('event name is present (HTML-escaped as written)', () => {

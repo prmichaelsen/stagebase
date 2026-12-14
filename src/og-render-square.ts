@@ -2,19 +2,18 @@
  * og-render-square.ts
  *
  * Generates a standalone 1080×1080 HTML string for the Bluesky per-event
- * square card: dark risograph style, compact layout with event details and
- * action CTAs. Screenshotted by Cloudflare Browser Rendering — no React,
- * no TanStack.
+ * square card: dark risograph style with:
+ *   - Full-width day-name header (MONDAY, SUNDAY, …) with halftone dots
+ *   - Time (top of card area)
+ *   - Filled category stamp (angled ink block, top-right of card area)
+ *   - Event name (auto-shrink 84→44px)
+ *   - Venue right under the title
+ *   - Price + status row
+ *   - Action buttons (ADD TO CALENDAR | REMIND ME)
+ *   - "Click the link in the post for details!"
+ *   - STAGEBASE.APP brand footer
  *
- * Layout (full 1080px — no day-name header):
- *   Time + category badge (top row)
- *   Event name (auto-shrink 84→44px)
- *   [spacer — flex:1]
- *   Venue + city
- *   Price + status row
- *   Action buttons (ADD TO CALENDAR | REMIND ME)
- *   "Click the link in the post for details!"
- *   STAGEBASE.APP brand footer
+ * Screenshotted by Cloudflare Browser Rendering — no React, no TanStack.
  */
 
 const FONTS = `https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap`
@@ -26,6 +25,13 @@ const CAT_LABEL: Record<string, string> = {
   open_jam:'Open jam',     singer_songwriter:'Songwriter',
   poetry_mic:'Poetry',     jazz_jam:'Jazz jam',
   acoustic_night:'Acoustic', other:'Other',
+}
+
+/** Convert YYYY-MM-DD → uppercase day name. UTC to avoid local-tz shifts. */
+function getDayName(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const DAYS = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY']
+  return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
 }
 
 function esc(s: string): string {
@@ -47,7 +53,7 @@ export interface EventSquareCardData {
   category:     string
   venue_name:   string
   venue_city:   string
-  date:         string        // YYYY-MM-DD (kept for interface compat; not used in render)
+  date:         string        // YYYY-MM-DD — used for the day-name header
   start_time:   string | null // HH:MM
   status:       string        // confirmed|likely
   cost_kind:    string | null // free|cover|purchase|null
@@ -79,12 +85,13 @@ const BELL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
   <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
 </svg>`
 
-/** 1080×1080 dark risograph event card for Bluesky — compact layout. */
+/** 1080×1080 dark risograph event card for Bluesky — day header + compact layout. */
 export function renderEventSquareCard(data: EventSquareCardData): string {
   const catLabel = esc(CAT_LABEL[data.category] ?? data.category)
   const name     = esc(data.name)
   const venue    = esc(data.venue_name)
   const city     = esc(data.venue_city.toUpperCase())
+  const dayName  = getDayName(data.date)
 
   const timeEl = data.start_time
     ? (() => { const {h,ap} = fmtTime(data.start_time!); return `${esc(h)}<span class="ap">${ap}</span>` })()
@@ -113,105 +120,150 @@ export function renderEventSquareCard(data: EventSquareCardData): string {
 *{box-sizing:border-box} html,body{margin:0;padding:0}
 :root{
   --bg:#0f0f11;--text:#f2f2f6;--muted:#9898cc;
-  --ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;
+  --ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;
+  --on1:#0f0f11;
 }
 body{
   background:var(--bg);color:var(--text);
   font-family:Archivo,system-ui,sans-serif;
   width:1080px;height:1080px;overflow:hidden;
   display:flex;flex-direction:column;
-  padding:68px 68px 56px;
   position:relative;
 }
 body::after{content:"";position:absolute;inset:0;pointer-events:none;
   opacity:.2;mix-blend-mode:screen;background-image:${GRAIN}}
-.dots{
-  position:absolute;z-index:0;
-  right:-40px;top:-40px;
-  width:480px;height:380px;
-  background:radial-gradient(circle,var(--ink1) 4px,transparent 4.8px) 0 0/18px 18px;
-  opacity:.38;
+
+/* ── Day-name header ──────────────────────────────────── */
+.day-hdr{
+  height:200px;min-height:200px;flex-shrink:0;
+  display:flex;align-items:center;
+  padding:0 68px;
+  border-bottom:4px solid var(--ink1);
+  position:relative;overflow:hidden;
 }
-.row-tc{
-  display:flex;align-items:flex-start;
-  justify-content:space-between;
-  gap:16px;position:relative;z-index:1;
+.hdr-dots{
+  position:absolute;right:-40px;top:-40px;
+  width:380px;height:280px;
+  background:radial-gradient(circle,var(--ink1) 4px,transparent 5px) 0 0/18px 18px;
+  opacity:.38;pointer-events:none;z-index:0;
 }
+.day-name{
+  font:400 148px/1 'Archivo Black';
+  letter-spacing:-.03em;
+  text-transform:uppercase;
+  color:var(--ink1);
+  position:relative;z-index:1;
+}
+
+/* ── Card body ────────────────────────────────────────── */
+.card-body{
+  flex:1;
+  display:flex;flex-direction:column;
+  padding:36px 68px 48px;
+  position:relative;overflow:hidden;
+}
+
+/* Category stamp — filled ink block, angled, top-right */
+.cat{
+  position:absolute;top:36px;right:68px;
+  font:800 24px Archivo;
+  text-transform:uppercase;letter-spacing:3px;
+  background:var(--ink1);color:var(--on1);
+  padding:10px 20px;
+  display:block;
+  transform:rotate(-2deg);
+  transform-origin:top right;
+  z-index:2;
+}
+
 .time{
   font:400 108px/1 'Archivo Black';
-  color:var(--ink2);letter-spacing:-.02em;
+  color:var(--ink1);letter-spacing:-.02em;
+  margin-bottom:12px;
+  position:relative;z-index:1;
 }
 .ap{font-size:54px;vertical-align:middle;margin-left:3px}
-.cat{
-  flex-shrink:0;
-  font:700 20px Archivo;
-  text-transform:uppercase;letter-spacing:2px;
-  border:3px solid var(--ink1);color:var(--ink1);
-  padding:9px 20px;margin-top:14px;
-}
+
 h1{
   font:400 84px/.88 'Archivo Black';
   text-transform:uppercase;
   color:var(--text);
-  margin:28px 0 0;
+  margin:0 0 18px;
   position:relative;z-index:1;
   overflow:hidden;
+  /* right padding keeps long names from running into the category stamp */
+  padding-right:200px;
 }
-.spacer{flex:1}
+
+/* Venue right under the title */
 .venue{
   display:flex;align-items:center;gap:10px;
-  font:400 30px Archivo;color:var(--muted);
-  margin-bottom:22px;
+  font:400 28px Archivo;color:var(--muted);
+  position:relative;z-index:1;
 }
-.vcity{font-weight:600;text-transform:uppercase;
-  letter-spacing:.06em;color:var(--text);margin-left:4px}
-.meta{display:flex;align-items:center;
-  justify-content:space-between;margin-bottom:28px}
+.vcity{
+  font-weight:600;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--text);margin-left:4px;
+}
+
+.spacer{flex:1}
+
+.meta{
+  display:flex;align-items:center;
+  justify-content:space-between;margin-bottom:24px;
+}
 .price{
-  font:700 26px Archivo;
+  font:700 24px Archivo;
   text-transform:uppercase;letter-spacing:.06em;
-  color:var(--ink2);
+  color:var(--ink1);
   border-bottom:3px solid var(--ink1);padding-bottom:2px;
 }
 .price.paid{color:var(--muted)}
-.status{display:flex;align-items:center;gap:10px;
-  font:600 24px Archivo;text-transform:uppercase;letter-spacing:.04em}
+.status{
+  display:flex;align-items:center;gap:10px;
+  font:600 22px Archivo;text-transform:uppercase;letter-spacing:.04em;
+}
 .sdot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .sdot.confirmed{background:var(--text)}
-.sdot.likely{background:var(--ink2)}
-.actions{display:flex;gap:16px;margin-bottom:24px}
+.sdot.likely{background:var(--ink1)}
+.actions{display:flex;gap:16px;margin-bottom:20px}
 .btn{
   flex:1;display:flex;align-items:center;gap:14px;
-  font:700 19px Archivo;
+  font:700 18px Archivo;
   text-transform:uppercase;letter-spacing:.05em;
   border:2.5px solid var(--ink1);color:var(--text);
-  padding:20px 24px;
+  padding:18px 20px;
 }
-.btn svg{stroke:var(--ink2)}
+.btn svg{stroke:var(--ink1)}
 .link-hint{
-  font:600 22px Archivo;color:var(--muted);
+  font:600 20px Archivo;color:var(--muted);
   letter-spacing:.01em;
 }
-.foot{margin-top:20px;text-align:right;
-  font:400 20px 'Archivo Black';text-transform:uppercase;color:var(--ink1)}
+.foot{
+  margin-top:16px;text-align:right;
+  font:400 20px 'Archivo Black';text-transform:uppercase;color:var(--ink1);
+}
 `
 
   const body = `
-<span class="dots"></span>
-<div class="row-tc">
-  <div class="time">${timeEl}</div>
+<div class="day-hdr">
+  <span class="hdr-dots"></span>
+  <div class="day-name">${dayName}</div>
+</div>
+<div class="card-body">
   <div class="cat">${catLabel}</div>
+  <div class="time">${timeEl}</div>
+  <h1 id="en">${name}</h1>
+  <div class="venue">${PIN_SVG}<span>${venue}</span><span class="vcity">${city}</span></div>
+  <div class="spacer"></div>
+  <div class="meta">${priceHtml}${statusHtml}</div>
+  <div class="actions">
+    <div class="btn">${CAL_SVG} ADD TO CALENDAR</div>
+    <div class="btn">${BELL_SVG} REMIND ME</div>
+  </div>
+  <div class="link-hint">Click the link in the post for details!</div>
+  <div class="foot">stagebase.app</div>
 </div>
-<h1 id="en">${name}</h1>
-<div class="spacer"></div>
-<div class="venue">${PIN_SVG}<span>${venue}</span><span class="vcity">${city}</span></div>
-<div class="meta">${priceHtml}${statusHtml}</div>
-<div class="actions">
-  <div class="btn">${CAL_SVG} ADD TO CALENDAR</div>
-  <div class="btn">${BELL_SVG} REMIND ME</div>
-</div>
-<div class="link-hint">Click the link in the post for details!</div>
-<div class="foot">stagebase.app</div>
 <script>
 document.fonts.ready.then(function(){
   var el=document.getElementById('en');
