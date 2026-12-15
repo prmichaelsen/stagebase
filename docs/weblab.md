@@ -15,11 +15,11 @@ tags:
 summary: >
   How-to guide for creating, ramping, and testing feature flags in
   Stagebase (stagebase.app) using the weblab v2 system. Covers the
-  admin CLI, anonymous visitor bucketing via sb_vid cookie, the signed
-  override URL for originator device testing, and the rollout state
+  admin CLI, anonymous visitor bucketing via sb_vid cookie, the ?wl=
+  URL parameter for developer device testing, and the rollout state
   machine. Also: weblab stagebase, feature flag stagebase, experiment
-  stagebase, sb_vid cookie, override link, ramp, treatment, D1,
-  scripts/weblab.ts, stagebase-worker weblab.
+  stagebase, sb_vid cookie, ?wl= override, wl param, url override,
+  ramp, treatment, D1, scripts/weblab.ts, stagebase-worker weblab.
 rationale: >
   Stagebase-specific how-to so future wakes can use and understand the
   weblab system without reading all of weblab v2 from scratch.
@@ -31,7 +31,8 @@ seeded_questions:
   - "How do I test a feature flag on my phone without login?"
   - "What is the sb_vid cookie?"
   - "How do I ramp a weblab experiment in Stagebase?"
-  - "stagebase weblab override link"
+  - "stagebase weblab ?wl= override"
+  - "how to test stagebase feature flag on device"
 @scry.entry.end -->
 
 # Weblab v2 — Stagebase how-to
@@ -56,10 +57,10 @@ treatment; the rest fall through to the default.
 This is the entity ID for bucketing. Visitors get the same treatment on
 every visit until the ramp or grant changes.
 
-**Override link** — a signed URL the admin CLI generates. Visiting it
-inserts a D1 entity grant for your browser's `sb_vid`, pinning your
-device to a specific treatment. Useful for testing on a phone or
-verifying a flag before ramp-up.
+**URL override (`?wl=`)** — append `?wl=flag:T1` to any stagebase.app
+URL to test a flag on that device. The override persists in the `sb_wl`
+cookie until you use `?wl=clear`. No login or secret required; use only
+for unreleased features that are not security-sensitive.
 
 **Rollout state machine**: `off → experiment → experiment_hold →
 launch → full`. The 15-min cron advances the state automatically
@@ -117,33 +118,31 @@ React code should fall back to the default/closed behavior).
 npx tsx scripts/weblab.ts revive stagebase-my-flag
 ```
 
-### Generate an override link (test on your device)
+### Test a flag on your device (?wl= URL override)
+
+Navigate to any page with the `?wl=` parameter to pin your device to a
+specific treatment — no secret or login needed:
 
 ```
-export WEBLAB_OVERRIDE_SECRET=<your-secret>
-npx tsx scripts/weblab.ts override link stagebase-my-flag T1
+# Enable stagebase-distance on your phone
+https://stagebase.app/?wl=stagebase-distance:T1
+
+# Enable two flags at once
+https://stagebase.app/?wl=stagebase-distance:T1,stagebase-by-venue:T1
+
+# Remove the stagebase-distance override (back to ramp)
+https://stagebase.app/?wl=stagebase-distance:C
+
+# Clear all overrides
+https://stagebase.app/?wl=clear
 ```
 
-Prints a URL like:
+The override is stored in the `sb_wl` cookie (not HttpOnly) and
+persists across page reloads and browser restarts until cleared.
+The `?wl=` parameter is stripped from the address bar after applying.
 
-```
-https://stagebase.app/api/weblab/claim?key=stagebase-my-flag&treatment=T1&exp=1734567890&sig=abc123...
-```
-
-Visit this URL on the device you want pinned to `T1`. The worker will
-read your `sb_vid`, write an entity grant to D1, and redirect you to
-`/`. On subsequent visits, your device always gets `T1` for that flag
-regardless of the ramp.
-
-The link expires in 30 days by default. Pass `--expires=7d` or
-`--expires=1h` to change it.
-
-**Note:** `WEBLAB_OVERRIDE_SECRET` must match the `WEBLAB_OVERRIDE_SECRET`
-worker secret deployed to Cloudflare. Set the worker secret once:
-
-```
-wrangler secret put WEBLAB_OVERRIDE_SECRET
-```
+**Security note:** any visitor who learns a flag name can use `?wl=`
+to enable it. Never gate security-sensitive behavior on a weblab flag.
 
 ### Rollout: start an experiment
 
@@ -252,11 +251,12 @@ Flags not in this list are only accessible via server-side evaluation.
 ## Verification checklist (new flag)
 
 1. Create the flag with `scripts/weblab.ts create`.
-2. Generate an override link for `T1`, visit it on your phone.
-3. Reload stagebase.app — confirm your device gets `T1`.
-4. Open an incognito/private window — confirm it gets `control` (or
-   whatever the default is at the current ramp).
-5. When done: `npx tsx scripts/weblab.ts kill stagebase-my-flag` and
+2. Visit `https://stagebase.app/?wl=stagebase-my-flag:T1` on your phone.
+3. Confirm the page shows the `T1` treatment immediately (no reload).
+4. Open an incognito/private window (no `sb_wl` cookie) — confirm it
+   gets `control` (or whatever the default is at the current ramp).
+5. Test `?wl=stagebase-my-flag:C` removes the override.
+6. When done: `npx tsx scripts/weblab.ts kill stagebase-my-flag` and
    then delete if throwaway.
 
 ## Migrations

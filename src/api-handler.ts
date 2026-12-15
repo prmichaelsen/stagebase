@@ -33,7 +33,7 @@ import {
   type FeedbackForwardRow,
   type ListingSubmissionRow,
 } from './lib/feedback-forward'
-import { handleWeblabFeatures, handleWeblabClaim } from './lib/weblab-api'
+import { handleWeblabFeatures } from './lib/weblab-api'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -654,11 +654,6 @@ export async function handleApi(
   // GET /api/weblab/features — visitor feature bundle (sets sb_vid cookie)
   if (path === '/api/weblab/features' && request.method === 'GET') {
     return handleWeblabFeatures(request, env, ctx)
-  }
-
-  // GET /api/weblab/claim — redeem a signed override link (sets entity grant)
-  if (path === '/api/weblab/claim' && request.method === 'GET') {
-    return handleWeblabClaim(request, url, env)
   }
 
   return err('Not found', 404)

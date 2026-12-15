@@ -18,13 +18,9 @@
  *   override revoke <key> <email>
  *   override list   <key>
  *
- * Visitor override links (Stagebase-specific — no login required):
- *   override link   <key> <treatment> [--expires=30d]
- *     Generates a signed URL to visit on your device. When you open
- *     the link on your phone, it grants your browser's sb_vid visitor
- *     ID the specified treatment (entity grant). Your device sees the
- *     feature; everyone else stays on control.
- *     Requires WEBLAB_OVERRIDE_SECRET env var.
+ * Developer overrides (no login — use ?wl= URL param instead):
+ *   Visit https://stagebase.app/?wl=flag:T1 to test a flag on your device.
+ *   See docs/weblab.md for the full ?wl= protocol.
  *
  * Entity grants (by visitor ID):
  *   grant add    <key> user|business <id> <treatment>
@@ -44,10 +40,8 @@
  *
  * Env vars required: CLOUDFLARE_API_TOKEN
  * Optional:          CLOUDFLARE_ACCOUNT_ID (defaults to stagebase account)
- *                    WEBLAB_OVERRIDE_SECRET (required for override link)
  */
 
-import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -124,9 +118,6 @@ Feature lifecycle:
   status   [key]
   kill     <key>
   revive   <key>
-
-Visitor override links (no login required):
-  override link   <key> <treatment> [--expires=30d]
 
 Email overrides:
   override add    <key> <email> <treatment>
@@ -244,27 +235,6 @@ async function cmdRevive(key: string): Promise<void> {
   await emitAudit(key, 'admin-script', 'kill_switch', '1', '0')
   await emitAudit(key, 'admin-script', 'rollout_state', 'killed', 'off')
   console.log(`[weblab] kill switch OFF for ${key}`)
-}
-
-// ---------------------------------------------------------------------------
-// Override link (Stagebase-specific: works without login via sb_vid grant)
-// ---------------------------------------------------------------------------
-
-async function cmdOverrideLink(key: string, treatment: string, args: string[]): Promise<void> {
-  const secret = process.env.WEBLAB_OVERRIDE_SECRET
-  if (!secret) {
-    console.error('[weblab] WEBLAB_OVERRIDE_SECRET env var required for override links')
-    process.exit(1)
-  }
-  const expiresDur = parseFlag(args, 'expires', '30d')
-  const expiresSec = parseDurationSeconds(expiresDur)
-  const exp = String(Math.floor(Date.now() / 1000) + expiresSec)
-  const payload = `${key}:${treatment}:${exp}`
-  const sig = createHmac('sha256', secret).update(payload).digest('hex')
-  const url = `https://stagebase.app/api/weblab/claim?key=${encodeURIComponent(key)}&treatment=${encodeURIComponent(treatment)}&exp=${exp}&sig=${sig}`
-  console.log(`[weblab] override link for ${key} → ${treatment} (expires in ${expiresDur}):`)
-  console.log(`  ${url}`)
-  console.log(`Open this link on your device. Your browser will be granted ${treatment} treatment.`)
 }
 
 // ---------------------------------------------------------------------------
@@ -482,9 +452,7 @@ switch (cmd) {
 
   case 'override': {
     const sub = argv[1]
-    if (sub === 'link' && argv.length >= 4) {
-      await cmdOverrideLink(argv[2], argv[3], argv.slice(4))
-    } else if (sub === 'add' && argv.length >= 5) {
+    if (sub === 'add' && argv.length >= 5) {
       await cmdOverrideAdd(argv[2], argv[3], argv[4])
     } else if (sub === 'revoke' && argv.length >= 4) {
       await cmdOverrideRevoke(argv[2], argv[3])
