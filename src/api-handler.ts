@@ -35,6 +35,7 @@ import {
 } from './lib/feedback-forward'
 import { handleWeblabFeatures, getVisitorId } from './lib/weblab-api'
 import { evaluateFeature } from './weblab'
+import { parseWlCookie } from './lib/wl-cookie'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -707,22 +708,26 @@ function dtCacheKey(oLat: number, oLng: number, venueId: string): string {
  *   3. Server-side KV cache: 7-day TTL per (origin ±0.001°, venue).
  *   4. Monthly element budget: hard-stops Mapbox calls at 90k elements/month.
  *
- * Note: ?wl= overrides are client-settable (localStorage only) so they
- * do not affect server-side weblab evaluation. The gate is a quota
- * protection measure, not a security boundary — protections 2–4 are the
- * actual quota guards.
+ * The gate honors the sb_wl override cookie (?wl=stagebase-distance:T1),
+ * the same override the client hook reads, so a visitor who opts in via
+ * ?wl= gets driving distance rather than an empty card. The gate is a
+ * quota measure, not a security boundary; protections 2–4 are the actual
+ * quota guards and apply to override visitors too.
  *
- * On any unrecoverable error the client falls back to miles-only display.
+ * On any error the client shows no distance row (no straight-line fallback).
  */
 async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
   const token = env.MAPBOX_PUBLIC_TOKEN
   if (!token) return json({ error: 'drive_times_unavailable' }, 503)
 
   // 1. Weblab gate ────────────────────────────────────────────────────────
-  const sbVid = getVisitorId(request.headers.get('Cookie'))
-  const weblabResult = await evaluateFeature(env.DB, 'stagebase-distance', { userId: sbVid })
-  if (weblabResult.treatment !== 'T1') {
-    return json({ error: 'drive_times_unavailable' }, 403)
+  const cookie = request.headers.get('Cookie')
+  if (parseWlCookie(cookie)['stagebase-distance'] !== 'T1') {
+    const sbVid = getVisitorId(cookie)
+    const weblabResult = await evaluateFeature(env.DB, 'stagebase-distance', { userId: sbVid })
+    if (weblabResult.treatment !== 'T1') {
+      return json({ error: 'drive_times_unavailable' }, 403)
+    }
   }
 
   // 2. Per-IP rate limit ──────────────────────────────────────────────────

@@ -22,6 +22,7 @@
  */
 
 import { useState, useEffect } from 'react'
+import { parseWlCookie, WL_OVERRIDE_COOKIE } from './lib/wl-cookie'
 
 export interface FeatureEntry {
   treatment: string | null
@@ -35,8 +36,7 @@ export interface FeaturesBundle {
 const CACHE_KEY = 'sb_weblab_bundle'
 const CACHE_TTL_MS = 5 * 60 * 1000  // 5 minutes
 
-// WL override cookie — NOT HttpOnly so JS can read/write it.
-const WL_OVERRIDE_COOKIE = 'sb_wl'
+// WL override cookie (WL_OVERRIDE_COOKIE) — NOT HttpOnly so JS can read/write it.
 const WL_MAX_AGE = 365 * 24 * 60 * 60  // 1 year
 
 // ---------------------------------------------------------------------------
@@ -64,11 +64,7 @@ export function parseWlParam(param: string): Record<string, string> {
 /** Read the sb_wl override cookie → { flag: treatment } map. */
 export function readWlOverrides(): Record<string, string> {
   if (typeof document === 'undefined') return {}
-  try {
-    const m = document.cookie.match(/(?:^|;\s*)sb_wl=([^;]+)/)
-    if (!m) return {}
-    return JSON.parse(decodeURIComponent(m[1])) as Record<string, string>
-  } catch { return {} }
+  return parseWlCookie(document.cookie)
 }
 
 function writeWlOverrides(overrides: Record<string, string>): void {
