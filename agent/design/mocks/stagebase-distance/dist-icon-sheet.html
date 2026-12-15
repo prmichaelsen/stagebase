@@ -76,6 +76,18 @@ const ICONS = [
 
   { n:14, label:"Curved turn arrow",
     svg:`<path d="M8 20v-9a4 4 0 0 1 4-4h4"/><path d="M14 4l4 3-4 3"/>` },
+
+  // Road redraws (#15-17): #3 "Perspective road" reads as a warning triangle at 14px.
+  // These three alternatives each read legibly as a road at row size.
+
+  { n:15, label:"Trapezoid road (flat-top perspective)",
+    svg:`<path d="M2 22h20L16 7H8z"/><path d="M12 19.5v-2.5"/><path d="M12 14.5v-2.5"/><path d="M12 10v-2"/>` },
+
+  { n:16, label:"Top-down lane road",
+    svg:`<line x1="6" y1="2" x2="6" y2="22"/><line x1="18" y1="2" x2="18" y2="22"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17" x2="12" y2="21"/>` },
+
+  { n:17, label:"Curving road (bend right)",
+    svg:`<path d="M5 22C5 14 11 10 16 6"/><path d="M11 22C11 16 17 12 22 8"/>` },
 ];
 
 const sheet = document.getElementById('sheet');
