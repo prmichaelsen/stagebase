@@ -22,7 +22,7 @@ import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
 import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
-import { haversineMiles, formatDrivingMiles, formatFallbackMiles } from '../lib/haversine'
+import { formatDrivingMiles } from '../lib/driving-miles'
 import {
   getStoredLocation, saveLocation, clearStoredLocation,
   type UserLocation,
@@ -75,10 +75,9 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, isPast, distMiles, driveMinutes, driveMiles, onRemind, onCalendar,
+  event, idx, isPast, driveMinutes, driveMiles, onRemind, onCalendar,
 }: {
   event: Event; idx: number; smsEnabled: boolean; isPast: boolean
-  distMiles?: number | null
   driveMinutes?: number | null
   driveMiles?: number | null
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
@@ -118,14 +117,11 @@ function EventCard({
           {event.venue_city && <b>{event.venue_city}</b>}
         </span>
       </div>
-      {(driveMiles != null || distMiles != null) && (
+      {/* Mapbox driving result only; no answer means no row (no straight-line fallback). */}
+      {driveMiles != null && driveMinutes != null && (
         <div className="dist">
           <IcoFoldedMap />
-          {driveMiles != null && driveMinutes != null ? (
-            <span>{formatDrivingMiles(driveMiles)} · {driveMinutes} min</span>
-          ) : (
-            <span>{formatFallbackMiles(distMiles ?? 0)}</span>
-          )}
+          <span>{formatDrivingMiles(driveMiles)} · {driveMinutes} min</span>
         </div>
       )}
       <div className="r3">
@@ -306,6 +302,13 @@ function Home() {
   // Only runs when stagebase-distance is T1. Checks cache first; only calls
   // the API for venues with no cached result. Results are stored in state and
   // written back to cache for 24 h.
+  // Results are per origin: clear them whenever the location changes so a
+  // failed fetch can never show distances from an earlier location.
+  useEffect(() => {
+    setDriveMinutes({})
+    setDriveMiles({})
+  }, [distanceEnabled, userLoc])
+
   useEffect(() => {
     if (!distanceEnabled || !userLoc) return
 
@@ -369,7 +372,7 @@ function Home() {
             setDriveMiles(prev => ({ ...prev, ...milesUpdate }))
           }
         } catch {
-          // Failure: miles-only display, no error shown on cards.
+          // Failure: no distance row on cards, no error shown.
         }
       }
     })()
@@ -455,22 +458,6 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, showUnverified],
   )
-
-  // Compute haversine distances for all events (keyed by venue_id).
-  // Only populated when distance feature is enabled and user has set a location.
-  const venueDistances = useMemo<Record<string, number>>(() => {
-    if (!distanceEnabled || !userLoc) return {}
-    const map: Record<string, number> = {}
-    for (const e of events) {
-      if (e.venue_id && e.venue_lat != null && e.venue_lng != null && !(e.venue_id in map)) {
-        map[e.venue_id] = haversineMiles(
-          userLoc.lat, userLoc.lng,
-          e.venue_lat, e.venue_lng,
-        )
-      }
-    }
-    return map
-  }, [distanceEnabled, userLoc, events])
 
   const searchByDate: Record<string, Event[]> = {}
   for (const e of searchResults) {
@@ -637,7 +624,6 @@ function Home() {
                       key={e.id} event={e} idx={i}
                       smsEnabled={smsEnabled}
                       isPast={e.date < today}
-                      distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                       driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
                       driveMiles={e.venue_id ? driveMiles[e.venue_id] ?? null : null}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
@@ -651,7 +637,6 @@ function Home() {
                   key={e.id} event={e} idx={i}
                   smsEnabled={smsEnabled}
                   isPast={isPastDate}
-                  distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                   driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
                   driveMiles={e.venue_id ? driveMiles[e.venue_id] ?? null : null}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}

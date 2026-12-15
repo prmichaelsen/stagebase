@@ -34,7 +34,7 @@ export function LocationSheet({ current, onSet, onClear, onClose }: Props) {
     const text = q.trim()
     if (!text) return
     // For typed addresses, Phase 1 doesn't geocode them — we ask the user
-    // for a typed address but we can't haversine without coordinates.
+    // for a typed address but drive times need coordinates.
     // Use Nominatim forward-geocode to resolve the address to lat/lng.
     setGeoLoading(true)
     setGeoError(null)

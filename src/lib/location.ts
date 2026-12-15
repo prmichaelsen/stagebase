@@ -4,7 +4,7 @@
  * The user's location is stored in localStorage under the key
  * `sb-user-location` as `{ label, lat, lng }`.
  *
- * Never sent to the server in Phase 1 — haversine runs in the browser.
+ * Sent to /api/drive-times as the origin for Mapbox driving results.
  */
 
 export interface UserLocation {
