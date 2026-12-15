@@ -14,6 +14,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { HappenedView, DidntView, DidntGoView } from '~/components/OccurrenceReportViews'
 import type { OccurrenceReportData } from '~/utils/serverFns'
+import { fmtDate } from '~/lib/dates'
 
 // ── Server fn ─────────────────────────────────────────────────────────────────
 
@@ -57,11 +58,7 @@ const getOccurrenceReportFn = createServerFn({ method: 'GET' })
     } catch { /* ignore */ }
 
     // Format occurrence date label (YYYY-MM-DD → "Mon Dec 14")
-    const [y, m, d] = row.occurrence_date.split('-').map(Number)
-    const dt = new Date(y, m - 1, d)
-    const occurrence_date_label = dt.toLocaleDateString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
-    })
+    const occurrence_date_label = fmtDate(row.occurrence_date)
 
     // Next upcoming event for this series
     let next_event: string | null = null
@@ -73,11 +70,7 @@ const getOccurrenceReportFn = createServerFn({ method: 'GET' })
         ORDER BY date ASC LIMIT 1
       `).bind(row.series_id, today).first<{ date: string; start_time: string | null }>()
       if (next) {
-        const [ny, nm, nd] = next.date.split('-').map(Number)
-        const ndt = new Date(ny, nm - 1, nd)
-        const dateStr = ndt.toLocaleDateString('en-US', {
-          weekday: 'short', month: 'short', day: 'numeric',
-        })
+        const dateStr = fmtDate(next.date)
         const timeStr = next.start_time ?? row.start_time
         next_event = timeStr ? `${dateStr} · ${timeStr}` : dateStr
       }

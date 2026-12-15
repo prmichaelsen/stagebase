@@ -1,11 +1,15 @@
 /**
  * Tests for src/lib/dates.ts
  *
- * Covers fmtTime (the canonical time formatter) and fmtTimeParts.
+ * Covers fmtTime (the canonical time formatter), fmtTimeParts, fmtDate,
+ * and parseDateLocal. The weekday tests pin correct weekday output for
+ * 2026-12-14 (a Monday) — the Phoenix/UTC boundary check that caught
+ * the off-by-one bug where new Date('YYYY-MM-DD') (midnight UTC) would
+ * show Sunday in Phoenix (UTC-7).
  */
 
 import { describe, it, expect } from 'vitest'
-import { fmtTime, fmtTimeParts } from './dates'
+import { fmtTime, fmtTimeParts, fmtDate, parseDateLocal } from './dates'
 import { describeSchedule, type MonthlyDateRule } from './schedule'
 
 // ── fmtTime ───────────────────────────────────────────────────────────────────
@@ -57,6 +61,48 @@ describe('fmtTimeParts', () => {
 
   it('null → ["TBA", ""]', () => {
     expect(fmtTimeParts(null)).toEqual(['TBA', ''])
+  })
+})
+
+// ── fmtDate weekday boundary ─────────────────────────────────────────────────
+// 2026-12-14 is a Monday. If a date-only string is parsed as midnight UTC
+// and then formatted in Phoenix time (UTC-7), it would show Sunday Dec 13.
+// parseDateLocal uses T12:00:00 (noon) so the weekday is always unambiguous.
+
+describe('fmtDate weekday output', () => {
+  it('2026-12-14 is Monday, not Sunday (Phoenix/UTC boundary)', () => {
+    expect(fmtDate('2026-12-14')).toBe('Mon Dec 14')
+  })
+
+  it('2026-12-13 is Sunday', () => {
+    expect(fmtDate('2026-12-13')).toBe('Sun Dec 13')
+  })
+
+  it('2026-12-15 is Tuesday', () => {
+    expect(fmtDate('2026-12-15')).toBe('Tue Dec 15')
+  })
+
+  it('2026-12-21 is Monday (next week)', () => {
+    expect(fmtDate('2026-12-21')).toBe('Mon Dec 21')
+  })
+})
+
+describe('parseDateLocal weekday output', () => {
+  it('2026-12-14 dow=1 (Monday)', () => {
+    expect(parseDateLocal('2026-12-14').dow).toBe(1)
+  })
+
+  it('2026-12-13 dow=0 (Sunday)', () => {
+    expect(parseDateLocal('2026-12-13').dow).toBe(0)
+  })
+
+  it('2026-12-14 dayShort="Mon"', () => {
+    expect(parseDateLocal('2026-12-14').dayShort).toBe('Mon')
+  })
+
+  it('2026-01-01 is a Thursday (dow=4)', () => {
+    // 2026-01-01 = Thursday
+    expect(parseDateLocal('2026-01-01').dow).toBe(4)
   })
 })
 
