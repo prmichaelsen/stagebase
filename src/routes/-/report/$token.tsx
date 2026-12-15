@@ -57,10 +57,9 @@ const getOccurrenceReportFn = createServerFn({ method: 'GET' })
     } catch { /* ignore */ }
 
     // Format occurrence date label (YYYY-MM-DD → "Mon Dec 14")
-    const [y, m, d] = row.occurrence_date.split('-').map(Number)
-    const dt = new Date(y, m - 1, d)
+    const dt = new Date(row.occurrence_date + 'T12:00:00Z')  // noon UTC = same calendar day in Phoenix
     const occurrence_date_label = dt.toLocaleDateString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
+      timeZone: 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric',
     })
 
     // Next upcoming event for this series

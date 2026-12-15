@@ -165,9 +165,8 @@ export const Route = createFileRoute('/-/e/$seriesId')({
 // ── OccurrenceBadge ───────────────────────────────────────────────────────────
 
 function fmtOccDate(isoDate: string) {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric',
+  return new Date(isoDate + 'T12:00:00Z').toLocaleDateString('en-US', {
+    timeZone: 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric',
   })
 }
 

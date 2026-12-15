@@ -87,9 +87,9 @@ function ScheduleSummary({ rule }: { rule: ScheduleRule }) {
     .filter(o => o.status === 'on')
     .slice(0, 4)
     .map(o => {
-      const d = new Date(o.date + 'T00:00:00')
+      const d = new Date(o.date + 'T12:00:00Z')  // noon UTC = same calendar day in Phoenix
       return d.toLocaleDateString('en-US', {
-        weekday: 'short', month: 'short', day: 'numeric',
+        timeZone: 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric',
       })
     })
     .join(' · ')

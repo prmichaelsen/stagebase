@@ -5,8 +5,47 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { fmtTime, fmtTimeParts } from './dates'
+import { fmtTime, fmtTimeParts, fmtDate, parseDateLocal } from './dates'
 import { describeSchedule, type MonthlyDateRule } from './schedule'
+
+// ── parseDateLocal / fmtDate — Phoenix timezone boundary ─────────────────────
+//
+// 2026-12-14 is a Monday. Without the fix, `new Date('2026-12-14')` parses as
+// midnight UTC, which in Phoenix (UTC-7) is Sunday evening → getDay() returns 0
+// (Sunday). With the fix (noon UTC), it always lands on Monday in Phoenix.
+//
+// These tests run in Vitest under Node, whose timezone matches the CI server,
+// which may be UTC — the exact environment where the bug manifests.
+
+describe('parseDateLocal — Phoenix boundary', () => {
+  it('2026-12-14 is a Monday (dow=1, dayShort=Mon)', () => {
+    const r = parseDateLocal('2026-12-14')
+    expect(r.dow).toBe(1)
+    expect(r.dayShort).toBe('Mon')
+  })
+
+  it('2026-12-13 is a Sunday (dow=0, dayShort=Sun)', () => {
+    const r = parseDateLocal('2026-12-13')
+    expect(r.dow).toBe(0)
+    expect(r.dayShort).toBe('Sun')
+  })
+
+  it('2026-12-15 is a Tuesday (dow=2, dayShort=Tue)', () => {
+    const r = parseDateLocal('2026-12-15')
+    expect(r.dow).toBe(2)
+    expect(r.dayShort).toBe('Tue')
+  })
+})
+
+describe('fmtDate — Phoenix boundary', () => {
+  it('2026-12-14 formats as "Mon Dec 14"', () => {
+    expect(fmtDate('2026-12-14')).toBe('Mon Dec 14')
+  })
+
+  it('2026-12-13 formats as "Sun Dec 13"', () => {
+    expect(fmtDate('2026-12-13')).toBe('Sun Dec 13')
+  })
+})
 
 // ── fmtTime ───────────────────────────────────────────────────────────────────
 

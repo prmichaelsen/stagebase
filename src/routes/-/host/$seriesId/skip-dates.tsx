@@ -28,15 +28,15 @@ export const Route = createFileRoute('/-/host/$seriesId/skip-dates')({
 // ── Date formatting ───────────────────────────────────────────────────────────
 
 function fmtDateLong(d: string): string {
-  const dt = new Date(d + 'T00:00:00')
+  const dt = new Date(d + 'T12:00:00Z')  // noon UTC = same calendar day in Phoenix
   return dt.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
+    timeZone: 'America/Phoenix', weekday: 'long', month: 'long', day: 'numeric',
   })
 }
 
 function fmtMonth(d: string): string {
-  const dt = new Date(d + 'T00:00:00')
-  return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const dt = new Date(d + 'T12:00:00Z')  // noon UTC = same calendar day in Phoenix
+  return dt.toLocaleDateString('en-US', { timeZone: 'America/Phoenix', month: 'long', year: 'numeric' })
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────

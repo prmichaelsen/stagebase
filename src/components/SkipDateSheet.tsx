@@ -22,9 +22,9 @@ interface Props {
 }
 
 function fmtDate(d: string): string {
-  const dt = new Date(d + 'T00:00:00')
+  const dt = new Date(d + 'T12:00:00Z')  // noon UTC = same calendar day in Phoenix
   return dt.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
+    timeZone: 'America/Phoenix', weekday: 'long', month: 'long', day: 'numeric',
   })
 }
 
