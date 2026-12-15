@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { getHomeDataFn, getSmsEnabledFn } from '../utils/serverFns'
+import { getHomeDataFn, getSmsEnabledFn, getEventsByDateFn } from '../utils/serverFns'
 import type { Event } from '../utils/types'
 import { InfiniteStrip } from '../components/InfiniteStrip'
 import { MonthPicker } from '../components/MonthPicker'
@@ -63,9 +63,9 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, onRemind, onCalendar,
+  event, idx, isPast, onRemind, onCalendar,
 }: {
-  event: Event; idx: number; smsEnabled: boolean
+  event: Event; idx: number; smsEnabled: boolean; isPast: boolean
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
   onCalendar: (eventId: string, eventName: string, eventDate: string, startTime: string | null) => void
 }) {
@@ -109,21 +109,23 @@ function EventCard({
         </div>
         <StatusBadge status={event.status} />
       </div>
-      <div className="acts">
-        <button
-          type="button"
-          onClick={() => onCalendar(event.id, event.name, event.date, event.start_time ?? null)}
-        >
-          <IcoCal /> Add to calendar
-        </button>
-        <button
-          type="button"
-          onClick={() => onRemind(event.series_id ?? '', event.name, event.date)}
-          disabled={!event.series_id}
-        >
-          <IcoBell /> Remind me
-        </button>
-      </div>
+      {!isPast && (
+        <div className="acts">
+          <button
+            type="button"
+            onClick={() => onCalendar(event.id, event.name, event.date, event.start_time ?? null)}
+          >
+            <IcoCal /> Add to calendar
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemind(event.series_id ?? '', event.name, event.date)}
+            disabled={!event.series_id}
+          >
+            <IcoBell /> Remind me
+          </button>
+        </div>
+      )}
       <div className="src-line">
         {srcDomain && <span className="src-label"><IcoLink />Source: {srcDomain}</span>}
         {detailPath && (
@@ -139,7 +141,7 @@ function EventCard({
 // ── Empty day message ────────────────────────────────────────────────────────
 
 function EmptyDay({
-  dayLabel, events, unverifiedCount, onShowUnverified, onSuggest,
+  dayLabel, events, unverifiedCount, onShowUnverified, onSuggest, isPast,
 }: {
   dayLabel: string
   /** Visible (non-unverified or showUnverified) events, for next-day chips. */
@@ -147,18 +149,22 @@ function EmptyDay({
   unverifiedCount: number
   onShowUnverified: () => void
   onSuggest: () => void
+  /** True when the selected date is before today — hides suggest/next links. */
+  isPast: boolean
 }) {
   const today = todayPhoenix()
-  // Find next 2 days after today that have visible events
+  // Find next 2 days after today that have visible events (only for future/today views)
   const dateSet = new Set(events.map(e => e.date))
   const nextDays: Array<{ date: string; count: number }> = []
-  for (let i = 1; i <= 14 && nextDays.length < 2; i++) {
-    const d = new Date(today + 'T12:00:00')
-    d.setDate(d.getDate() + i)
-    const dateStr = d.toISOString().slice(0, 10)
-    if (dateSet.has(dateStr)) {
-      const count = events.filter(e => e.date === dateStr).length
-      nextDays.push({ date: dateStr, count })
+  if (!isPast) {
+    for (let i = 1; i <= 14 && nextDays.length < 2; i++) {
+      const d = new Date(today + 'T12:00:00')
+      d.setDate(d.getDate() + i)
+      const dateStr = d.toISOString().slice(0, 10)
+      if (dateSet.has(dateStr)) {
+        const count = events.filter(e => e.date === dateStr).length
+        nextDays.push({ date: dateStr, count })
+      }
     }
   }
 
@@ -167,7 +173,9 @@ function EmptyDay({
       <p>
         {unverifiedCount > 0
           ? `Nothing verified for ${dayLabel}`
-          : `Nothing listed for ${dayLabel} yet`}
+          : isPast
+            ? `Nothing listed for ${dayLabel}`
+            : `Nothing listed for ${dayLabel} yet`}
       </p>
       {unverifiedCount > 0 && (
         <p className="unv-line">
@@ -175,20 +183,24 @@ function EmptyDay({
           <button type="button" onClick={onShowUnverified}>show them</button>
         </p>
       )}
-      <div className="empty-day-links">
-        <button type="button" className="empty-day-suggest" onClick={onSuggest}>
-          Missing a mic? Tell us
-        </button>
-        <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
-      </div>
-      {nextDays.length > 0 && (
-        <div className="next-day-chips">
-          {nextDays.map(({ date, count }) => (
-            <a key={date} className="next-day-chip" href={`/?date=${date}`}>
-              Next: {formatSearchDate(date)}, {count} {count === 1 ? 'event' : 'events'}
-            </a>
-          ))}
-        </div>
+      {!isPast && (
+        <>
+          <div className="empty-day-links">
+            <button type="button" className="empty-day-suggest" onClick={onSuggest}>
+              Missing a mic? Tell us
+            </button>
+            <a href="/-/list" className="lmf-entry-link">Run a mic? List it</a>
+          </div>
+          {nextDays.length > 0 && (
+            <div className="next-day-chips">
+              {nextDays.map(({ date, count }) => (
+                <a key={date} className="next-day-chip" href={`/?date=${date}`}>
+                  Next: {formatSearchDate(date)}, {count} {count === 1 ? 'event' : 'events'}
+                </a>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
@@ -225,6 +237,23 @@ function Home() {
     eventId: string; eventName: string; eventDate: string; startTime: string | null
   } | null>(null)
   const [showUnverified, setShowUnverified] = useState(false)
+
+  // Events for a past or far-future date — fetched on demand, not in the home loader.
+  const [extraEvents, setExtraEvents] = useState<Event[]>([])
+
+  // selectedDate is "past" when it's before today in Phoenix time.
+  const isPastDate = selectedDate < today
+
+  useEffect(() => {
+    if (selectedDate >= today) {
+      setExtraEvents([])
+      return
+    }
+    // Past date — fetch from server (not in the 60-day home window)
+    getEventsByDateFn({ data: { date: selectedDate } })
+      .then(({ events: ev }) => setExtraEvents(ev))
+      .catch(() => setExtraEvents([]))
+  }, [selectedDate, today])
 
   useEffect(() => {
     try {
@@ -278,8 +307,15 @@ function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, activeCat, searching, q, showUnverified])
 
-  const filtered = events
-    .filter(e => e.date === selectedDate && matchesCat(e) && matchesStatus(e))
+  // Events for the selected date: use extraEvents for past dates, the loaded window otherwise.
+  const eventsForSelectedDate = useMemo(
+    () => isPastDate ? extraEvents : events.filter(e => e.date === selectedDate),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isPastDate, extraEvents, events, selectedDate],
+  )
+
+  const filtered = eventsForSelectedDate
+    .filter(e => matchesCat(e) && matchesStatus(e))
     .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
 
   const searchResults = searching
@@ -296,9 +332,9 @@ function Home() {
     if (searching) {
       return events.filter(e => matchesCat(e) && e.status === 'unverified' && fuzzyScore(q, e) > 0).length
     }
-    return events.filter(e => e.date === selectedDate && matchesCat(e) && e.status === 'unverified').length
+    return eventsForSelectedDate.filter(e => matchesCat(e) && e.status === 'unverified').length
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, activeCat, q, searching, selectedDate])
+  }, [eventsForSelectedDate, events, activeCat, q, searching])
 
   // Visible events (respects status filter) — used for EmptyDay next-day chips.
   const visibleEvents = useMemo(
@@ -426,6 +462,7 @@ function Home() {
           unverifiedCount={unverifiedCountForDay}
           onShowUnverified={() => setShowUnverified(true)}
           onSuggest={() => setSuggestOpen(true)}
+          isPast={isPastDate}
         />
       )}
       {(searching ? searchResults.length > 0 : filtered.length > 0) && (
@@ -438,6 +475,7 @@ function Home() {
                     <EventCard
                       key={e.id} event={e} idx={i}
                       smsEnabled={smsEnabled}
+                      isPast={e.date < today}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                       onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                     />
@@ -448,12 +486,13 @@ function Home() {
                 <EventCard
                   key={e.id} event={e} idx={i}
                   smsEnabled={smsEnabled}
+                  isPast={isPastDate}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                   onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                 />
               ))
           }
-          {!searching && filtered.length > 0 && (
+          {!searching && filtered.length > 0 && !isPastDate && (
             <div className="more-links">
               <button type="button" className="empty-day-suggest"
                       onClick={() => setSuggestOpen(true)}>

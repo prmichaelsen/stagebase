@@ -261,6 +261,38 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
   }))
 }
 
+/**
+ * All events on a specific date, including cancelled.
+ * Used for past-date views where we show what was on that day,
+ * status as-recorded (confirmed/likely/unverified/cancelled).
+ */
+export async function getEventsForDate(
+  db: D1Database,
+  date: string,
+): Promise<Event[]> {
+  type EventWithJoins = EventRow & {
+    venue_name: string; venue_address: string | null
+    venue_city: string; series_description: string | null
+  }
+  const { results } = await db.prepare(`
+    SELECT e.*,
+           v.name AS venue_name, v.address AS venue_address,
+           v.city AS venue_city, s.description AS series_description
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    LEFT JOIN series s ON s.id = e.series_id
+    WHERE e.date = ?
+    ORDER BY e.start_time ASC
+  `).bind(date).all<EventWithJoins>()
+  return results.map(r => ({
+    ...hydrateEvent(r),
+    venue_name: r.venue_name,
+    venue_address: r.venue_address,
+    venue_city: r.venue_city,
+    series_description: r.series_description,
+  }))
+}
+
 /** Load all active series for AI context (recurring schedule overview). */
 export async function listSeriesForChat(db: D1Database): Promise<SeriesForChat[]> {
   type Row = {

@@ -8,7 +8,7 @@
 // See: lesson.tanstack-start-loader-env-client-nav~f3c4200e
 
 import { createServerFn } from '@tanstack/react-start'
-import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents } from './db'
+import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents, getEventsForDate } from './db'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
 import type { Event, Series, Venue } from './types'
 
@@ -197,4 +197,19 @@ export const getCheckinTokenFn = createServerFn({ method: 'GET' })
     if (row.expires_at < now) return { status: 'expired', data: null }
     if (row.used_at)          return { status: 'used',    data: row }
     return { status: 'ok', data: row }
+  })
+
+/**
+ * Events for a specific date (any date, past or future).
+ * Returns all statuses including cancelled — past events show what was on
+ * that day as recorded.  Used when selectedDate is outside the 60-day window
+ * loaded by getHomeDataFn.
+ */
+export const getEventsByDateFn = createServerFn({ method: 'GET' })
+  .validator((data: { date: string }) => data)
+  .handler(async ({ data }): Promise<{ events: Event[] }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+    const events = await getEventsForDate(env.DB, data.date)
+    return { events }
   })

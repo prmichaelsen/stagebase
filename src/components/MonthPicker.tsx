@@ -140,14 +140,13 @@ function MonthCalendar({ series, activeCat, year, month, selectedDate, onSelectD
             const isPast  = dateStr < today
             const isToday = dateStr === today
             const isSel   = dateStr === selectedDate
-            const count   = isPast ? 0 : seriesCountForDow(series, dow, activeCat)
+            const count   = seriesCountForDow(series, dow, activeCat)
             return (
               <button key={day} type="button"
                 className={[isPast ? 'past' : '', isToday ? 'tdy' : ''].filter(Boolean).join(' ')}
                 aria-pressed={isSel}
                 aria-label={`${DAY_LONG[dow]} ${MONTH_LONG[month]} ${day}${isPast ? ' (past)' : ''}`}
-                disabled={isPast}
-                onClick={() => !isPast && onSelectDay(dateStr)}>
+                onClick={() => onSelectDay(dateStr)}>
                 {day}
                 <span className="dots">
                   {Array.from({ length: Math.min(count, 3) }, (_, j) => <b key={j} />)}
@@ -186,7 +185,6 @@ export function MonthPicker({ series, activeCat, selectedDate, onSelect, onClose
 
   function prevMonth() {
     const d = new Date(Date.UTC(calYear, calMonth - 1, 1))
-    if (d.getUTCFullYear() * 12 + d.getUTCMonth() < ty * 12 + (tm - 1)) return
     setCalYear(d.getUTCFullYear())
     setCalMonth(d.getUTCMonth())
   }
