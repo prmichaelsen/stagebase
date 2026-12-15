@@ -213,7 +213,7 @@ function HostYourMicsPage() {
         <span className="hm-top-label">Signed in as {hostDisplayName}</span>
       </div>
 
-      <div className="wrap" style={{ paddingBottom: 48 }}>
+      <div className="wrap">
         {/* Check-in email confirmation banner */}
         {confirm === 'ok' && (
           <p className="hm-confirm-banner hm-confirm-banner--ok">

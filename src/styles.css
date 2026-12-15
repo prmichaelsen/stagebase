@@ -23,6 +23,9 @@
   --text-2xl:  22px;   /* sheet titles */
   --text-3xl:  26px;   /* full-screen modal titles */
   --text-4xl:  30px;   /* page headings */
+  /* clearance for pages that show the fixed Ask button: height(88) + bottom(14) + gap(16)
+     plus safe-area so the button never overlaps the iOS home indicator */
+  --ask-clearance: calc(env(safe-area-inset-bottom, 0px) + 118px);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -461,22 +464,20 @@ header.top {
 
 /* ── Ask button ──────────────────────────────────────────────────────── */
 .ask {
-  position: fixed; right: 14px; bottom: 14px; z-index: 90;
+  position: fixed; right: 14px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 90;
   width: 88px; height: 88px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--ask); color: var(--onask);
   font: 400 19px / 1 var(--font-display); text-transform: uppercase;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: -5px 4px 0 var(--ink2); transform: rotate(-8deg);
-  /* smooth shrink/grow on mobile scroll */
-  transition: width .25s ease, height .25s ease, font-size .25s ease, gap .25s ease;
-  overflow: hidden;
 }
-.ask svg { width: 24px; height: 24px; flex: none; transition: none }
-/* On phones, shrink to icon-only while page scrolls down */
-@media (max-width: 599px) {
-  .ask.ask-shrunk {
-    width: 56px; height: 56px; font-size: 0; gap: 0;
-  }
+.ask svg { width: 24px; height: 24px; flex: none }
+/* On phone/tablet, every main page container needs clearance so the last
+   content can scroll fully clear of the fixed Ask button. */
+@media (max-width: 1023px) {
+  .wrap    { padding-bottom: var(--ask-clearance) }
+  .rpt-page { padding-bottom: var(--ask-clearance) }
 }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-offset: 2px }
 
@@ -633,7 +634,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .det-when { font-family: var(--font-display); font-size: 22px; line-height: 1.1; text-transform: uppercase }
 .det-rec { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-top: 6px }
 .det-ended-notice { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-top: 6px; opacity: .7 }
-.det-body { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; padding-bottom: 130px }
+.det-body { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; padding-bottom: var(--ask-clearance) }
 .det-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .det-btn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -1040,7 +1041,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 
 /* ── Policy pages (/terms, /privacy) ─────────────────────────────────── */
-.policy-page { padding-top: 32px; padding-bottom: 118px /* clears Ask btn (88+14+16) */ }
+.policy-page { padding-top: 32px; padding-bottom: var(--ask-clearance) }
 .policy-body { max-width: 680px }
 .policy-title {
   font-family: var(--font-display); font-size: 32px; text-transform: uppercase;
@@ -1125,7 +1126,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 
 /* Adjust policy-page padding when using page-col instead of .wrap */
-.page-col.policy-page { padding-top: 32px; padding-bottom: 118px /* clears Ask btn (88+14+16) */ }
+.page-col.policy-page { padding-top: 32px; padding-bottom: var(--ask-clearance) }
 
 /* ── Sheets → centered dialogs at ≥720px ─────────────────────────────── */
 

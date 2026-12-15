@@ -167,11 +167,6 @@ export function ChatPanel({ mobileChatOpen, onMobileClose, onMobileOpen }: Props
   const [isDragging, setIsDragging] = useState(false)
   const [gripHover,  setGripHover]  = useState(false)
 
-  // Mobile: button is small (56px icon-only) by default; expands on scroll-up.
-  // The useEffect below sets true on mount and manages scroll events.
-  const [askShrunk, setAskShrunk] = useState(false) // SSR-safe: becomes true after mount via effect
-  const scrollRef = useRef<{ lastY: number; timer: ReturnType<typeof setTimeout> | null }>({ lastY: 0, timer: null })
-
   // Hydrate after mount
   useEffect(() => {
     setMsgs(loadMessages())
@@ -223,40 +218,6 @@ export function ChatPanel({ mobileChatOpen, onMobileClose, onMobileOpen }: Props
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
   }, [mobileChatOpen])
-
-  // Mobile shrink-on-scroll: attach only on phones (<600px).
-  // Approach: default small (56px icon-only). Expands when the user scrolls
-  // UP (indicating they want to revisit content above). Returns to small
-  // 800ms after upward scroll stops, or immediately on downward scroll.
-  // This fixes first-load coverage (source box visible on initial render)
-  // and reading-time coverage (button stays minimal while user reads).
-  useEffect(() => {
-    if (window.innerWidth >= 600) return
-    // Start shrunk — do not cover content on initial render
-    setAskShrunk(true)
-    scrollRef.current.lastY = window.scrollY
-    function onScroll() {
-      const y = window.scrollY
-      const ref = scrollRef.current
-      const goingUp = y < ref.lastY
-      ref.lastY = y
-      if (ref.timer) clearTimeout(ref.timer)
-      if (goingUp) {
-        setAskShrunk(false)
-        // collapse back to small 800ms after upward scroll stops
-        ref.timer = setTimeout(() => { setAskShrunk(true) }, 800)
-      } else {
-        // scrolling down or stopped: stay small
-        setAskShrunk(true)
-        ref.timer = null
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      if (scrollRef.current.timer) clearTimeout(scrollRef.current.timer)
-    }
-  }, [])
 
   async function send() {
     const text = input.trim()
@@ -414,7 +375,7 @@ export function ChatPanel({ mobileChatOpen, onMobileClose, onMobileOpen }: Props
   return (
     <>
       <button
-        className={`ask${askShrunk ? ' ask-shrunk' : ''}`}
+        className="ask"
         type="button"
         onClick={onMobileOpen}
         aria-label="Ask Stagebase"
