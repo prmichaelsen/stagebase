@@ -355,16 +355,17 @@ span.cats-loc-chip {
   border: 3px solid var(--ink1);
   background: var(--ink1); color: var(--on1);
   box-shadow: 3px 3px 0 var(--ink2);
-  min-height: 44px;
+  min-height: 44px; max-width: 60vw;
 }
 .cats-loc-body {
   display: inline-flex; align-items: center; gap: 6px;
   background: transparent; border: none; padding: 6px 6px 6px 8px;
   cursor: pointer; color: var(--on1);
   font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: .5px;
+  min-width: 0; overflow: hidden;
 }
 .cats-loc-label {
-  max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cats-loc-clear {
   display: inline-flex; align-items: center;
