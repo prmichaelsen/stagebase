@@ -12,40 +12,45 @@ tags:
   - "distance"
   - "topic:travel-time"
   - "travel-time"
+  - "topic:mapbox"
+  - "mapbox"
   - "scope:feature"
   - "feature"
 summary: >
   Design for user location + distance/travel-time on Stagebase event
-  cards. User enters starting point (typed address/ZIP or browser
-  geolocation); each card shows how far the venue is so visitors can
-  plan which mics to attend. Covers location input UX (BottomSheet, 
-  localStorage), venue coordinate backfill (Nominatim geocoding),
-  routing service comparison (Haversine vs Google/Mapbox/ORS/OSRM),
-  and card placement options (new dist row vs inline in where row).
-  Recommendation: ship straight-line Haversine miles in Phase 1 (zero
-  cost, zero key), add drive time via Mapbox Matrix API in Phase 2.
+  cards. Routing service: Mapbox Matrix API (originator, 2026-12-15).
+  User enters starting point (typed address/ZIP or browser geolocation);
+  each card shows miles and drive time so visitors can plan which mics
+  to attend. Covers location input UX (BottomSheet, localStorage), venue
+  coordinate backfill plan, Mapbox Matrix batching (1 origin + up to 24
+  venues per request), browser-side call with public restricted token,
+  attribution requirements (Mapbox logo + OSM near data, no map
+  required), and two card placement options (dist row vs inline where).
   Also: stagebase distance, travel time, event card distance, user
-  location input, haversine miles, mapbox matrix, openrouteservice,
-  google distance matrix, venue coordinates, geocoding Nominatim,
-  localStorage location, near filter, closest sort.
+  location input, mapbox matrix API, mapbox attribution, geocoding
+  Nominatim, localStorage location, near filter, closest sort,
+  stagebase-mapbox-token, public access token restricted.
 rationale: >
   Originator directive 2026-12-15: "Let the user enter their location,
   and then we can see the distance in miles and travel time to various
   mics built into the event cards so that they can plan a little more."
-  Without this design, the builder would have to make venue-coordinate,
-  API-key, and card-layout decisions without review. Mocks let the
+  Routing service decided 2026-12-15: Mapbox. Without this design, the
+  builder would have to make venue-coordinate, API-key, card-layout,
+  batching, and attribution decisions without review. Mocks let the
   originator pick a card treatment before code is written.
 applies: >
   building the distance feature for stagebase event cards, adding a
-  location input to the stagebase home page, choosing a routing service
-  for stagebase, geocoding stagebase venues, adding distance sorting
+  location input to the stagebase home page, using Mapbox Matrix for
+  stagebase, geocoding stagebase venues, adding distance sorting
 seeded_questions:
   - "How does distance work on Stagebase event cards?"
   - "Where does the user set their location on Stagebase?"
   - "stagebase distance miles travel time design"
   - "How are Stagebase venue coordinates populated?"
-  - "Which routing service should Stagebase use for drive time?"
-  - "stagebase mapbox haversine routing API"
+  - "Which routing service does Stagebase use for drive time?"
+  - "stagebase mapbox matrix API attribution"
+  - "stagebase-mapbox-token access token"
+  - "How does Mapbox Matrix batching work for stagebase?"
 @scry.entry.end -->
 
 # Design: User Location, Distance, and Travel Time on Event Cards
@@ -172,69 +177,136 @@ today. Missing coordinates are not surfaced to the user.
 
 ---
 
-## 4. Distance vs travel time
+## 4. Distance and travel time — Mapbox Matrix API
 
-### Straight-line distance (Haversine)
+**Routing service: Mapbox Matrix API** (originator, 2026-12-15:
+"we'll go with Mapbox for now"). See research doc
+`research.travel-time-routing-api-comparison~cfbd73a0` for the
+full provider comparison. This section designs around the
+decided service.
 
-Computed entirely in the browser from `[user lat, user lng]` and
-`[venue lat, venue lng]` using the Haversine formula. No API key,
-no server call, instant, zero cost.
+### What Mapbox Matrix returns
 
-Result: "2.3 mi" (or km with a toggle later). Labeled as straight-line
-in the design; phrasing on the card is just the number + "mi" so
-users understand it is an approximation.
+One API call, with 1 origin (the user's location) and N
+destination coordinates (the venues), returns duration and distance
+for each origin-destination pair. At Stagebase today (~23 venues)
+that is 23 durations in one round trip.
 
-**Recommendation: ship this in Phase 1.** It unblocks the feature
-immediately with no external dependencies.
+The card shows: **"2.3 mi · ~8 min"** (Haversine miles for straight-line
+distance; Mapbox duration for drive time). The tilde prefix on minutes
+signals it is an estimate.
 
-### Drive time (Phase 2)
+### Request structure
 
-Routing APIs compared at Stagebase's scale (~50 venues,
-early-stage traffic, caching 1 matrix call per unique location):
-
+Endpoint:
 ```
-Service              Key?            Free tier          Cost beyond
---------------------------------------------------------------------
-Google Distance      Yes (GCP        40k elements/mo   $5 / 1000
-Matrix               project +       ($200 credit)     elements
-                     billing)
-
-Mapbox Matrix API    Yes (free       100k calls/mo     $0.50 / 1000
-                     Mapbox acct)                       calls
-
-OpenRouteService     Yes (free       2k requests/day   Paid plans
-(ORS)                acct,           (~60k/mo)
-                     openrouteservice.org)
-
-Public OSRM          No              Unlimited         —
-(router.project-     (not for
-osrm.org)            production)
+GET https://api.mapbox.com/directions-matrix/v1/mapbox/driving/
+    {lng1},{lat1};{lng2},{lat2};...
+    ?annotations=duration,distance
+    &sources=0
+    &access_token={token}
 ```
 
-**Recommendation: Mapbox Matrix API.**
-- 100k free calls/month is far more than Stagebase will use. At 50
-  venues and 2 location changes per active user per day, 100k covers
-  ~1,000 unique active users per day — well beyond current scale.
-- Simple sign-up. Token goes into the Worker as `MAPBOX_TOKEN` secret
-  (via `wrangler secret put MAPBOX_TOKEN`) and never touches the client.
-- One matrix call: 1 origin × all venues → returns drive times for
-  all cards simultaneously.
+- Coordinates are semicolon-separated, `lng,lat` order.
+- `sources=0` means only the first coordinate is an origin.
+- Remaining coordinates are all destinations.
 
-**Caching (Phase 2):** When the user sets their location, the Worker
-makes ONE Mapbox Matrix call. The response is cached in localStorage
-keyed by a ~1 km geohash of the user's coordinates. Subsequent page
-loads or card renders within that geohash hit the cache. This means
-1 API call per location change, not 1 per card.
+### Batching when >24 venues
 
-**Originator action needed for Phase 2:** Create a free Mapbox account
-at mapbox.com, generate a public access token. Post it to
-`https://prmichaelsen.reflecttech.ai/drop?name=stagebase-mapbox-token`.
+Mapbox Matrix allows at most **25 coordinates per request**
+(1 origin + 24 destinations). With 23 venues today, one request covers
+everything. As venues grow past 24, batch into chunks:
+
+```
+chunk_size = 24
+for i in range(0, len(venues), chunk_size):
+    batch = venues[i:i + chunk_size]
+    call Matrix(origin, batch)
+merge results
+```
+
+One extra call per 24 venues added. At current scale this never
+matters; at 48 venues it becomes 2 calls per location change.
+
+### Caching
+
+When the user sets their location, one Matrix call fires. The response
+is cached in localStorage:
+
+```
+key: "sb-ttimes:{lat3}:{lng3}"   # rounded to 3 decimals (~100 m)
+val: { venue_id → { duration_s, distance_m }, fetched_at }
+TTL: 24 hours
+```
+
+Subsequent page loads within ~100 m of the stored location reuse the
+cache. This means **1 API call per location change**, not 1 per card
+render.
+
+### Where the call runs: browser with a public restricted token
+
+The Matrix call runs in the **browser**, using a Mapbox **public access
+token** restricted to `stagebase.app` as the HTTP referer. No Worker
+proxy is needed for MVP.
+
+Restriction keeps the token safe: anyone who extracts it from the
+browser can only use it from `stagebase.app` — it cannot be used
+from an arbitrary origin.
+
+**Token the originator needs to create:**
+1. Log in to mapbox.com.
+2. Create a new public access token.
+3. Under "URL restrictions", add `https://stagebase.app/*`.
+4. Upload it via the dashboard to `mapbox-stagebase.access_token`
+   at `https://prmichaelsen.reflecttech.ai/drop?name=mapbox-stagebase.access_token`.
+
+The Worker reads `agent/secrets/mapbox-stagebase.access_token` and
+injects it into the page as a window global (or env var in the SSR
+response), so the token never appears in source code.
+
+### Cards with no venue coordinates
+
+The distance row is hidden. The card looks exactly as it does today.
+Missing coordinates are not surfaced to the user (see §3 for the
+backfill plan).
 
 ---
 
-## 5. Card placement
+## 5. Mapbox terms and attribution
 
-The event card's current DOM structure:
+**Can Stagebase show Matrix results without rendering a Mapbox map?**
+Yes. Checked 2026-12-15 against Mapbox's attribution guidelines.
+
+**Attribution is required**, even without a map on screen. Mapbox's
+attribution guidelines say: "you are responsible for providing the
+correct attribution for the Mapbox services that you use" and it
+"must be displayed prominently next to the Mapbox service you are
+using." The Directions API example in the docs shows attribution at
+the end of a step-by-step list — same pattern applies to Matrix
+results on cards.
+
+**What attribution looks like:** Mapbox logo (SVG, downloadable from
+mapbox.com/brand) + a link to `https://www.openstreetmap.org/about`.
+Example placement:
+
+```
+[Cards showing distance/time]
+Directions powered by [Mapbox logo]  ·  © OpenStreetMap
+```
+
+One attribution block per page, not one per card. Place it once at
+the bottom of the event grid, visible only when any distance/time
+data is showing (location is set and at least one venue has coords).
+
+**Stagebase's cards comply** as long as attribution is present on
+the page when Matrix results are displayed. No Mapbox map needs to
+be rendered.
+
+---
+
+## 6. Card placement
+
+The event card's current DOM structure (unchanged):
 
 ```
 <article class="card">
@@ -279,7 +351,7 @@ Decision: the mocks show both; originator picks.
 
 ---
 
-## 6. No location set state
+## 7. No location set state
 
 When no location is stored:
 
@@ -289,7 +361,7 @@ When no location is stored:
 
 ---
 
-## 7. Sorting by distance (optional)
+## 8. Sorting by distance (optional)
 
 **Recommendation:** Add a "Closest" sort option in the category chips
 row, only when location is set. Distance-based *filtering* (hide cards
@@ -303,11 +375,11 @@ required deliverable of this design unit.
 
 ---
 
-## 8. Summary of originator decisions needed
+## 9. Summary of originator decisions needed
 
 | Decision | Options |
 |----------|---------|
 | Card treatment | Option A (distance row) or Option B (inline where) |
-| Drive time (Phase 2) | Mapbox recommended — originator needs to create free account + post token to /drop |
-| Venue coordinate backfill | Run one-time Nominatim script now, or defer until Phase 2 |
+| Mapbox token | Originator creates token at mapbox.com, restricts to `stagebase.app`, posts to `/drop?name=mapbox-stagebase.access_token` |
+| Venue coordinate backfill | Run one-time Nominatim geocode script now, or defer |
 | Distance sorting | Include "Closest" sort chip in same build, or defer |
