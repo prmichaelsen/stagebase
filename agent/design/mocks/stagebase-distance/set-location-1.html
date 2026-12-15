@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — 1 · Full-width location bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f2f2f6;--text:#16154a;--muted:#45447a;--ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;--tint:#dedefc;--ask:#6b6bf5;--onask:#0f0f11;--on1:#0f0f11;--font-display:"Archivo Black",sans-serif;--font-body:Archivo,system-ui,sans-serif}
+.dk{--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--tint:#1b1b38;--ask:#8080ff;--onask:#0f0f11;--on1:#0f0f11}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#111;font-family:var(--font-body)}
+.page-wrap{display:flex;gap:16px;padding:16px;justify-content:center;flex-wrap:wrap}
+h2{color:#ccc;font-family:sans-serif;font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:1px}
+.frame{background:var(--paper);color:var(--text);width:390px;position:relative;overflow:hidden;padding-bottom:80px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:4px solid var(--ink1)}
+.brand{font-family:var(--font-display);font-size:22px;line-height:1;text-transform:uppercase;letter-spacing:-.5px;color:var(--text)}
+.controls{padding:4px 16px 10px;border-bottom:4px solid var(--ink1)}
+.search{display:flex;align-items:center;gap:10px;background:var(--tint);padding:0 12px;border:3px solid var(--ink1);margin-top:10px}
+.search svg{width:22px;height:22px;stroke:var(--text);flex:none}
+.search input{flex:1;min-width:0;background:transparent;border:none;outline:none;font:800 18px var(--font-body);color:var(--text);padding:11px 0;text-transform:uppercase}
+.search input::placeholder{color:var(--muted);opacity:1}
+/* ── Option 1: full-width bar ───────────────────────────── */
+.loc-bar{display:flex;align-items:center;gap:10px;margin:8px 0 6px;padding:10px 12px;border:3px solid var(--ink1);background:var(--tint)}
+.loc-bar svg{width:20px;height:20px;stroke:var(--ink1);flex:none}
+.loc-bar-text{flex:1;font:600 14px var(--font-body);color:var(--text);min-width:0}
+.loc-bar-btn{flex:none;background:var(--ink1);color:var(--on1);border:none;padding:7px 12px;font:800 12px var(--font-body);text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+.loc-set-row{display:flex;align-items:center;gap:8px;margin:8px 0 6px;padding:8px 12px;border:3px solid var(--ink1);background:var(--tint)}
+.loc-set-row svg{width:16px;height:16px;stroke:var(--ink1);flex:none}
+.loc-set-row .nr-lead{flex:1;font:600 13px var(--font-body);color:var(--muted)}
+.loc-set-row .nr-val{font-weight:800;color:var(--ink1)}
+.loc-set-row .loc-x{flex:none;background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:0 2px}
+/* ─────────────────────────────────────────────────────── */
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cats button{flex:none;font:800 13px var(--font-body);text-transform:uppercase;letter-spacing:.5px;color:var(--text);background:transparent;border:3px solid var(--ink1);padding:5px 9px;cursor:pointer}
+.cats button.active{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--ink2)}
+.card{padding:16px;border-bottom:3px solid var(--ink1)}
+.r1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.time{font-family:var(--font-display);font-size:30px;line-height:1;letter-spacing:-.02em;color:var(--ink1)}
+.ap{font-family:var(--font-display);font-size:15px;margin-left:3px;color:var(--ink1)}
+.cat-badge{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:11px;background:var(--ink1);color:var(--on1);padding:3px 7px;transform:rotate(-2deg);margin-top:4px;display:inline-block}
+.card h3{font-family:var(--font-display);font-weight:400;text-transform:uppercase;font-size:22px;line-height:.98;letter-spacing:-.01em;margin:8px 0 6px}
+.where{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;margin:0 0 8px}
+.where svg{flex:none;width:14px;height:14px;stroke:var(--text)}
+.where b{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:1px;margin-left:4px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text);border-bottom:3px solid var(--ink2);padding:0 1px}
+.ask{position:absolute;right:14px;bottom:14px;width:88px;height:88px;border-radius:50%;border:none;cursor:pointer;background:var(--ask);color:var(--onask);font:400 19px/1 var(--font-display);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink2);transform:rotate(-8deg);z-index:10}
+.ask svg{width:24px;height:24px}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- 1 · Light — no location -->
+<div><h2>1 · Light — no location</h2>
+<div class="frame">
+  <header class="top"><span class="brand">Stagebase</span></header>
+  <div class="controls">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="square" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" placeholder="Search mics&hellip;"></div>
+    <div class="loc-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span class="loc-bar-text">Set your location to see how far each mic is</span><button class="loc-bar-btn">Set location</button></div>
+    <div class="cats"><button class="active">All</button><button>Comedy</button><button>Music</button><button>Jams</button></div>
+  </div>
+  <article class="card"><div class="r1"><span class="time">9<small class="ap">PM</small></span><span class="cat-badge">Music</span></div><h3>Yucca Tap Room Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Yucca Tap Room <b>Tempe</b></span></div><div class="tags"><span>weekly</span><span>originals ok</span></div></article>
+  <article class="card"><div class="r1"><span class="time">8<small class="ap">PM</small></span><span class="cat-badge">Comedy</span></div><h3>Crescent Ballroom Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Crescent Ballroom <b>Phoenix</b></span></div><div class="tags"><span>standup</span></div></article>
+  <button class="ask" type="button" aria-label="Ask Stagebase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button>
+</div></div>
+
+<!-- 2 · Light — location set -->
+<div><h2>2 · Light — Near: Tempe</h2>
+<div class="frame">
+  <header class="top"><span class="brand">Stagebase</span></header>
+  <div class="controls">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="square" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" placeholder="Search mics&hellip;"></div>
+    <div class="loc-set-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span class="nr-lead">Near: <span class="nr-val">Tempe, AZ</span></span><button class="loc-x" aria-label="Clear location">&times;</button></div>
+    <div class="cats"><button class="active">All</button><button>Comedy</button><button>Music</button><button>Jams</button><button>Closest</button></div>
+  </div>
+  <article class="card"><div class="r1"><span class="time">9<small class="ap">PM</small></span><span class="cat-badge">Music</span></div><h3>Yucca Tap Room Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Yucca Tap Room <b>Tempe</b></span></div><div class="tags"><span>weekly</span><span>originals ok</span></div></article>
+  <article class="card"><div class="r1"><span class="time">8<small class="ap">PM</small></span><span class="cat-badge">Comedy</span></div><h3>Crescent Ballroom Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Crescent Ballroom <b>Phoenix</b></span></div><div class="tags"><span>standup</span></div></article>
+  <button class="ask" type="button" aria-label="Ask Stagebase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button>
+</div></div>
+
+<!-- 3 · Dark — no location -->
+<div><h2>3 · Dark — no location</h2>
+<div class="frame dk">
+  <header class="top"><span class="brand">Stagebase</span></header>
+  <div class="controls">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="square" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" placeholder="Search mics&hellip;"></div>
+    <div class="loc-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span class="loc-bar-text">Set your location to see how far each mic is</span><button class="loc-bar-btn">Set location</button></div>
+    <div class="cats"><button class="active">All</button><button>Comedy</button><button>Music</button><button>Jams</button></div>
+  </div>
+  <article class="card"><div class="r1"><span class="time">9<small class="ap">PM</small></span><span class="cat-badge">Music</span></div><h3>Yucca Tap Room Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Yucca Tap Room <b>Tempe</b></span></div><div class="tags"><span>weekly</span><span>originals ok</span></div></article>
+  <article class="card"><div class="r1"><span class="time">8<small class="ap">PM</small></span><span class="cat-badge">Comedy</span></div><h3>Crescent Ballroom Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Crescent Ballroom <b>Phoenix</b></span></div><div class="tags"><span>standup</span></div></article>
+  <button class="ask" type="button" aria-label="Ask Stagebase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button>
+</div></div>
+
+<!-- 4 · Dark — location set -->
+<div><h2>4 · Dark — Near: Tempe</h2>
+<div class="frame dk">
+  <header class="top"><span class="brand">Stagebase</span></header>
+  <div class="controls">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="square" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" placeholder="Search mics&hellip;"></div>
+    <div class="loc-set-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span class="nr-lead">Near: <span class="nr-val">Tempe, AZ</span></span><button class="loc-x" aria-label="Clear location">&times;</button></div>
+    <div class="cats"><button class="active">All</button><button>Comedy</button><button>Music</button><button>Jams</button><button>Closest</button></div>
+  </div>
+  <article class="card"><div class="r1"><span class="time">9<small class="ap">PM</small></span><span class="cat-badge">Music</span></div><h3>Yucca Tap Room Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Yucca Tap Room <b>Tempe</b></span></div><div class="tags"><span>weekly</span><span>originals ok</span></div></article>
+  <article class="card"><div class="r1"><span class="time">8<small class="ap">PM</small></span><span class="cat-badge">Comedy</span></div><h3>Crescent Ballroom Open Mic</h3><div class="where"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Crescent Ballroom <b>Phoenix</b></span></div><div class="tags"><span>standup</span></div></article>
+  <button class="ask" type="button" aria-label="Ask Stagebase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Ask</button>
+</div></div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>
