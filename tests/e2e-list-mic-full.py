@@ -8,10 +8,13 @@ Walks the complete 3-step host submission form at /-/list:
   Step 3: Contact — name and email required; click "Finish sign-up"
   Done: "Listing submitted" state shown
 
-NOTE: This test submits a real pending record to the live DB
+NOTE: This test submits real pending records to the live DB
 (status='pending', never shows publicly). The test email
-e2e-test@stagebase-test.invalid is used each run so the host row
-upserts rather than accumulates.
+e2e-test@stagebase-test.invalid upserts the host row rather than
+accumulating. Test series are deleted from the DB automatically at
+the end of each run via cleanup_test_series(); credentials are read
+from CLOUDFLARE_ACCOUNT_ID / CF_API_TOKEN env vars or agent/secrets.
+Cleanup silently skips if credentials are unavailable (local runs).
 
 Run via reflection venv:
   /mnt/ext/reflection/.venv/bin/python -I tests/e2e-list-mic-full.py [URL]
@@ -19,14 +22,94 @@ Run via reflection venv:
 Default URL: https://stagebase.app
 Exit 0 = pass, 1 = failure.
 """
+import json
+import os
 import sys
 import time
+import urllib.request
+import urllib.error
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1].rstrip('/') if len(sys.argv) > 1 else "https://stagebase.app"
 
 PASS = []
 FAIL = []
+
+# ── Credentials helper ────────────────────────────────────────────────────────
+
+def _read_secret(env_key: str, file_path: str) -> str | None:
+    """Read a secret from an env var or a file, whichever is set first."""
+    v = os.environ.get(env_key)
+    if v:
+        return v.strip()
+    try:
+        with open(file_path) as fh:
+            return fh.read().strip()
+    except OSError:
+        return None
+
+
+# ── Test series cleanup ───────────────────────────────────────────────────────
+
+def cleanup_test_series() -> None:
+    """Delete any E2E or Debug test series (and their related rows) from the
+    production D1.  Silently skips if CF credentials are unavailable."""
+    account_id = _read_secret(
+        "CLOUDFLARE_ACCOUNT_ID",
+        "/mnt/ext/reflection/agent/secrets/cloudflare.account_id",
+    )
+    api_token = _read_secret(
+        "CF_API_TOKEN",
+        "/mnt/ext/reflection/agent/secrets/cloudflare.api_token",
+    )
+
+    if not account_id or not api_token:
+        print("  [cleanup] Skipping — CF credentials not available")
+        return
+
+    DB_ID = "f3f22538-7365-43ee-a7ee-0d7253bc82db"
+    base_url = (
+        f"https://api.cloudflare.com/client/v4/accounts"
+        f"/{account_id}/d1/database/{DB_ID}/query"
+    )
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+
+    # Pattern: "E2E Test%" and "Debug Test%" — only the test series names.
+    name_filter = (
+        "name LIKE 'E2E Test%' OR name LIKE 'Debug Test%'"
+    )
+    cleanup_steps = [
+        f"DELETE FROM host_claims WHERE series_id IN "
+        f"(SELECT id FROM series WHERE {name_filter})",
+        f"DELETE FROM series_schedule WHERE series_id IN "
+        f"(SELECT id FROM series WHERE {name_filter})",
+        f"DELETE FROM listing_checks WHERE series_id IN "
+        f"(SELECT id FROM series WHERE {name_filter})",
+        f"DELETE FROM series WHERE {name_filter}",
+    ]
+
+    deleted = 0
+    for sql in cleanup_steps:
+        body = json.dumps({"sql": sql}).encode()
+        req = urllib.request.Request(base_url, data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read())
+                rows = (data.get("result") or [{}])[0].get("meta", {}).get(
+                    "rows_written", 0
+                )
+                deleted += rows
+        except urllib.error.URLError as exc:
+            print(f"  [cleanup] CF API error ({exc}); skipping remaining steps")
+            return
+
+    if deleted:
+        print(f"  [cleanup] Deleted {deleted} test row(s) from D1")
+    else:
+        print("  [cleanup] No test rows found — DB already clean")
 
 
 def ok(msg: str) -> None:
@@ -214,8 +297,11 @@ def main() -> int:
         print("FAILURES:")
         for f in FAIL:
             print(f"  - {f}")
-        return 1
-    return 0
+
+    print("\n[cleanup] Removing test series from production DB ...")
+    cleanup_test_series()
+
+    return 1 if FAIL else 0
 
 
 if __name__ == "__main__":
