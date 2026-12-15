@@ -55,7 +55,7 @@ const KV_APIREAD_RL_PREFIX = 'api:rl:'
 const DT_RL_PREFIX     = 'dt:rl:'      // per-IP rate-limit counter
 const DT_CACHE_PREFIX  = 'dt:c:'       // per-(origin,venue) result cache
 const DT_BUDGET_PREFIX = 'dt:budget:'  // monthly element budget
-const DT_RL_LIMIT      = 30            // max requests per 10-min window
+const DT_RL_LIMIT      = 50            // max requests per 10-min window
 const DT_RL_WINDOW_S   = 600           // 10 minutes
 const DT_MAX_ELEMENTS  = 90_000        // monthly hard cap (Mapbox free tier is 100k)
 const DT_CACHE_TTL_S   = 7 * 86_400   // 7 days
@@ -703,7 +703,7 @@ function dtCacheKey(oLat: number, oLng: number, venueId: string): string {
  * Venue coordinates are looked up from D1 — client-supplied coordinates
  * are never trusted. Protections:
  *   1. Weblab gate: stagebase-distance must be T1.
- *   2. Per-IP rate limit: 30 req / 10 min (KV counter).
+ *   2. Per-IP rate limit: 50 req / 10 min (KV counter).
  *   3. Server-side KV cache: 7-day TTL per (origin ±0.001°, venue).
  *   4. Monthly element budget: hard-stops Mapbox calls at 90k elements/month.
  *
