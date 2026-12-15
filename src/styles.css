@@ -364,7 +364,7 @@ span.cats-loc-chip {
   font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: .5px;
 }
 .cats-loc-label {
-  max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cats-loc-clear {
   display: inline-flex; align-items: center;

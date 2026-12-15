@@ -66,11 +66,9 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
     const addr = data?.address ?? {}
     const city =
       addr.city ?? addr.town ?? addr.suburb ?? addr.county ?? ''
-    const state = addr.state_code ?? addr.state ?? ''
-    if (city && state) return `${city}, ${state}`
     if (city) return city
-    return 'Current location'
+    return 'My location'
   } catch {
-    return 'Current location'
+    return 'My location'
   }
 }

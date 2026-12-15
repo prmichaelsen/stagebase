@@ -147,7 +147,7 @@ async function forwardGeocode(address: string): Promise<UserLocation | null> {
   const q = encodeURIComponent(address + ' AZ')
   const url =
     `https://nominatim.openstreetmap.org/search` +
-    `?q=${q}&format=json&limit=1&countrycodes=us`
+    `?q=${q}&format=json&limit=1&countrycodes=us&addressdetails=1`
   const res = await fetch(url, {
     headers: { 'User-Agent': 'stagebase.app/1.0' },
   })
@@ -159,8 +159,10 @@ async function forwardGeocode(address: string): Promise<UserLocation | null> {
   const lat = parseFloat(hit.lat)
   const lng = parseFloat(hit.lon)
   if (isNaN(lat) || isNaN(lng)) return null
-  const label = hit.display_name
-    ? hit.display_name.split(',').slice(0, 2).join(',').trim()
-    : address
+  // Extract city/locality from structured address (addressdetails=1).
+  // Falls back to "My location" if no city component is present.
+  const addr = hit.address ?? {}
+  const city = addr.city ?? addr.town ?? addr.suburb ?? addr.village ?? ''
+  const label = city || 'My location'
   return { label, lat, lng }
 }
