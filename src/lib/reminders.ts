@@ -8,6 +8,7 @@
 
 import { sendEmail, sendSms } from './mandrill'
 import { fmtTime } from './dates'
+import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -95,30 +96,35 @@ function reminderEmailHtml(opts: {
 
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Reminder: ${opts.eventName}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Reminder: ${opts.eventName}</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase reminder</p>
-    <h1 style="font-size:22px;margin:0 0 8px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 8px;color:#1a1a1a;">
       ${opts.eventName}
     </h1>
-    <p style="margin:0 0 4px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 4px;color:#575770;font-size:16px;">
       ${when}
     </p>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       ${where}
     </p>
-    <a href="https://stagebase.app"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    <a class="sb-btn-primary" href="https://stagebase.app"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:10px 20px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       View on Stagebase
     </a>
-    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
-      <a href="${opts.unsubUrl}"
-         style="color:#555570;">Unsubscribe from this reminder</a>
+    <p style="margin:32px 0 0;font-size:12px;">
+      <a class="sb-dimmed-link" href="${opts.unsubUrl}"
+         style="color:#575770;text-decoration:none;">Unsubscribe from this reminder</a>
     </p>
   </div>
 </body>
@@ -373,18 +379,27 @@ export async function notifyReminderSubscribers(
     if ((sub.channel === 'email' || sub.channel === 'both') && sub.subscriber_email) {
       const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${subject}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>${subject}</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">
-      Stagebase update</p>
-    <h1 style="font-size:20px;margin:0 0 12px;color:#e8e8ea;">${sub.series_name}</h1>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">${body}</p>
-    <a href="https://stagebase.app" style="display:inline-block;background:#6b6bf5;color:#fff;
-      padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;font-size:15px;">
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 12px;">Stagebase update</p>
+    <h1 class="sb-text" style="font-size:20px;margin:0 0 12px;color:#1a1a1a;">${sub.series_name}</h1>
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">${body}</p>
+    <a class="sb-btn-primary" href="https://stagebase.app"
+      style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
+        padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;
+        font-size:15px;border:3px solid #6b6bf5;">
       View on Stagebase</a>
-    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
-      <a href="${unsubUrl}" style="color:#555570;">Unsubscribe</a></p>
+    <p style="margin:32px 0 0;font-size:12px;">
+      <a class="sb-dimmed-link" href="${unsubUrl}"
+        style="color:#575770;text-decoration:none;">Unsubscribe</a></p>
   </div>
 </body>
 </html>`
@@ -461,11 +476,13 @@ function roundupEmailHtml(opts: {
     const url = `https://stagebase.app/-/e/${ev.series_id}`
     return `
     <tr>
-      <td style="padding:12px 0;border-bottom:1px solid #2a2a3a;">
-        <a href="${url}" style="color:#8080ff;text-decoration:none;font-weight:600;font-size:16px;">
+      <td class="sb-divider" style="padding:12px 0;border-bottom:1px solid #d0d0e0;">
+        <a class="sb-event-link" href="${url}"
+          style="color:#5252cc;text-decoration:none;font-weight:600;font-size:16px;">
           ${ev.series_name}</a>
-        <div style="color:#a0a0b8;font-size:14px;margin-top:2px;">${when}</div>
-        ${where ? `<div style="color:#686880;font-size:13px;">${where}</div>` : ''}
+        <div class="sb-event-meta"
+          style="color:#575770;font-size:14px;margin-top:2px;">${when}</div>
+        ${where ? `<div class="sb-event-venue" style="color:#686880;font-size:13px;">${where}</div>` : ''}
       </td>
     </tr>`
   }).join('\n')
@@ -477,25 +494,34 @@ function roundupEmailHtml(opts: {
 
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Stagebase weekly roundup</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Stagebase weekly roundup</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:520px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 8px;">
-      Stagebase weekly roundup</p>
-    <h1 style="font-size:20px;margin:0 0 4px;color:#e8e8ea;">Open mics &amp; jams this week</h1>
-    <p style="margin:0 0 20px;color:#686880;font-size:14px;">${rangeStr} · ${countStr}</p>
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 8px;">Stagebase weekly roundup</p>
+    <h1 class="sb-text" style="font-size:20px;margin:0 0 4px;color:#1a1a1a;">
+      Open mics &amp; jams this week</h1>
+    <p class="sb-dimmed" style="margin:0 0 20px;color:#686880;font-size:14px;">
+      ${rangeStr} · ${countStr}</p>
     ${opts.events.length > 0
       ? `<table style="width:100%;border-collapse:collapse;">${rows}</table>`
       : ''}
     <p style="margin:28px 0 0;">
-      <a href="https://stagebase.app"
-         style="display:inline-block;background:#6b6bf5;color:#fff;
+      <a class="sb-btn-primary" href="https://stagebase.app"
+         style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
            padding:10px 20px;border-radius:6px;text-decoration:none;
-           font-weight:600;font-size:15px;">
+           font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
         See all on Stagebase</a>
     </p>
-    <p style="margin:28px 0 0;font-size:12px;color:#555570;">
-      <a href="${opts.unsubUrl}" style="color:#555570;">Unsubscribe from weekly roundup</a>
+    <p style="margin:28px 0 0;font-size:12px;">
+      <a class="sb-dimmed-link" href="${opts.unsubUrl}"
+        style="color:#575770;text-decoration:none;">Unsubscribe from weekly roundup</a>
     </p>
   </div>
 </body>
@@ -770,34 +796,45 @@ function didItHappenEmailHtml(opts: {
   didntgoUrl:  string
   unsubUrl:    string
 }): string {
-  const btn = (href: string, label: string, primary: boolean) =>
-    `<a href="${href}" style="display:block;text-align:center;padding:13px 16px;
-      margin-bottom:8px;text-decoration:none;font-weight:700;font-size:15px;
-      letter-spacing:0.5px;text-transform:uppercase;
-      background:${primary ? '#8080ff' : '#1b1b38'};
-      color:${primary ? '#0f0f11' : '#e8e8ea'};
-      border:3px solid #8080ff;
-      ${primary ? 'box-shadow:3px 3px 0 #4b4bd6;' : ''}"
+  const btn = (href: string, label: string, primary: boolean) => {
+    const cls = primary ? 'sb-btn-primary' : 'sb-btn-secondary'
+    const bg  = primary ? '#6b6bf5' : '#ffffff'
+    const fg  = primary ? '#ffffff' : '#3a3a8a'
+    const shadow = primary ? 'box-shadow:3px 3px 0 #4040c0;' : ''
+    return `<a class="${cls}" href="${href}"
+      style="display:block;text-align:center;padding:13px 16px;
+        margin-bottom:8px;text-decoration:none;font-weight:700;font-size:15px;
+        letter-spacing:0.5px;text-transform:uppercase;
+        background-color:${bg};color:${fg};
+        border:3px solid #6b6bf5;${shadow}"
     >${label}</a>`
+  }
 
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${opts.seriesName} — did it happen?</title></head>
-<body style="font-family:system-ui,'Archivo',sans-serif;background:#0f0f11;
-  color:#e8e8ea;padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>${opts.seriesName} — did it happen?</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,'Archivo',sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 16px;">Stagebase</p>
-    <p style="margin:0 0 20px;font-size:17px;line-height:1.5;color:#e8e8ea;">
-      You set a reminder for <strong>${opts.seriesName}</strong>
+    <p class="sb-text" style="margin:0 0 20px;font-size:17px;line-height:1.5;color:#1a1a1a;">
+      You set a reminder for <strong class="sb-strong"
+        style="color:#1a1a1a;">${opts.seriesName}</strong>
       at ${opts.venueName} on ${opts.date}.<br>
-      <strong>Did it happen?</strong>
+      <strong class="sb-strong" style="color:#1a1a1a;">Did it happen?</strong>
     </p>
     ${btn(opts.happenedUrl, 'It did', true)}
     ${btn(opts.didntUrl,    "It didn't", false)}
     ${btn(opts.didntgoUrl,  "I didn't go", false)}
-    <p style="margin:28px 0 0;font-size:12px;color:#555570;">
-      <a href="${opts.unsubUrl}" style="color:#555570;">Stop these follow-up emails</a>
+    <p style="margin:28px 0 0;font-size:12px;">
+      <a class="sb-dimmed-link" href="${opts.unsubUrl}"
+        style="color:#575770;text-decoration:none;">Stop these follow-up emails</a>
     </p>
   </div>
 </body>

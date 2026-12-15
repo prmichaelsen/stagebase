@@ -18,6 +18,7 @@
 
 import { sendEmail } from './mandrill'
 import { fmtTime } from './dates'
+import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
 
 // ── Time helpers (America/Phoenix, UTC-7, no DST) ─────────────────────────────
 
@@ -255,29 +256,36 @@ interface CheckinEmailOpts {
 function checkinHtml(o: CheckinEmailOpts): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${o.question}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>${o.question}</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase · host check-in</p>
-    <h1 style="font-size:22px;margin:0 0 8px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 8px;color:#1a1a1a;">
       ${o.seriesName}
     </h1>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       ${o.question}
     </p>
-    <a href="${o.checkinUrl}"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    <a class="sb-btn-primary" href="${o.checkinUrl}"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:12px 24px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       Report status
     </a>
-    <p style="margin:24px 0 0;font-size:13px;color:#a0a0b8;">
+    <p class="sb-muted" style="margin:24px 0 0;font-size:13px;color:#575770;">
       This link works without signing in and expires after ${o.dateLabel}.
     </p>
-    <p style="margin:8px 0 0;font-size:12px;color:#555570;">
-      You're receiving this because you host ${o.seriesName} on Stagebase.
+    <p style="margin:8px 0 0;font-size:12px;">
+      <span class="sb-dimmed" style="color:#686880;">
+        You're receiving this because you host ${o.seriesName} on Stagebase.
+      </span>
     </p>
   </div>
 </body>

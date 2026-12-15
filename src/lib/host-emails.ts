@@ -14,6 +14,7 @@
  */
 
 import { sendEmail } from './mandrill'
+import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -81,27 +82,34 @@ export async function sendSigninEmail(
 ): Promise<{ ok: boolean; error?: string }> {
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Sign in to Stagebase</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Sign in to Stagebase</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
-    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 12px;color:#1a1a1a;">
       Sign in, ${opts.hostName}
     </h1>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       Click below to sign in. This link expires in 1 hour and can only
       be used once.
     </p>
-    <a href="${opts.signinUrl}"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    <a class="sb-btn-primary" href="${opts.signinUrl}"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:12px 24px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       Sign in to Stagebase
     </a>
-    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
-      If you didn't request this, ignore this email.
+    <p style="margin:32px 0 0;font-size:12px;">
+      <span class="sb-dimmed" style="color:#686880;">
+        If you didn't request this, ignore this email.
+      </span>
     </p>
   </div>
 </body>
@@ -140,49 +148,57 @@ export async function sendReviewEmail(
 
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Claim review: ${opts.seriesName}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Claim review: ${opts.seriesName}</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:540px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase · host claim</p>
-    <h1 style="font-size:20px;margin:0 0 16px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:20px;margin:0 0 16px;color:#1a1a1a;">
       ${opts.seriesName}
     </h1>
     <table style="border-collapse:collapse;width:100%;margin:0 0 24px;">
       <tr>
-        <td style="padding:6px 12px 6px 0;color:#a0a0b8;width:120px;">Name</td>
-        <td style="padding:6px 0;color:#e8e8ea;">${opts.hostName}</td>
+        <td class="sb-muted" style="padding:6px 12px 6px 0;color:#575770;width:120px;">Name</td>
+        <td class="sb-text" style="padding:6px 0;color:#1a1a1a;">${opts.hostName}</td>
       </tr>
       <tr>
-        <td style="padding:6px 12px 6px 0;color:#a0a0b8;">Email</td>
-        <td style="padding:6px 0;color:#e8e8ea;">${opts.hostEmail}</td>
+        <td class="sb-muted" style="padding:6px 12px 6px 0;color:#575770;">Email</td>
+        <td class="sb-text" style="padding:6px 0;color:#1a1a1a;">${opts.hostEmail}</td>
       </tr>
       <tr>
-        <td style="padding:6px 12px 6px 0;color:#a0a0b8;">Role</td>
-        <td style="padding:6px 0;color:#e8e8ea;">${roleLabel(opts.role)}</td>
+        <td class="sb-muted" style="padding:6px 12px 6px 0;color:#575770;">Role</td>
+        <td class="sb-text" style="padding:6px 0;color:#1a1a1a;">${roleLabel(opts.role)}</td>
       </tr>
       <tr>
-        <td style="padding:6px 12px 6px 0;color:#a0a0b8;">Method</td>
-        <td style="padding:6px 0;color:#e8e8ea;">${methodLabel(opts.method)}${codeLine}${phoneLine}</td>
+        <td class="sb-muted" style="padding:6px 12px 6px 0;color:#575770;">Method</td>
+        <td class="sb-text" style="padding:6px 0;color:#1a1a1a;">
+          ${methodLabel(opts.method)}${codeLine}${phoneLine}</td>
       </tr>
     </table>
     <div style="display:flex;gap:12px;">
-      <a href="${opts.approveUrl}"
-         style="display:inline-block;background:#6b6bf5;color:#fff;
+      <a class="sb-btn-primary" href="${opts.approveUrl}"
+         style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
            padding:10px 20px;border-radius:6px;text-decoration:none;
-           font-weight:600;font-size:15px;margin-right:12px;">
+           font-weight:600;font-size:15px;margin-right:12px;border:3px solid #6b6bf5;">
         Approve
       </a>
-      <a href="${opts.rejectUrl}"
-         style="display:inline-block;background:#333345;color:#e8e8ea;
+      <a class="sb-btn-secondary" href="${opts.rejectUrl}"
+         style="display:inline-block;background-color:#ffffff;color:#3a3a8a;
            padding:10px 20px;border-radius:6px;text-decoration:none;
-           font-weight:600;font-size:15px;">
+           font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
         Reject
       </a>
     </div>
-    <p style="margin:24px 0 0;font-size:12px;color:#555570;">
-      These links are single-use and expire in 72 hours.
+    <p style="margin:24px 0 0;font-size:12px;">
+      <span class="sb-dimmed" style="color:#686880;">
+        These links are single-use and expire in 72 hours.
+      </span>
     </p>
   </div>
 </body>
@@ -233,22 +249,27 @@ export async function sendDecisionEmail(
 
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${headline}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>${headline}</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
-    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 12px;color:#1a1a1a;">
       ${headline}
     </h1>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       ${bodyText}
     </p>
-    ${approved ? `<a href="${opts.hostPendingUrl}"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    ${approved ? `<a class="sb-btn-primary" href="${opts.hostPendingUrl}"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:12px 24px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       Go to your listing
     </a>` : ''}
   </div>
@@ -282,31 +303,38 @@ export async function sendCheckinEmailConfirm(
 ): Promise<{ ok: boolean; error?: string }> {
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Confirm your check-in email</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Confirm your check-in email</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
-    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 12px;color:#1a1a1a;">
       Confirm your check-in email
     </h1>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       Hi ${opts.hostName}, click below to confirm this address for
       Stagebase check-in messages. This link expires in 24 hours.
     </p>
-    <a href="${opts.confirmUrl}"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    <a class="sb-btn-primary" href="${opts.confirmUrl}"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:12px 24px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       Confirm email
     </a>
-    <p style="margin:32px 0 8px;font-size:13px;color:#a0a0b8;">
-      Not you? <a href="${opts.reachUrl}"
-        style="color:#8080ff;text-decoration:none;">Change how we reach you</a>.
+    <p class="sb-muted" style="margin:32px 0 8px;font-size:13px;color:#575770;">
+      Not you? <a class="sb-link" href="${opts.reachUrl}"
+        style="color:#5252cc;text-decoration:none;">Change how we reach you</a>.
     </p>
-    <p style="margin:0;font-size:12px;color:#555570;">
-      If you didn&rsquo;t request this, ignore this email.
+    <p style="margin:0;font-size:12px;">
+      <span class="sb-dimmed" style="color:#686880;">
+        If you didn&rsquo;t request this, ignore this email.
+      </span>
     </p>
   </div>
 </body>
@@ -352,33 +380,40 @@ export async function sendSubmissionConfirmEmail(
 ): Promise<{ ok: boolean; error?: string }> {
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Mic submitted — Stagebase</title></head>
-<body style="font-family:system-ui,sans-serif;background:#0f0f11;color:#e8e8ea;
-  padding:24px;margin:0;">
+<head>
+  <meta charset="utf-8">
+  ${emailColorSchemeMeta()}
+  <title>Mic submitted — Stagebase</title>
+  <style>${emailDarkStyles()}</style>
+</head>
+<body class="sb-bg" style="font-family:system-ui,sans-serif;background-color:#ffffff;
+  color:#1a1a1a;padding:24px;margin:0;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+    <p class="sb-eyebrow" style="color:#5252cc;font-size:13px;text-transform:uppercase;
       letter-spacing:1px;margin:0 0 12px;">Stagebase</p>
-    <h1 style="font-size:22px;margin:0 0 12px;color:#e8e8ea;">
+    <h1 class="sb-text" style="font-size:22px;margin:0 0 12px;color:#1a1a1a;">
       We got it, ${opts.hostName}
     </h1>
-    <p style="margin:0 0 8px;color:#a0a0b8;font-size:16px;">
-      <strong style="color:#e8e8ea;">${opts.micName}</strong>
+    <p class="sb-muted" style="margin:0 0 8px;color:#575770;font-size:16px;">
+      <strong class="sb-strong" style="color:#1a1a1a;">${opts.micName}</strong>
       at ${opts.venueName} has been submitted for review.
     </p>
-    <p style="margin:0 0 24px;color:#a0a0b8;font-size:16px;">
+    <p class="sb-muted" style="margin:0 0 24px;color:#575770;font-size:16px;">
       We review new listings within a few days. Once approved,
       it will appear on Stagebase. Click below to sign in and
       check on your submission.
     </p>
-    <a href="${opts.signinUrl}"
-       style="display:inline-block;background:#6b6bf5;color:#fff;
+    <a class="sb-btn-primary" href="${opts.signinUrl}"
+       style="display:inline-block;background-color:#6b6bf5;color:#ffffff;
          padding:12px 24px;border-radius:6px;text-decoration:none;
-         font-weight:600;font-size:15px;">
+         font-weight:600;font-size:15px;border:3px solid #6b6bf5;">
       Sign in to Stagebase
     </a>
-    <p style="margin:32px 0 0;font-size:12px;color:#555570;">
-      This sign-in link expires in 1 hour and can only be used once.
-      Questions? Reply to this email.
+    <p style="margin:32px 0 0;font-size:12px;">
+      <span class="sb-dimmed" style="color:#686880;">
+        This sign-in link expires in 1 hour and can only be used once.
+        Questions? Reply to this email.
+      </span>
     </p>
   </div>
 </body>
