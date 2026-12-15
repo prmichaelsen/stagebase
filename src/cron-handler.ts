@@ -386,7 +386,7 @@ export async function runBskyDailyPost(
   // 3. Auth once, then upload + post one per event with a small inter-post delay
   try {
     const session = await bskyCreateSession(env.BSKY_HANDLE, env.BSKY_APP_PASSWORD)
-    const dayName = DAYS_BSKY[new Date(today + 'T12:00:00').getDay()]
+    const dayName = DAYS_BSKY[new Date(today + 'T12:00:00Z').getUTCDay()]
     const postUris: string[] = []
 
     for (let i = 0; i < pngs.length; i++) {

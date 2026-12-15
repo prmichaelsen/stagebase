@@ -58,9 +58,9 @@ function rruleDayLabel(rrule: string | null, dateFallback: string): string {
       return days
     }
   }
-  // Fallback to date day
-  const d = new Date(dateFallback + 'T12:00:00')
-  return DAY_SHORT[d.getDay()]
+  // Fallback to date day — noon UTC keeps Phoenix calendar day unambiguous
+  const d = new Date(dateFallback + 'T12:00:00Z')
+  return DAY_SHORT[d.getUTCDay()]
 }
 
 const SHARED_CSS = `
@@ -204,8 +204,8 @@ export function renderDailyCard(events: DailyCardEvent[], date: string): string 
                   'Jul','Aug','Sep','Oct','Nov','Dec']
   const DAYS = ['Sunday','Monday','Tuesday','Wednesday',
                 'Thursday','Friday','Saturday']
-  const d = new Date(date + 'T12:00:00')
-  const fmtDate = `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`
+  const d = new Date(date + 'T12:00:00Z')   // noon UTC — same calendar day in any tz
+  const fmtDate = `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
 
   const rows = events.map(e => {
     const time = e.start_time ? fmtOgTime(e.start_time) : 'TBA'

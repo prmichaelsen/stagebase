@@ -250,7 +250,7 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   const eventLines = events.map(e => {
-    const dayOfWeek = dayNames[new Date(e.date + 'T12:00:00').getDay()]
+    const dayOfWeek = dayNames[new Date(e.date + 'T12:00:00Z').getUTCDay()]
     const time = e.start_time ? ` at ${e.start_time}` : ''
     const tags = e.tags.length ? ` [${e.tags.join(', ')}]` : ''
     return `[${e.category.toUpperCase()}] ${e.name} — ${e.venue_name}, ${e.venue_city}\n  ID: ${e.id}\n  Date: ${e.date} (${dayOfWeek})${time}  Status: ${e.status}${tags}`

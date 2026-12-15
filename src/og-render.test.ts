@@ -13,7 +13,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { renderEventCard } from './og-render'
+import { renderEventCard, renderDailyCard } from './og-render'
 import { renderEventSquareCard } from './og-render-square'
 
 const BASE = {
@@ -212,5 +212,36 @@ describe('renderEventSquareCard — dimensions and structure', () => {
     // CalendarDays icon has a rect element; Bell icon has a bell path
     expect(html).toContain('<rect x="3" y="4" width="18" height="18"')
     expect(html).toContain('d="M13.73 21a2 2 0 0 1-3.46 0"')
+  })
+})
+
+// ── renderDailyCard — Phoenix timezone boundary ───────────────────────────────
+//
+// 2026-12-14 is a Monday. T12:00:00Z (noon UTC) = 5 AM Phoenix, same calendar
+// day. Without the Z suffix, `new Date(d + 'T12:00:00').getDay()` in a
+// non-UTC runtime could return Sunday (the previous day).
+
+describe('renderDailyCard — day name Phoenix boundary', () => {
+  const events = [{
+    name: 'Yucca Tap Room Open Mic',
+    category: 'music_mic',
+    venue_name: 'Yucca Tap Room',
+    start_time: '21:00',
+  }]
+
+  it('2026-12-14 renders as Monday', () => {
+    const html = renderDailyCard(events, '2026-12-14')
+    expect(html).toContain('Monday')
+    expect(html).not.toContain('Sunday')
+  })
+
+  it('2026-12-13 renders as Sunday', () => {
+    const html = renderDailyCard(events, '2026-12-13')
+    expect(html).toContain('Sunday')
+  })
+
+  it('2026-12-15 renders as Tuesday', () => {
+    const html = renderDailyCard(events, '2026-12-15')
+    expect(html).toContain('Tuesday')
   })
 })
