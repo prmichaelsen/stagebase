@@ -33,11 +33,11 @@ export function emailDarkStyles(): string {
     .sb-muted       { color: #a0a0b8 !important; }
     .sb-eyebrow     { color: #8080ff !important; }
     .sb-dimmed      { color: #8888a0 !important; }
-    .sb-dimmed-link { color: #8888a0 !important; }
-    .sb-link        { color: #8080ff !important; }
+    .sb-dimmed-link { color: #8888a0 !important; text-decoration: underline !important; }
+    .sb-link        { color: #8080ff !important; text-decoration: underline !important; }
     .sb-strong      { color: #e8e8ea !important; }
     .sb-divider     { border-bottom-color: #2a2a3a !important; }
-    .sb-event-link  { color: #8080ff !important; }
+    .sb-event-link  { color: #8080ff !important; text-decoration: underline !important; }
     .sb-event-meta  { color: #a0a0b8 !important; }
     .sb-event-venue { color: #686880 !important; }
     .sb-btn-primary {

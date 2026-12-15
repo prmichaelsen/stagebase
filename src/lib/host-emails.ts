@@ -329,7 +329,7 @@ export async function sendCheckinEmailConfirm(
     </a>
     <p class="sb-muted" style="margin:32px 0 8px;font-size:13px;color:#575770;">
       Not you? <a class="sb-link" href="${opts.reachUrl}"
-        style="color:#5252cc;text-decoration:none;">Change how we reach you</a>.
+        style="color:#5252cc;text-decoration:underline;">Change how we reach you</a>.
     </p>
     <p style="margin:0;font-size:12px;">
       <span class="sb-dimmed" style="color:#686880;">

@@ -124,7 +124,7 @@ function reminderEmailHtml(opts: {
     </a>
     <p style="margin:32px 0 0;font-size:12px;">
       <a class="sb-dimmed-link" href="${opts.unsubUrl}"
-         style="color:#575770;text-decoration:none;">Unsubscribe from this reminder</a>
+         style="color:#575770;text-decoration:underline;">Unsubscribe from this reminder</a>
     </p>
   </div>
 </body>
@@ -399,7 +399,7 @@ export async function notifyReminderSubscribers(
       View on Stagebase</a>
     <p style="margin:32px 0 0;font-size:12px;">
       <a class="sb-dimmed-link" href="${unsubUrl}"
-        style="color:#575770;text-decoration:none;">Unsubscribe</a></p>
+        style="color:#575770;text-decoration:underline;">Unsubscribe</a></p>
   </div>
 </body>
 </html>`
@@ -478,7 +478,7 @@ function roundupEmailHtml(opts: {
     <tr>
       <td class="sb-divider" style="padding:12px 0;border-bottom:1px solid #d0d0e0;">
         <a class="sb-event-link" href="${url}"
-          style="color:#5252cc;text-decoration:none;font-weight:600;font-size:16px;">
+          style="color:#5252cc;text-decoration:underline;font-weight:600;font-size:16px;">
           ${ev.series_name}</a>
         <div class="sb-event-meta"
           style="color:#575770;font-size:14px;margin-top:2px;">${when}</div>
@@ -521,7 +521,7 @@ function roundupEmailHtml(opts: {
     </p>
     <p style="margin:28px 0 0;font-size:12px;">
       <a class="sb-dimmed-link" href="${opts.unsubUrl}"
-        style="color:#575770;text-decoration:none;">Unsubscribe from weekly roundup</a>
+        style="color:#575770;text-decoration:underline;">Unsubscribe from weekly roundup</a>
     </p>
   </div>
 </body>
@@ -834,7 +834,7 @@ function didItHappenEmailHtml(opts: {
     ${btn(opts.didntgoUrl,  "I didn't go", false)}
     <p style="margin:28px 0 0;font-size:12px;">
       <a class="sb-dimmed-link" href="${opts.unsubUrl}"
-        style="color:#575770;text-decoration:none;">Stop these follow-up emails</a>
+        style="color:#575770;text-decoration:underline;">Stop these follow-up emails</a>
     </p>
   </div>
 </body>
