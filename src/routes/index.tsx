@@ -22,7 +22,7 @@ import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
 import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
-import { haversineMiles, formatMiles, formatDrivingMiles } from '../lib/haversine'
+import { haversineMiles, formatDrivingMiles, formatFallbackMiles } from '../lib/haversine'
 import {
   getStoredLocation, saveLocation, clearStoredLocation,
   type UserLocation,
@@ -124,7 +124,7 @@ function EventCard({
           {driveMiles != null && driveMinutes != null ? (
             <span>{formatDrivingMiles(driveMiles)} · {driveMinutes} min</span>
           ) : (
-            <span>~{formatMiles(distMiles ?? 0)}</span>
+            <span>{formatFallbackMiles(distMiles ?? 0)}</span>
           )}
         </div>
       )}

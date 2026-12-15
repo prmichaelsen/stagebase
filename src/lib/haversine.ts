@@ -41,3 +41,12 @@ export function formatDrivingMiles(miles: number): string {
   if (miles < 1) return `${(Math.round(miles * 10) / 10).toFixed(1)} mi`
   return `${Math.round(miles)} mi`
 }
+
+/**
+ * Format straight-line fallback miles for display (with "~" prefix).
+ * Under 1 mi: one decimal ("~0.6 mi"). 1 mi and over: whole miles ("~9 mi").
+ */
+export function formatFallbackMiles(miles: number): string {
+  if (miles < 1) return `~${(Math.round(miles * 10) / 10).toFixed(1)} mi`
+  return `~${Math.round(miles)} mi`
+}
