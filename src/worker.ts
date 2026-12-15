@@ -9,6 +9,7 @@ import { runCron, runBskyDailyPost } from './cron-handler'
 import { runReminderSweep, runWeeklyRoundupSweep, runDidItHappenSweep } from './lib/reminders'
 import { runFeedbackForwardSweep, runSubmissionForwardSweep } from './lib/feedback-forward'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
+import { runWeblabRolloutAdvances } from './weblab'
 
 declare global {
   // Module-scope env set before each request so server functions can read it.
@@ -167,10 +168,11 @@ export default {
 
   async scheduled(controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): Promise<void> {
     if (controller.cron === '*/15 * * * *') {
-      // 15-minute cron: reminder sweep + forward sweeps (all fast)
+      // 15-minute cron: reminder sweep + forward sweeps + weblab rollout advance
       ctx.waitUntil(runReminderSweep(env))
       ctx.waitUntil(runFeedbackForwardSweep(env))
       ctx.waitUntil(runSubmissionForwardSweep(env))
+      ctx.waitUntil(runWeblabRolloutAdvances(env.DB))
     } else if (controller.cron === '0 14 * * *') {
       // 7am MST cron: Bluesky daily post + "did it happen?" follow-up emails
       ctx.waitUntil(runBskyDailyPost(env).then(() => {}))

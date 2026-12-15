@@ -1,6 +1,7 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
 // Routes: health, events, venues, series, categories, chat, ICS, gcal link,
-//         feedback, reminders, notify-change, admin/bsky-test-post
+//         feedback, reminders, notify-change, admin/bsky-test-post,
+//         weblab/features, weblab/claim
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
@@ -32,6 +33,7 @@ import {
   type FeedbackForwardRow,
   type ListingSubmissionRow,
 } from './lib/feedback-forward'
+import { handleWeblabFeatures, handleWeblabClaim } from './lib/weblab-api'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -647,6 +649,16 @@ export async function handleApi(
   const hostEndMatch = path.match(/^\/api\/host\/([^/]+)\/end$/)
   if (hostEndMatch && request.method === 'POST') {
     return handleHostEndSeries(hostEndMatch[1], request, env)
+  }
+
+  // GET /api/weblab/features — visitor feature bundle (sets sb_vid cookie)
+  if (path === '/api/weblab/features' && request.method === 'GET') {
+    return handleWeblabFeatures(request, env, ctx)
+  }
+
+  // GET /api/weblab/claim — redeem a signed override link (sets entity grant)
+  if (path === '/api/weblab/claim' && request.method === 'GET') {
+    return handleWeblabClaim(request, url, env)
   }
 
   return err('Not found', 404)
