@@ -1,14 +1,15 @@
 /**
  * /-/by-venue — venues grouped by area, each with their recurring mics.
  *
- * Behind weblab flag 'stagebase-by-venue'. Control = blank page (no link
- * to this route is shown when the flag is off). T1 = full page rendered.
+ * Behind weblab flag 'stagebase-by-venue'. Control/null visitors are
+ * redirected to '/' once the treatment resolves. T1 = full page rendered.
  *
  * Data: venues with active series, grouped by city (Phoenix, Tempe, …).
  * Mock: agent/design/mocks/stagebase-by-venue/option-b.html (commit 6cb7da9).
  */
 
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { getByVenueDataFn } from '~/utils/serverFns'
 import type { ByVenueArea } from '~/utils/serverFns'
 import { useWeblab } from '~/useWeblab'
@@ -103,9 +104,21 @@ function AreaGroup({ area }: { area: ByVenueArea }) {
 function ByVenuePage() {
   const { areas, totalVenues, totalSeries } = Route.useLoaderData()
   const { treatment, loading } = useWeblab('stagebase-by-venue')
+  const navigate = useNavigate()
 
-  // Control: no page. Blank while loading or when flag is off.
-  if (loading || treatment !== 'T1') return null
+  // Redirect control/null visitors home once treatment resolves.
+  // useEffect is deferred so the redirect fires only after the hook
+  // completes — not during the initial loading flash.
+  useEffect(() => {
+    if (!loading && treatment !== 'T1') {
+      void navigate({ to: '/' })
+    }
+  }, [loading, treatment, navigate])
+
+  // Loading: treatment unknown, hold.
+  if (loading) return null
+  // Not T1: redirect in progress (navigate called above).
+  if (treatment !== 'T1') return null
 
   const venueWord = totalVenues === 1 ? 'venue' : 'venues'
   const micWord   = totalSeries  === 1 ? 'mic'   : 'mics'
