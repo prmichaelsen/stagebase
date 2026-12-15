@@ -32,3 +32,12 @@ export function formatMiles(miles: number): string {
   if (miles < 10) return `${miles.toFixed(1)} mi`
   return `${Math.round(miles)} mi`
 }
+
+/**
+ * Format Mapbox driving miles for display.
+ * Under 1 mi: one decimal ("0.6 mi"). 1 mi and over: whole miles ("12 mi").
+ */
+export function formatDrivingMiles(miles: number): string {
+  if (miles < 1) return `${(Math.round(miles * 10) / 10).toFixed(1)} mi`
+  return `${Math.round(miles)} mi`
+}

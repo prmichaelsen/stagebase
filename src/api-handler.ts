@@ -678,7 +678,16 @@ export async function handleApi(
 // ── Drive times (Mapbox Matrix proxy) ────────────────────────────────────────
 
 interface DriveTimesRequest { olat: number; olng: number; venueIds: string[] }
-interface DriveTimesResult  { id: string; minutes: number }
+interface DriveTimesResult  { id: string; minutes: number; miles?: number }
+
+/** Parse a KV cache value that may be the old plain-number format or the new JSON format. */
+function parseDtCache(raw: string): { minutes: number; miles?: number } {
+  if (raw.startsWith('{')) {
+    try { return JSON.parse(raw) as { minutes: number; miles?: number } }
+    catch {}
+  }
+  return { minutes: parseInt(raw, 10) }
+}
 
 function dtMonth(): string { return new Date().toISOString().slice(0, 7) }
 function r3(n: number): number { return Math.round(n * 1000) / 1000 }
@@ -765,8 +774,10 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
   await Promise.all(venueIds.map(async (id) => {
     if (!coordMap.has(id)) return  // no coords in DB — skip
     const hit = await env.KV.get(dtCacheKey(olat, olng, id))
-    if (hit !== null) cachedResults.push({ id, minutes: parseInt(hit, 10) })
-    else uncachedIds.push(id)
+    if (hit !== null) {
+      const parsed = parseDtCache(hit)
+      cachedResults.push({ id, ...parsed })
+    } else uncachedIds.push(id)
   }))
 
   // Filter to IDs with known coordinates
@@ -792,7 +803,7 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
   const destIndices = venues.map((_, i) => i + 1).join(';')
   const mapboxUrl =
     `https://api.mapbox.com/directions-matrix/v1/mapbox/driving/${coords}` +
-    `?sources=0&destinations=${destIndices}&annotations=duration&access_token=${token}`
+    `?sources=0&destinations=${destIndices}&annotations=duration,distance&access_token=${token}`
 
   let mapboxRes: Response
   try {
@@ -809,7 +820,11 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
     return json({ results: cachedResults })
   }
 
-  interface MapboxMatrixResponse { code: string; durations: Array<Array<number | null>> }
+  interface MapboxMatrixResponse {
+    code: string
+    durations: Array<Array<number | null>>
+    distances?: Array<Array<number | null>>
+  }
   let data: MapboxMatrixResponse
   try { data = await mapboxRes.json() as MapboxMatrixResponse }
   catch { return json({ results: cachedResults }) }
@@ -821,14 +836,20 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
   // 8. Store results in KV cache and increment monthly budget ─────────────
   const freshResults: DriveTimesResult[] = []
   const row = data.durations[0]
+  const distRow = data.distances?.[0]
   const cacheWrites: Promise<void>[] = []
   for (let i = 0; i < venues.length; i++) {
     const secs = row[i]
     if (secs != null) {
       const minutes = Math.max(1, Math.round(secs / 60))
-      freshResults.push({ id: venues[i].id, minutes })
+      // Convert meters → miles, store 2 decimal places
+      const distMeters = distRow?.[i]
+      const miles = distMeters != null
+        ? Math.round(distMeters * 0.000621371 * 100) / 100
+        : undefined
+      freshResults.push({ id: venues[i].id, minutes, miles })
       cacheWrites.push(
-        env.KV.put(dtCacheKey(olat, olng, venues[i].id), String(minutes), {
+        env.KV.put(dtCacheKey(olat, olng, venues[i].id), JSON.stringify({ minutes, miles }), {
           expirationTtl: DT_CACHE_TTL_S,
         }).catch(() => {})
       )

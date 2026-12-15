@@ -22,13 +22,13 @@ import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
 import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
-import { haversineMiles, formatMiles } from '../lib/haversine'
+import { haversineMiles, formatMiles, formatDrivingMiles } from '../lib/haversine'
 import {
   getStoredLocation, saveLocation, clearStoredLocation,
   type UserLocation,
 } from '../lib/location'
 import {
-  partitionByCache, setCachedMinutes,
+  partitionByCache, setCachedDriveResult,
   type VenueCoord,
 } from '../lib/drive-time-cache'
 import { useWeblab } from '../useWeblab'
@@ -75,11 +75,12 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, isPast, distMiles, driveMinutes, onRemind, onCalendar,
+  event, idx, isPast, distMiles, driveMinutes, driveMiles, onRemind, onCalendar,
 }: {
   event: Event; idx: number; smsEnabled: boolean; isPast: boolean
   distMiles?: number | null
   driveMinutes?: number | null
+  driveMiles?: number | null
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
   onCalendar: (eventId: string, eventName: string, eventDate: string, startTime: string | null) => void
 }) {
@@ -117,13 +118,14 @@ function EventCard({
           {event.venue_city && <b>{event.venue_city}</b>}
         </span>
       </div>
-      {distMiles != null && (
+      {(driveMiles != null || distMiles != null) && (
         <div className="dist">
           <IcoFoldedMap />
-          <span>
-            ~{formatMiles(distMiles)}
-            {driveMinutes != null ? ` · ${driveMinutes} min` : ''}
-          </span>
+          {driveMiles != null && driveMinutes != null ? (
+            <span>{formatDrivingMiles(driveMiles)} · {driveMinutes} min</span>
+          ) : (
+            <span>~{formatMiles(distMiles ?? 0)}</span>
+          )}
         </div>
       )}
       <div className="r3">
@@ -268,6 +270,8 @@ function Home() {
   const [locationSheetOpen, setLocationSheetOpen] = useState(false)
   // Drive times keyed by venue_id (minutes). Populated after Mapbox Matrix call.
   const [driveMinutes, setDriveMinutes] = useState<Record<string, number>>({})
+  // Driving miles keyed by venue_id. Populated alongside driveMinutes from Mapbox distance.
+  const [driveMiles, setDriveMiles] = useState<Record<string, number>>({})
 
   // Events for a past or far-future date — fetched on demand, not in the home loader.
   const [extraEvents, setExtraEvents] = useState<Event[]>([])
@@ -320,7 +324,16 @@ function Home() {
 
     // Seed state with cached results immediately.
     if (Object.keys(cached).length > 0) {
-      setDriveMinutes(prev => ({ ...prev, ...cached }))
+      const minutesFromCache: Record<string, number> = {}
+      const milesFromCache: Record<string, number> = {}
+      for (const [id, result] of Object.entries(cached)) {
+        minutesFromCache[id] = result.minutes
+        if (result.miles != null) milesFromCache[id] = result.miles
+      }
+      setDriveMinutes(prev => ({ ...prev, ...minutesFromCache }))
+      if (Object.keys(milesFromCache).length > 0) {
+        setDriveMiles(prev => ({ ...prev, ...milesFromCache }))
+      }
     }
 
     if (uncached.length === 0) return
@@ -342,15 +355,18 @@ function Home() {
             body: JSON.stringify({ olat: userLoc.lat, olng: userLoc.lng, venueIds: batch.map(v => v.id) }),
           })
           if (!res.ok) continue
-          const data = await res.json() as { results?: Array<{id: string; minutes: number}> }
+          const data = await res.json() as { results?: Array<{id: string; minutes: number; miles?: number}> }
           if (!Array.isArray(data.results)) continue
-          const update: Record<string, number> = {}
+          const minutesUpdate: Record<string, number> = {}
+          const milesUpdate: Record<string, number> = {}
           for (const r of data.results) {
-            update[r.id] = r.minutes
-            setCachedMinutes(userLoc.lat, userLoc.lng, r.id, r.minutes)
+            minutesUpdate[r.id] = r.minutes
+            if (r.miles != null) milesUpdate[r.id] = r.miles
+            setCachedDriveResult(userLoc.lat, userLoc.lng, r.id, r.minutes, r.miles)
           }
-          if (!cancelled && Object.keys(update).length > 0) {
-            setDriveMinutes(prev => ({ ...prev, ...update }))
+          if (!cancelled && Object.keys(minutesUpdate).length > 0) {
+            setDriveMinutes(prev => ({ ...prev, ...minutesUpdate }))
+            setDriveMiles(prev => ({ ...prev, ...milesUpdate }))
           }
         } catch {
           // Failure: miles-only display, no error shown on cards.
@@ -623,6 +639,7 @@ function Home() {
                       isPast={e.date < today}
                       distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                       driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
+                      driveMiles={e.venue_id ? driveMiles[e.venue_id] ?? null : null}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                       onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                     />
@@ -636,6 +653,7 @@ function Home() {
                   isPast={isPastDate}
                   distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                   driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
+                  driveMiles={e.venue_id ? driveMiles[e.venue_id] ?? null : null}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                   onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                 />
