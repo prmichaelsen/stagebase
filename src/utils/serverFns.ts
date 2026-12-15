@@ -213,3 +213,74 @@ export const getEventsByDateFn = createServerFn({ method: 'GET' })
     const events = await getEventsForDate(env.DB, data.date)
     return { events }
   })
+
+// ── Occurrence aggregate + report page data ──────────────────────────────────
+
+/** Data for the /-/report/$token response page. */
+export type OccurrenceReportData = {
+  series_id: string
+  series_name: string
+  occurrence_date: string
+  occurrence_date_label: string
+  answer: 'happened' | 'didnt' | 'didntgo' | null
+  happened_count: number
+  next_event: string | null
+}
+
+export type OccurrenceAgg =
+  | { state: 'seen_happening'; count: number; occurrence_date: string }
+  | { state: 'disagree';       happened: number; didnt: number; occurrence_date: string }
+  | { state: 'not_happening';  count: number; occurrence_date: string }
+  | { state: 'none' }
+
+/**
+ * Returns the crowd-sourced status badge for the most recent occurrence
+ * of a series. Used on the /-/e/$seriesId detail page.
+ *
+ * Logic (matches HStates mock):
+ *   - Query occurrence_reports for the most recent occurrence_date with ≥1 answer
+ *   - If only "happened" answers: state = seen_happening
+ *   - If only "didnt" answers: state = not_happening
+ *   - If both: state = disagree
+ *   - If no rows: state = none
+ */
+export const getOccurrenceAggFn = createServerFn({ method: 'GET' })
+  .validator((data: { seriesId: string }) => data)
+  .handler(async ({ data }): Promise<OccurrenceAgg> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+
+    try {
+      // Most recent occurrence date with answered reports
+      const dateRow = await env.DB.prepare(`
+        SELECT occurrence_date
+        FROM occurrence_reports
+        WHERE series_id = ? AND answer IS NOT NULL
+        ORDER BY occurrence_date DESC
+        LIMIT 1
+      `).bind(data.seriesId).first<{ occurrence_date: string }>()
+
+      if (!dateRow) return { state: 'none' }
+      const od = dateRow.occurrence_date
+
+      const rows = await env.DB.prepare(`
+        SELECT answer, COUNT(*) AS n
+        FROM occurrence_reports
+        WHERE series_id = ? AND occurrence_date = ? AND answer IN ('happened','didnt')
+        GROUP BY answer
+      `).bind(data.seriesId, od).all<{ answer: string; n: number }>()
+
+      const counts: Record<string, number> = {}
+      for (const r of rows.results ?? []) counts[r.answer] = r.n
+
+      const h = counts['happened'] ?? 0
+      const d = counts['didnt'] ?? 0
+
+      if (h > 0 && d === 0) return { state: 'seen_happening', count: h, occurrence_date: od }
+      if (d > 0 && h === 0) return { state: 'not_happening',  count: d, occurrence_date: od }
+      if (h > 0 && d > 0)   return { state: 'disagree', happened: h, didnt: d, occurrence_date: od }
+      return { state: 'none' }
+    } catch {
+      return { state: 'none' }
+    }
+  })

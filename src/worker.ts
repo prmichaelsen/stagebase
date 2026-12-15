@@ -6,7 +6,7 @@
 import serverEntry from '@tanstack/react-start/server-entry'
 import { handleApi } from './api-handler'
 import { runCron, runBskyDailyPost } from './cron-handler'
-import { runReminderSweep, runWeeklyRoundupSweep } from './lib/reminders'
+import { runReminderSweep, runWeeklyRoundupSweep, runDidItHappenSweep } from './lib/reminders'
 import { runFeedbackForwardSweep, runSubmissionForwardSweep } from './lib/feedback-forward'
 import { handleOgRenderPage, handleOgImage } from './og-handler'
 
@@ -172,8 +172,9 @@ export default {
       ctx.waitUntil(runFeedbackForwardSweep(env))
       ctx.waitUntil(runSubmissionForwardSweep(env))
     } else if (controller.cron === '0 14 * * *') {
-      // 7am MST cron: Bluesky daily "Tonight in the Valley" post
+      // 7am MST cron: Bluesky daily post + "did it happen?" follow-up emails
       ctx.waitUntil(runBskyDailyPost(env).then(() => {}))
+      ctx.waitUntil(runDidItHappenSweep(env))
     } else {
       // Daily cron (0 8 * * *): full event pipeline
       // On Sundays (day 0), also send weekly roundup emails.

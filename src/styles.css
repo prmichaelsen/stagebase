@@ -1357,6 +1357,111 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   margin: 0; text-align: left;
 }
 
+/* ── Occurrence-report response pages (/-/report/$token) ──────── */
+.rpt-page {
+  min-height: 100dvh;
+  background: var(--paper); color: var(--text);
+  font-family: var(--font-body); font-size: 16px;
+}
+.rpt-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-bottom: var(--border);
+}
+.rpt-logo {
+  font-family: var(--font-display); font-size: 22px; line-height: 1;
+  color: var(--ink1); text-shadow: 2px 2px 0 var(--ink2);
+}
+.rpt-logo-sub {
+  font: 800 12px var(--font-body); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.rpt-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.rpt-icon--ok  { background: var(--ink1); color: var(--on1); box-shadow: 4px 4px 0 var(--ink2) }
+.rpt-icon--err { background: transparent; border: var(--border); color: var(--ink1) }
+.rpt-h1 {
+  font-family: var(--font-display); font-size: 24px; line-height: 1;
+  text-transform: uppercase; margin: 16px 0 8px;
+}
+.rpt-h1--err { color: var(--ink1) }
+.rpt-sub { margin: 0; line-height: 1.5; color: var(--muted) }
+.rpt-lab {
+  display: block; font: 800 12px var(--font-body);
+  letter-spacing: 1.5px; text-transform: uppercase; margin: 22px 0 8px;
+}
+.rpt-opt {
+  font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--muted); margin-left: 6px;
+}
+.rpt-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.rpt-chip {
+  border: 2px dashed var(--ink1); background: var(--paper);
+  color: var(--text); font: 600 14px var(--font-body);
+  padding: 10px 12px; min-height: 44px; cursor: pointer;
+}
+.rpt-chip--on {
+  border-style: solid; background: var(--ink1); color: var(--on1);
+  box-shadow: 3px 3px 0 var(--ink2);
+}
+.rpt-ta, .rpt-input {
+  width: 100%; box-sizing: border-box;
+  border: var(--border); background: var(--paper); color: var(--text);
+  font: 400 16px var(--font-body); padding: 11px 12px;
+}
+.rpt-ta { min-height: 84px; resize: vertical }
+.rpt-reason {
+  display: block; width: 100%; text-align: left;
+  border: var(--border); background: var(--paper); color: var(--text);
+  padding: 12px; margin-top: 8px; cursor: pointer;
+}
+.rpt-reason b {
+  display: block; font: 800 14px var(--font-body);
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.rpt-reason span { font-size: 14px; color: var(--muted) }
+.rpt-reason--on { background: var(--tint); box-shadow: 3px 3px 0 var(--ink2) }
+.rpt-send {
+  display: block; width: 100%; margin-top: 22px;
+  border: var(--border); background: var(--ink1); color: var(--on1);
+  font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: 1px;
+  padding: 13px; text-align: center; cursor: pointer;
+}
+.rpt-send:disabled { opacity: 0.6; cursor: not-allowed }
+.rpt-box {
+  border: var(--border); background: var(--tint);
+  padding: 16px; display: flex; justify-content: space-between;
+  align-items: center; gap: 12px; margin-top: 18px;
+}
+.rpt-ghost {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  min-height: 44px; border: var(--border);
+  background: var(--paper); color: var(--text);
+  font: 800 13px var(--font-body); letter-spacing: .5px; text-transform: uppercase;
+  text-decoration: none; padding: 0 12px;
+}
+.rpt-err { color: #e05; font-size: 13px; margin: 8px 0 0 }
+
+/* ── Occurrence badge (/-/e/$seriesId detail page) ────────────── */
+.occ-badge {
+  display: flex; align-items: flex-start; gap: 10px;
+  border: var(--border); padding: 12px; margin: 16px 0;
+}
+.occ-badge strong {
+  display: block; font: 800 13px var(--font-body);
+  letter-spacing: .5px; text-transform: uppercase; margin-bottom: 4px;
+}
+.occ-badge p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45 }
+.occ-badge--ok   { background: var(--tint) }
+.occ-badge--warn { background: var(--paper) }
+.occ-badge--err  { background: var(--paper) }
+.occ-dot {
+  flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 4px;
+}
+.occ-dot--ok   { background: var(--ink1); box-shadow: 0 0 0 4px var(--ink2) }
+.occ-dot--warn { background: var(--ink2); box-shadow: 0 0 0 4px var(--tint) }
+.occ-dot--err  { background: transparent; border: 2px dashed var(--muted) }
+
 /* ── Error messages ────────────────────────────────────────────── */
 .ci-error { padding: 24px 0 }
 .ci-error p { margin: 0 0 20px; font-size: 16px }

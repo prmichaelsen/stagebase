@@ -17,6 +17,7 @@ import { Route as ESeriesIdRouteImport } from './routes/-/e/$seriesId'
 import { Route as HostIndexRouteImport } from './routes/-/host/index'
 import { Route as HostClaimIdRouteImport } from './routes/-/host/$claimId'
 import { Route as HostSigninRouteImport } from './routes/-/host/signin'
+import { Route as ReportTokenRouteImport } from './routes/-/report/$token'
 import { Route as HostSeriesIdScheduleRouteImport } from './routes/-/host/$seriesId/schedule'
 import { Route as HostSeriesIdSkipDatesRouteImport } from './routes/-/host/$seriesId/skip-dates'
 import { Route as HostCheckinTokenRouteImport } from './routes/-/host/checkin/$token'
@@ -61,6 +62,11 @@ const HostSigninRoute = HostSigninRouteImport.update({
   path: '/-/host/signin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/-/report/$token',
+  path: '/-/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HostSeriesIdScheduleRoute = HostSeriesIdScheduleRouteImport.update({
   id: '/-/host/$seriesId/schedule',
   path: '/-/host/$seriesId/schedule',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/-/e/$seriesId': typeof ESeriesIdRoute
   '/-/host/$claimId': typeof HostClaimIdRoute
   '/-/host/signin': typeof HostSigninRoute
+  '/-/report/$token': typeof ReportTokenRoute
   '/-/host/': typeof HostIndexRoute
   '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/-/e/$seriesId': typeof ESeriesIdRoute
   '/-/host/$claimId': typeof HostClaimIdRoute
   '/-/host/signin': typeof HostSigninRoute
+  '/-/report/$token': typeof ReportTokenRoute
   '/-/host': typeof HostIndexRoute
   '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/-/e/$seriesId': typeof ESeriesIdRoute
   '/-/host/$claimId': typeof HostClaimIdRoute
   '/-/host/signin': typeof HostSigninRoute
+  '/-/report/$token': typeof ReportTokenRoute
   '/-/host/': typeof HostIndexRoute
   '/-/host/$seriesId/schedule': typeof HostSeriesIdScheduleRoute
   '/-/host/$seriesId/skip-dates': typeof HostSeriesIdSkipDatesRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/-/e/$seriesId'
     | '/-/host/$claimId'
     | '/-/host/signin'
+    | '/-/report/$token'
     | '/-/host/'
     | '/-/host/$seriesId/schedule'
     | '/-/host/$seriesId/skip-dates'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/-/e/$seriesId'
     | '/-/host/$claimId'
     | '/-/host/signin'
+    | '/-/report/$token'
     | '/-/host'
     | '/-/host/$seriesId/schedule'
     | '/-/host/$seriesId/skip-dates'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/-/e/$seriesId'
     | '/-/host/$claimId'
     | '/-/host/signin'
+    | '/-/report/$token'
     | '/-/host/'
     | '/-/host/$seriesId/schedule'
     | '/-/host/$seriesId/skip-dates'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   ESeriesIdRoute: typeof ESeriesIdRoute
   HostClaimIdRoute: typeof HostClaimIdRoute
   HostSigninRoute: typeof HostSigninRoute
+  ReportTokenRoute: typeof ReportTokenRoute
   HostIndexRoute: typeof HostIndexRoute
   HostSeriesIdScheduleRoute: typeof HostSeriesIdScheduleRoute
   HostSeriesIdSkipDatesRoute: typeof HostSeriesIdSkipDatesRoute
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HostSigninRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/-/report/$token': {
+      id: '/-/report/$token'
+      path: '/-/report/$token'
+      fullPath: '/-/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/-/host/$seriesId/schedule': {
       id: '/-/host/$seriesId/schedule'
       path: '/-/host/$seriesId/schedule'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   ESeriesIdRoute: ESeriesIdRoute,
   HostClaimIdRoute: HostClaimIdRoute,
   HostSigninRoute: HostSigninRoute,
+  ReportTokenRoute: ReportTokenRoute,
   HostIndexRoute: HostIndexRoute,
   HostSeriesIdScheduleRoute: HostSeriesIdScheduleRoute,
   HostSeriesIdSkipDatesRoute: HostSeriesIdSkipDatesRoute,

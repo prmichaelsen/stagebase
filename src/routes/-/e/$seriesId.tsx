@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { getSeriesDetailFn, getSmsEnabledFn } from '~/utils/serverFns'
+import { getSeriesDetailFn, getSmsEnabledFn, getOccurrenceAggFn } from '~/utils/serverFns'
+import type { OccurrenceAgg } from '~/utils/serverFns'
 import { StatusBadge } from '~/components/StatusBadge'
 // ChatPanel is now in __root.tsx — chat state lifted to root layout
 import { CorrectionSheet } from '~/components/CorrectionSheet'
@@ -28,11 +29,12 @@ function IcoCheckCircle() {
 
 export const Route = createFileRoute('/-/e/$seriesId')({
   loader: async ({ params }) => {
-    const [detail, { smsEnabled }] = await Promise.all([
+    const [detail, { smsEnabled }, occAgg] = await Promise.all([
       getSeriesDetailFn({ data: { seriesId: params.seriesId } }),
       getSmsEnabledFn(),
+      getOccurrenceAggFn({ data: { seriesId: params.seriesId } }),
     ])
-    return { ...detail, smsEnabled }
+    return { ...detail, smsEnabled, occAgg }
   },
   // loaderData includes: series, upcoming, hostInfo, smsEnabled
   head: ({ loaderData }) => {
@@ -160,6 +162,53 @@ export const Route = createFileRoute('/-/e/$seriesId')({
   component: EventDetail,
 })
 
+// ── OccurrenceBadge ───────────────────────────────────────────────────────────
+
+function fmtOccDate(isoDate: string) {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric',
+  })
+}
+
+function OccurrenceBadge({ agg }: { agg: OccurrenceAgg }) {
+  if (!agg || agg.state === 'none') return null
+  if (agg.state === 'seen_happening') {
+    return (
+      <div className="occ-badge occ-badge--ok">
+        <span className="occ-dot occ-dot--ok" aria-hidden />
+        <div>
+          <strong>Seen happening</strong>
+          <p>{agg.count} {agg.count === 1 ? 'person' : 'people'} who went said it happened on {fmtOccDate(agg.occurrence_date)}.</p>
+        </div>
+      </div>
+    )
+  }
+  if (agg.state === 'disagree') {
+    return (
+      <div className="occ-badge occ-badge--warn">
+        <span className="occ-dot occ-dot--warn" aria-hidden />
+        <div>
+          <strong>Reports disagree</strong>
+          <p>{agg.happened} {agg.happened === 1 ? 'person' : 'people'} said it happened {fmtOccDate(agg.occurrence_date)}. {agg.didnt} said nobody was running it. We&apos;re rechecking.</p>
+        </div>
+      </div>
+    )
+  }
+  if (agg.state === 'not_happening') {
+    return (
+      <div className="occ-badge occ-badge--err">
+        <span className="occ-dot occ-dot--err" aria-hidden />
+        <div>
+          <strong>Reported not happening</strong>
+          <p>{agg.count} {agg.count === 1 ? 'person' : 'people'} found no open mic on {fmtOccDate(agg.occurrence_date)}. Check with the venue before you go.</p>
+        </div>
+      </div>
+    )
+  }
+  return null
+}
+
 // ── NotFound ──────────────────────────────────────────────────────────────────
 
 function NotFound() {
@@ -174,7 +223,7 @@ function NotFound() {
 // ── EventDetail ───────────────────────────────────────────────────────────────
 
 function EventDetail() {
-  const { series, upcoming, hostInfo, smsEnabled, occurrenceExceptions } = Route.useLoaderData()
+  const { series, upcoming, hostInfo, smsEnabled, occurrenceExceptions, occAgg } = Route.useLoaderData()
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [remindOpen, setRemindOpen]         = useState(false)
   const [claimOpen, setClaimOpen]           = useState(false)
@@ -281,6 +330,8 @@ function EventDetail() {
         )}
 
         {series.description && <p className="det-desc">{series.description}</p>}
+
+        <OccurrenceBadge agg={occAgg} />
 
         {series.tags.length > 0 && (
           <div className="tags">

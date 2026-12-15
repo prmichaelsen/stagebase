@@ -626,3 +626,180 @@ export async function runWeeklyRoundupSweep(env: Env): Promise<void> {
 
   console.log(JSON.stringify({ event: 'roundup_sweep_done', sent, total: subs.length }))
 }
+
+// ── Did-It-Happen sweep ───────────────────────────────────────────────────────
+
+/**
+ * Sends "Did it happen last night?" emails to subscribers who received a
+ * reminder for an event that occurred YESTERDAY.
+ *
+ * Run daily at 7 AM Phoenix (0 14 * * * UTC). The email links record the
+ * subscriber's response in the `occurrence_reports` table.
+ */
+export async function runDidItHappenSweep(env: Env): Promise<void> {
+  if (!env.MANDRILL_API_KEY) {
+    console.log(JSON.stringify({ event: 'dih_sweep_skip', reason: 'no MANDRILL_API_KEY' }))
+    return
+  }
+
+  // Yesterday in Phoenix time (UTC-7, no DST)
+  const utc = new Date()
+  const phxMsYesterday = utc.getTime() - 7 * 60 * 60 * 1000 - 24 * 60 * 60 * 1000
+  const phxYesterday = new Date(phxMsYesterday).toISOString().slice(0, 10)
+
+  console.log(JSON.stringify({ event: 'dih_sweep_start', yesterday: phxYesterday }))
+
+  // Find all email reminder_sends for yesterday's events, joined to subscriber info.
+  // Only email (SMS is not asked for follow-up).
+  // Exclude unsubscribed reminders.
+  type DihRow = {
+    series_id:         string
+    series_name:       string
+    venue_name:        string | null
+    subscriber_id:     string
+    subscriber_email:  string
+    unsub_token:       string
+  }
+
+  const { results: rows } = await env.DB.prepare(`
+    SELECT DISTINCT
+      e.series_id,
+      s.name AS series_name,
+      v.name AS venue_name,
+      sub.id AS subscriber_id,
+      sub.email AS subscriber_email,
+      r.unsub_token
+    FROM reminder_sends rs
+    JOIN reminders r ON r.id = rs.reminder_id
+    JOIN subscribers sub ON sub.id = r.subscriber_id
+    JOIN events e ON e.series_id = r.series_id AND e.date = rs.occurrence_date
+    JOIN series s ON s.id = e.series_id
+    LEFT JOIN venues v ON v.id = s.venue_id
+    WHERE rs.occurrence_date = ?
+      AND rs.channel = 'email'
+      AND rs.status = 'sent'
+      AND sub.email IS NOT NULL
+      AND r.unsubscribed_at IS NULL
+      -- Skip subscribers who already have a report for this series+date
+      AND NOT EXISTS (
+        SELECT 1 FROM occurrence_reports orp
+        WHERE orp.series_id  = e.series_id
+          AND orp.occurrence_date = ?
+          AND orp.subscriber_id  = sub.id
+      )
+  `).bind(phxYesterday, phxYesterday).all<DihRow>()
+
+  let sent = 0
+
+  for (const row of rows) {
+    // Generate a fresh report token and create the pending row
+    const reportId    = `orpt_${nanoid8()}`
+    const reportToken = `${nanoid8()}${nanoid8()}`   // 16-char opaque token
+
+    try {
+      await env.DB.prepare(`
+        INSERT INTO occurrence_reports
+          (id, series_id, occurrence_date, report_token, subscriber_id, sent_at)
+        VALUES (?, ?, ?, ?, ?, unixepoch())
+      `).bind(reportId, row.series_id, phxYesterday, reportToken, row.subscriber_id).run()
+    } catch (e) {
+      // Could be a unique-constraint race; skip this row
+      console.error(JSON.stringify({ event: 'dih_insert_error', error: String(e) }))
+      continue
+    }
+
+    const base    = 'https://stagebase.app/api/occurrence-report'
+    const happenedUrl = `${base}?tok=${reportToken}&a=happened`
+    const didntUrl    = `${base}?tok=${reportToken}&a=didnt`
+    const didntgoUrl  = `${base}?tok=${reportToken}&a=didntgo`
+    const unsubUrl    = `https://stagebase.app/api/unsubscribe?token=${row.unsub_token}`
+
+    const subject  = `Did ${row.series_name} happen last night?`
+    const when     = friendlyDate(phxYesterday)
+    const venueStr = row.venue_name ?? 'the venue'
+
+    const html = didItHappenEmailHtml({
+      seriesName: row.series_name,
+      venueName:  venueStr,
+      date:       when,
+      happenedUrl,
+      didntUrl,
+      didntgoUrl,
+      unsubUrl,
+    })
+
+    const text = [
+      `You set a reminder for ${row.series_name} at ${venueStr} on ${when}. Did it happen?`,
+      '',
+      `It did:    ${happenedUrl}`,
+      `It didn't: ${didntUrl}`,
+      `I didn't go: ${didntgoUrl}`,
+      '',
+      `Stop these: ${unsubUrl}`,
+    ].join('\n')
+
+    const result = await sendEmail(env.MANDRILL_API_KEY!, {
+      to:      row.subscriber_email,
+      subject,
+      html,
+      text,
+      tags:    ['did-it-happen'],
+      headers: {
+        'List-Unsubscribe':      `<${unsubUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    })
+
+    if (result.ok) {
+      sent++
+    } else {
+      console.error(JSON.stringify({ event: 'dih_send_failed', series_id: row.series_id, error: result.error }))
+      // Don't delete the report row — the token is still valid if they get it later
+    }
+  }
+
+  console.log(JSON.stringify({ event: 'dih_sweep_done', yesterday: phxYesterday, sent, total: rows.length }))
+}
+
+function didItHappenEmailHtml(opts: {
+  seriesName:  string
+  venueName:   string
+  date:        string
+  happenedUrl: string
+  didntUrl:    string
+  didntgoUrl:  string
+  unsubUrl:    string
+}): string {
+  const btn = (href: string, label: string, primary: boolean) =>
+    `<a href="${href}" style="display:block;text-align:center;padding:13px 16px;
+      margin-bottom:8px;text-decoration:none;font-weight:700;font-size:15px;
+      letter-spacing:0.5px;text-transform:uppercase;
+      background:${primary ? '#8080ff' : '#1b1b38'};
+      color:${primary ? '#0f0f11' : '#e8e8ea'};
+      border:3px solid #8080ff;
+      ${primary ? 'box-shadow:3px 3px 0 #4b4bd6;' : ''}"
+    >${label}</a>`
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>${opts.seriesName} — did it happen?</title></head>
+<body style="font-family:system-ui,'Archivo',sans-serif;background:#0f0f11;
+  color:#e8e8ea;padding:24px;margin:0;">
+  <div style="max-width:480px;margin:0 auto;">
+    <p style="color:#8080ff;font-size:13px;text-transform:uppercase;
+      letter-spacing:1px;margin:0 0 16px;">Stagebase</p>
+    <p style="margin:0 0 20px;font-size:17px;line-height:1.5;color:#e8e8ea;">
+      You set a reminder for <strong>${opts.seriesName}</strong>
+      at ${opts.venueName} on ${opts.date}.<br>
+      <strong>Did it happen?</strong>
+    </p>
+    ${btn(opts.happenedUrl, 'It did', true)}
+    ${btn(opts.didntUrl,    "It didn't", false)}
+    ${btn(opts.didntgoUrl,  "I didn't go", false)}
+    <p style="margin:28px 0 0;font-size:12px;color:#555570;">
+      <a href="${opts.unsubUrl}" style="color:#555570;">Stop these follow-up emails</a>
+    </p>
+  </div>
+</body>
+</html>`
+}

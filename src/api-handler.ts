@@ -510,6 +510,18 @@ export async function handleApi(
     return handleUnsubscribe(url, env)
   }
 
+  // GET /api/occurrence-report?tok=TOKEN&a=happened|didnt|didntgo
+  // Records the subscriber's answer and redirects to the response page.
+  if (path === '/api/occurrence-report' && request.method === 'GET') {
+    return handleOccurrenceReportGet(url, env)
+  }
+
+  // POST /api/occurrence-report — submit additional detail (notes, reason)
+  // after the initial answer has been recorded.
+  if (path === '/api/occurrence-report' && request.method === 'POST') {
+    return handleOccurrenceReportPost(request, env)
+  }
+
   // POST /api/notify-change — called by scripts/listings.mjs on status/time changes
   if (path === '/api/notify-change' && request.method === 'POST') {
     return handleNotifyChange(request, env)
@@ -881,6 +893,110 @@ async function handleUnsubscribe(url: URL, env: Env): Promise<Response> {
     `<!DOCTYPE html><html><head><title>Unsubscribed</title></head><body style="font-family:sans-serif;padding:40px;max-width:480px"><h2>You&rsquo;re unsubscribed</h2><p>We won&rsquo;t send you any more reminders for this event.</p><p><a href="/">Back to Stagebase</a></p></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } }
   )
+}
+
+// ── Occurrence reports ────────────────────────────────────────────────────────
+
+type OccurrenceReportRow = {
+  id:          string
+  series_id:   string
+  series_name: string
+  occurrence_date: string
+  answer:      string | null
+  answered_at: number | null
+}
+
+async function handleOccurrenceReportGet(url: URL, env: Env): Promise<Response> {
+  const tok = url.searchParams.get('tok') ?? ''
+  const a   = url.searchParams.get('a')  ?? ''
+
+  const VALID_ANSWERS = ['happened', 'didnt', 'didntgo'] as const
+  type Answer = (typeof VALID_ANSWERS)[number]
+
+  if (!tok || !(VALID_ANSWERS as readonly string[]).includes(a)) {
+    return new Response('Bad request', { status: 400 })
+  }
+
+  const report = await env.DB.prepare(
+    `SELECT r.id, r.series_id, s.name AS series_name, r.occurrence_date,
+            r.answer, r.answered_at
+     FROM occurrence_reports r
+     JOIN series s ON s.id = r.series_id
+     WHERE r.report_token = ?`
+  ).bind(tok).first<OccurrenceReportRow>()
+
+  if (!report) {
+    return new Response(
+      `<!DOCTYPE html><html><head><title>Link expired</title></head>
+<body style="font-family:sans-serif;padding:40px;max-width:480px">
+  <h2>Link expired</h2>
+  <p>This link is no longer valid.</p>
+  <p><a href="/">Back to Stagebase</a></p>
+</body></html>`,
+      { headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+    )
+  }
+
+  // Record the answer (idempotent — first write wins)
+  if (!report.answered_at) {
+    await env.DB.prepare(
+      `UPDATE occurrence_reports SET answer = ?, answered_at = unixepoch()
+       WHERE id = ? AND answered_at IS NULL`
+    ).bind(a as Answer, report.id).run()
+  }
+
+  // Redirect to the response page
+  return new Response(null, {
+    status: 302,
+    headers: { Location: `/-/report/${tok}?a=${a}` },
+  })
+}
+
+async function handleOccurrenceReportPost(request: Request, env: Env): Promise<Response> {
+  let body: Record<string, unknown>
+  try {
+    body = await request.json() as Record<string, unknown>
+  } catch {
+    return err('Invalid JSON', 400)
+  }
+
+  const tok = typeof body.tok === 'string' ? body.tok : ''
+  if (!tok) return err('Missing token', 400)
+
+  const report = await env.DB.prepare(
+    `SELECT id, answer FROM occurrence_reports WHERE report_token = ?`
+  ).bind(tok).first<{ id: string; answer: string | null }>()
+
+  if (!report || !report.answer) return err('Report not found or not answered', 404)
+
+  if (report.answer === 'happened') {
+    const variations = Array.isArray(body.happened_variations)
+      ? JSON.stringify(body.happened_variations.slice(0, 10).map(String))
+      : null
+    const notes = typeof body.happened_notes === 'string'
+      ? body.happened_notes.slice(0, 1000)
+      : null
+    await env.DB.prepare(
+      `UPDATE occurrence_reports
+         SET happened_variations = ?, happened_notes = ?
+       WHERE id = ?`
+    ).bind(variations, notes, report.id).run()
+  } else if (report.answer === 'didnt') {
+    const VALID_REASONS = ['nobody_running','venue_ended','it_moved','venue_closed']
+    const reason = typeof body.didnt_reason === 'string' && VALID_REASONS.includes(body.didnt_reason)
+      ? body.didnt_reason
+      : null
+    const notes = typeof body.didnt_notes === 'string'
+      ? body.didnt_notes.slice(0, 1000)
+      : null
+    await env.DB.prepare(
+      `UPDATE occurrence_reports
+         SET didnt_reason = ?, didnt_notes = ?
+       WHERE id = ?`
+    ).bind(reason, notes, report.id).run()
+  }
+
+  return json({ ok: true })
 }
 
 // ── Weekly roundup subscribe ──────────────────────────────────────────────────
