@@ -199,6 +199,111 @@ export const getCheckinTokenFn = createServerFn({ method: 'GET' })
     return { status: 'ok', data: row }
   })
 
+// ── By-venue page data ────────────────────────────────────────────────────────
+
+/** Extract day abbreviations from an rrule string (e.g. BYDAY=MO,WE → ['Mon','Wed']). */
+function daysFromRrule(rrule: string | null): string[] {
+  if (!rrule) return []
+  const m = rrule.match(/BYDAY=([A-Z,]+)/)
+  if (!m) return []
+  const MAP: Record<string, string> = {
+    SU: 'Sun', MO: 'Mon', TU: 'Tue', WE: 'Wed',
+    TH: 'Thu', FR: 'Fri', SA: 'Sat',
+  }
+  return m[1].split(',').map(d => MAP[d]).filter(Boolean)
+}
+
+export interface ByVenueSeries {
+  id: string
+  name: string
+  category: string
+  startTime: string | null
+  days: string[]
+}
+
+export interface ByVenueVenue {
+  id: string
+  name: string
+  address: string | null
+  city: string
+  series: ByVenueSeries[]
+}
+
+export interface ByVenueArea {
+  name: string
+  venues: ByVenueVenue[]
+}
+
+/** By-venue page: venues with their active series, grouped by city. */
+export const getByVenueDataFn = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{
+    areas: ByVenueArea[]
+    totalVenues: number
+    totalSeries: number
+  }> => {
+    const env = globalThis.__env__
+    if (!env) throw new Error('No env')
+
+    type Row = {
+      venue_id: string; venue_name: string; venue_address: string | null
+      venue_city: string; series_id: string; series_name: string
+      series_category: string; series_start_time: string | null
+      series_rrule: string | null
+    }
+    const { results } = await env.DB.prepare(`
+      SELECT
+        v.id      AS venue_id,
+        v.name    AS venue_name,
+        v.address AS venue_address,
+        v.city    AS venue_city,
+        s.id      AS series_id,
+        s.name    AS series_name,
+        s.category AS series_category,
+        s.start_time AS series_start_time,
+        s.rrule   AS series_rrule
+      FROM venues v
+      JOIN series s ON s.venue_id = v.id AND s.status = 'active'
+      ORDER BY v.city ASC, v.name ASC, s.start_time ASC
+    `).all<Row>()
+
+    // Group: city → venue → series
+    const areaMap = new Map<string, Map<string, ByVenueVenue>>()
+    for (const r of results ?? []) {
+      if (!areaMap.has(r.venue_city)) areaMap.set(r.venue_city, new Map())
+      const venueMap = areaMap.get(r.venue_city)!
+      if (!venueMap.has(r.venue_id)) {
+        venueMap.set(r.venue_id, {
+          id: r.venue_id,
+          name: r.venue_name,
+          address: r.venue_address,
+          city: r.venue_city,
+          series: [],
+        })
+      }
+      venueMap.get(r.venue_id)!.series.push({
+        id: r.series_id,
+        name: r.series_name,
+        category: r.series_category,
+        startTime: r.series_start_time,
+        days: daysFromRrule(r.series_rrule),
+      })
+    }
+
+    const areas: ByVenueArea[] = Array.from(areaMap.entries()).map(([name, venueMap]) => ({
+      name,
+      venues: Array.from(venueMap.values()),
+    }))
+
+    let totalVenues = 0
+    let totalSeries = 0
+    for (const area of areas) {
+      totalVenues += area.venues.length
+      for (const v of area.venues) totalSeries += v.series.length
+    }
+
+    return { areas, totalVenues, totalSeries }
+  })
+
 /**
  * Events for a specific date (any date, past or future).
  * Returns all statuses including cancelled — past events show what was on
