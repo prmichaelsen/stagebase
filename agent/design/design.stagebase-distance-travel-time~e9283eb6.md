@@ -29,7 +29,7 @@ summary: >
   Also: stagebase distance, travel time, event card distance, user
   location input, mapbox matrix API, mapbox attribution, geocoding
   Nominatim, localStorage location, near filter, closest sort,
-  stagebase-mapbox-token, public access token restricted.
+  mapbox-stagebase.access_token, public access token restricted.
 rationale: >
   Originator directive 2026-12-15: "Let the user enter their location,
   and then we can see the distance in miles and travel time to various
@@ -49,7 +49,7 @@ seeded_questions:
   - "How are Stagebase venue coordinates populated?"
   - "Which routing service does Stagebase use for drive time?"
   - "stagebase mapbox matrix API attribution"
-  - "stagebase-mapbox-token access token"
+  - "mapbox-stagebase.access_token drop name"
   - "How does Mapbox Matrix batching work for stagebase?"
 @scry.entry.end -->
 
@@ -155,6 +155,8 @@ GET https://nominatim.openstreetmap.org/search
 ```
 
 Nominatim usage policy: 1 request/second maximum, non-commercial use.
+Requires an identifying `User-Agent` header — use `stagebase-geocode/1.0`.
+Never use the originator's name or email in the User-Agent.
 Acceptable for a one-time batch over ~50 venues at 1 req/s (~1 minute
 total). Result: `UPDATE venues SET lat=?, lng=? WHERE id=?`.
 
@@ -242,6 +244,14 @@ TTL: 24 hours
 Subsequent page loads within ~100 m of the stored location reuse the
 cache. This means **1 API call per location change**, not 1 per card
 render.
+
+### Free tier
+
+Mapbox's free tier is **100,000 matrix elements per month**. One
+element = one origin-destination pair. A single call with 1 origin
+and 23 destinations consumes 23 elements. At 1 call per unique
+location, Stagebase would need ~4,350 distinct daily visitors to
+exhaust the free tier. That is not a near-term concern.
 
 ### Where the call runs: browser with a public restricted token
 
