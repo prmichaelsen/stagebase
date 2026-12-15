@@ -1,7 +1,7 @@
 // API handler for /api/* routes — runs in Cloudflare Workers edge runtime.
 // Routes: health, events, venues, series, categories, chat, ICS, gcal link,
 //         feedback, reminders, notify-change, admin/bsky-test-post,
-//         weblab/features, weblab/claim
+//         weblab/features, drive-times
 
 import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
@@ -33,7 +33,8 @@ import {
   type FeedbackForwardRow,
   type ListingSubmissionRow,
 } from './lib/feedback-forward'
-import { handleWeblabFeatures } from './lib/weblab-api'
+import { handleWeblabFeatures, getVisitorId } from './lib/weblab-api'
+import { evaluateFeature } from './weblab'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -49,6 +50,16 @@ const KV_MONTHLY_COST      = 'chat:monthly_cost'
 const KV_SESSION_PREFIX    = 'chat:session:'
 const KV_RATELIMIT_PREFIX  = 'chat:rl:'
 const KV_APIREAD_RL_PREFIX = 'api:rl:'
+
+// Drive-times KV prefixes and limits
+const DT_RL_PREFIX     = 'dt:rl:'      // per-IP rate-limit counter
+const DT_CACHE_PREFIX  = 'dt:c:'       // per-(origin,venue) result cache
+const DT_BUDGET_PREFIX = 'dt:budget:'  // monthly element budget
+const DT_RL_LIMIT      = 30            // max requests per 10-min window
+const DT_RL_WINDOW_S   = 600           // 10 minutes
+const DT_MAX_ELEMENTS  = 90_000        // monthly hard cap (Mapbox free tier is 100k)
+const DT_CACHE_TTL_S   = 7 * 86_400   // 7 days
+const DT_BUDGET_TTL_S  = 40 * 86_400  // 40 days — outlives any calendar month
 
 // Read-API rate-limit: 120 req/min per IP (generous; stops runaway loops)
 const APIREAD_RL_LIMIT    = 120
@@ -666,56 +677,118 @@ export async function handleApi(
 
 // ── Drive times (Mapbox Matrix proxy) ────────────────────────────────────────
 
-interface DriveTimeVenue { id: string; lat: number; lng: number }
-interface DriveTimesRequest { olat: number; olng: number; venues: DriveTimeVenue[] }
-interface DriveTimesResult { id: string; minutes: number }
+interface DriveTimesRequest { olat: number; olng: number; venueIds: string[] }
+interface DriveTimesResult  { id: string; minutes: number }
+
+function dtMonth(): string { return new Date().toISOString().slice(0, 7) }
+function r3(n: number): number { return Math.round(n * 1000) / 1000 }
+function dtCacheKey(oLat: number, oLng: number, venueId: string): string {
+  return `${DT_CACHE_PREFIX}${r3(oLat)},${r3(oLng)}:${venueId}`
+}
 
 /**
  * POST /api/drive-times
  *
- * Body: { olat, olng, venues: [{id, lat, lng}, ...] }  (max 24 venues)
+ * Body: { olat, olng, venueIds: string[] }  (max 24 venue IDs)
  *
- * Calls the Mapbox Matrix API server-side using the MAPBOX_PUBLIC_TOKEN secret
- * so the token never appears in client code. Returns:
- *   { results: [{id, minutes}] }
+ * Venue coordinates are looked up from D1 — client-supplied coordinates
+ * are never trusted. Protections:
+ *   1. Weblab gate: stagebase-distance must be T1.
+ *   2. Per-IP rate limit: 30 req / 10 min (KV counter).
+ *   3. Server-side KV cache: 7-day TTL per (origin ±0.001°, venue).
+ *   4. Monthly element budget: hard-stops Mapbox calls at 90k elements/month.
  *
- * On any error (token missing, Mapbox failure, over-limit), returns 503 so
- * the client can fall back to miles-only display.
+ * Note: ?wl= overrides are client-settable (localStorage only) so they
+ * do not affect server-side weblab evaluation. The gate is a quota
+ * protection measure, not a security boundary — protections 2–4 are the
+ * actual quota guards.
+ *
+ * On any unrecoverable error the client falls back to miles-only display.
  */
 async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
   const token = env.MAPBOX_PUBLIC_TOKEN
   if (!token) return json({ error: 'drive_times_unavailable' }, 503)
 
-  let body: DriveTimesRequest
-  try {
-    body = await request.json() as DriveTimesRequest
-  } catch {
-    return err('Invalid JSON', 400)
+  // 1. Weblab gate ────────────────────────────────────────────────────────
+  const sbVid = getVisitorId(request.headers.get('Cookie'))
+  const weblabResult = await evaluateFeature(env.DB, 'stagebase-distance', { userId: sbVid })
+  if (weblabResult.treatment !== 'T1') {
+    return json({ error: 'drive_times_unavailable' }, 403)
   }
 
-  const { olat, olng, venues } = body
+  // 2. Per-IP rate limit ──────────────────────────────────────────────────
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+  const rlKey = `${DT_RL_PREFIX}${ip}`
+  const rlVal = await env.KV.get(rlKey)
+  const rlCount = rlVal ? parseInt(rlVal, 10) : 0
+  if (rlCount >= DT_RL_LIMIT) return json({ error: 'drive_times_unavailable' }, 429)
+  await env.KV.put(rlKey, String(rlCount + 1), { expirationTtl: DT_RL_WINDOW_S })
+
+  // 3. Parse body ─────────────────────────────────────────────────────────
+  let body: DriveTimesRequest
+  try { body = await request.json() as DriveTimesRequest }
+  catch { return err('Invalid JSON', 400) }
+
+  const { olat, olng, venueIds } = body
   if (
     typeof olat !== 'number' || typeof olng !== 'number' ||
-    !Array.isArray(venues) || venues.length === 0 || venues.length > 24
+    !Array.isArray(venueIds) || venueIds.length === 0 || venueIds.length > 24
   ) {
-    return err('Bad request: olat, olng required; venues 1-24 items', 400)
+    return err('Bad request: olat, olng required; venueIds 1-24 items', 400)
   }
 
-  // Mapbox Matrix requires at least 2 matrix elements (sources × destinations ≥ 2).
-  // With 1 source we need at least 2 destinations. When given only 1 venue,
-  // fall back to empty results (miles-only display on the client).
-  if (venues.length < 2) {
+  if (venueIds.length < 2) {
+    // Mapbox Matrix requires ≥2 elements (1 source × ≥2 destinations).
     return json({ results: [] })
   }
 
-  // Build coordinate string: origin first, then destinations.
-  // Mapbox Matrix uses lon,lat order.
-  const coords = [
-    `${olng},${olat}`,
-    ...venues.map(v => `${v.lng},${v.lat}`),
-  ].join(';')
+  // 4. Look up venue coordinates from D1 ─────────────────────────────────
+  const placeholders = venueIds.map(() => '?').join(',')
+  let venueRows: Array<{ id: string; lat: number | null; lng: number | null }>
+  try {
+    const r = await env.DB.prepare(
+      `SELECT id, lat, lng FROM venues WHERE id IN (${placeholders})`
+    ).bind(...venueIds).all<{ id: string; lat: number | null; lng: number | null }>()
+    venueRows = r.results
+  } catch {
+    return json({ error: 'drive_times_unavailable' }, 503)
+  }
 
-  // destinations = indices 1..N (all venues); sources = 0 (origin only)
+  const coordMap = new Map<string, { lat: number; lng: number }>()
+  for (const row of venueRows) {
+    if (row.lat != null && row.lng != null) coordMap.set(row.id, { lat: row.lat, lng: row.lng })
+  }
+
+  // 5. Server-side KV cache ───────────────────────────────────────────────
+  const cachedResults: DriveTimesResult[] = []
+  const uncachedIds: string[] = []
+  await Promise.all(venueIds.map(async (id) => {
+    if (!coordMap.has(id)) return  // no coords in DB — skip
+    const hit = await env.KV.get(dtCacheKey(olat, olng, id))
+    if (hit !== null) cachedResults.push({ id, minutes: parseInt(hit, 10) })
+    else uncachedIds.push(id)
+  }))
+
+  // Filter to IDs with known coordinates
+  const toFetch = uncachedIds.filter(id => coordMap.has(id))
+  if (toFetch.length < 2) {
+    // Not enough uncached + coordinated venues to call Mapbox
+    return json({ results: cachedResults })
+  }
+
+  // 6. Monthly element budget ─────────────────────────────────────────────
+  const budgetKey = `${DT_BUDGET_PREFIX}${dtMonth()}`
+  const budgetVal = await env.KV.get(budgetKey)
+  const usedElements = budgetVal ? parseInt(budgetVal, 10) : 0
+  if (usedElements + toFetch.length > DT_MAX_ELEMENTS) {
+    // Budget exhausted for this month — return cached results only
+    console.log(JSON.stringify({ event: 'mapbox_budget_exhausted', used: usedElements }))
+    return json({ results: cachedResults })
+  }
+
+  // 7. Call Mapbox Matrix ─────────────────────────────────────────────────
+  const venues = toFetch.map(id => ({ id, ...coordMap.get(id)! }))
+  const coords = [`${olng},${olat}`, ...venues.map(v => `${v.lng},${v.lat}`)].join(';')
   const destIndices = venues.map((_, i) => i + 1).join(';')
   const mapboxUrl =
     `https://api.mapbox.com/directions-matrix/v1/mapbox/driving/${coords}` +
@@ -723,56 +796,55 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
 
   let mapboxRes: Response
   try {
-    // The pk. token is URL-restricted to stagebase.app — Mapbox checks the
-    // Referer header to enforce this restriction when called server-side.
+    // pk. token is URL-restricted to stagebase.app — Mapbox checks Referer.
     mapboxRes = await fetch(mapboxUrl, {
-      headers: {
-        'User-Agent': 'stagebase.app/1.0',
-        'Referer': 'https://stagebase.app/',
-      },
+      headers: { 'User-Agent': 'stagebase.app/1.0', 'Referer': 'https://stagebase.app/' },
     })
   } catch {
-    return json({ error: 'drive_times_unavailable' }, 503)
+    return json({ results: cachedResults })  // fall back to cached
   }
 
   if (!mapboxRes.ok) {
-    console.log(JSON.stringify({
-      event: 'mapbox_matrix_error',
-      status: mapboxRes.status,
-    }))
-    return json({ error: 'drive_times_unavailable' }, 503)
+    console.log(JSON.stringify({ event: 'mapbox_matrix_error', status: mapboxRes.status }))
+    return json({ results: cachedResults })
   }
 
-  interface MapboxMatrixResponse {
-    code: string
-    durations: Array<Array<number | null>>
-  }
-
+  interface MapboxMatrixResponse { code: string; durations: Array<Array<number | null>> }
   let data: MapboxMatrixResponse
-  try {
-    data = await mapboxRes.json() as MapboxMatrixResponse
-  } catch {
-    return json({ error: 'drive_times_unavailable' }, 503)
-  }
+  try { data = await mapboxRes.json() as MapboxMatrixResponse }
+  catch { return json({ results: cachedResults }) }
 
   if (data.code !== 'Ok' || !data.durations?.[0]) {
-    return json({ error: 'drive_times_unavailable' }, 503)
+    return json({ results: cachedResults })
   }
 
-  // durations[0][i] = seconds from origin to destination i.
-  // The destinations array in our request is venues[0..N-1], mapped to
-  // coord indices 1..N. After sources=0, Mapbox returns durations as
-  // a 1×N matrix where durations[0][j] is the jth destination.
-  const results: DriveTimesResult[] = []
+  // 8. Store results in KV cache and increment monthly budget ─────────────
+  const freshResults: DriveTimesResult[] = []
   const row = data.durations[0]
+  const cacheWrites: Promise<void>[] = []
   for (let i = 0; i < venues.length; i++) {
     const secs = row[i]
     if (secs != null) {
-      results.push({ id: venues[i].id, minutes: Math.max(1, Math.round(secs / 60)) })
+      const minutes = Math.max(1, Math.round(secs / 60))
+      freshResults.push({ id: venues[i].id, minutes })
+      cacheWrites.push(
+        env.KV.put(dtCacheKey(olat, olng, venues[i].id), String(minutes), {
+          expirationTtl: DT_CACHE_TTL_S,
+        }).catch(() => {})
+      )
     }
   }
 
-  return json({ results })
+  await Promise.all([
+    // Cache writes
+    ...cacheWrites,
+    // Increment monthly element budget
+    env.KV.put(budgetKey, String(usedElements + venues.length), {
+      expirationTtl: DT_BUDGET_TTL_S,
+    }).catch(() => {}),
+  ])
+
+  return json({ results: [...cachedResults, ...freshResults] })
 }
 
 // ── Feedback ──────────────────────────────────────────────────────────────────

@@ -339,7 +339,7 @@ function Home() {
           const res = await fetch('/api/drive-times', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ olat: userLoc.lat, olng: userLoc.lng, venues: batch }),
+            body: JSON.stringify({ olat: userLoc.lat, olng: userLoc.lng, venueIds: batch.map(v => v.id) }),
           })
           if (!res.ok) continue
           const data = await res.json() as { results?: Array<{id: string; minutes: number}> }
