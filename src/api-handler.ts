@@ -656,7 +656,111 @@ export async function handleApi(
     return handleWeblabFeatures(request, env, ctx)
   }
 
+  // POST /api/drive-times — Mapbox Matrix drive times (proxied server-side)
+  if (path === '/api/drive-times' && request.method === 'POST') {
+    return handleDriveTimes(request, env)
+  }
+
   return err('Not found', 404)
+}
+
+// ── Drive times (Mapbox Matrix proxy) ────────────────────────────────────────
+
+interface DriveTimeVenue { id: string; lat: number; lng: number }
+interface DriveTimesRequest { olat: number; olng: number; venues: DriveTimeVenue[] }
+interface DriveTimesResult { id: string; minutes: number }
+
+/**
+ * POST /api/drive-times
+ *
+ * Body: { olat, olng, venues: [{id, lat, lng}, ...] }  (max 24 venues)
+ *
+ * Calls the Mapbox Matrix API server-side using the MAPBOX_PUBLIC_TOKEN secret
+ * so the token never appears in client code. Returns:
+ *   { results: [{id, minutes}] }
+ *
+ * On any error (token missing, Mapbox failure, over-limit), returns 503 so
+ * the client can fall back to miles-only display.
+ */
+async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
+  const token = env.MAPBOX_PUBLIC_TOKEN
+  if (!token) return json({ error: 'drive_times_unavailable' }, 503)
+
+  let body: DriveTimesRequest
+  try {
+    body = await request.json() as DriveTimesRequest
+  } catch {
+    return err('Invalid JSON', 400)
+  }
+
+  const { olat, olng, venues } = body
+  if (
+    typeof olat !== 'number' || typeof olng !== 'number' ||
+    !Array.isArray(venues) || venues.length === 0 || venues.length > 24
+  ) {
+    return err('Bad request: olat, olng required; venues 1-24 items', 400)
+  }
+
+  // Build coordinate string: origin first, then destinations.
+  // Mapbox Matrix uses lon,lat order.
+  const coords = [
+    `${olng},${olat}`,
+    ...venues.map(v => `${v.lng},${v.lat}`),
+  ].join(';')
+
+  // destinations = indices 1..N (all venues); sources = 0 (origin only)
+  const destIndices = venues.map((_, i) => i + 1).join(';')
+  const mapboxUrl =
+    `https://api.mapbox.com/directions-matrix/v1/mapbox/driving/${coords}` +
+    `?sources=0&destinations=${destIndices}&annotations=duration&access_token=${token}`
+
+  let mapboxRes: Response
+  try {
+    mapboxRes = await fetch(mapboxUrl, {
+      headers: { 'User-Agent': 'stagebase.app/1.0' },
+    })
+  } catch {
+    return json({ error: 'drive_times_unavailable' }, 503)
+  }
+
+  if (!mapboxRes.ok) {
+    console.log(JSON.stringify({
+      event: 'mapbox_matrix_error',
+      status: mapboxRes.status,
+    }))
+    return json({ error: 'drive_times_unavailable' }, 503)
+  }
+
+  interface MapboxMatrixResponse {
+    code: string
+    durations: Array<Array<number | null>>
+  }
+
+  let data: MapboxMatrixResponse
+  try {
+    data = await mapboxRes.json() as MapboxMatrixResponse
+  } catch {
+    return json({ error: 'drive_times_unavailable' }, 503)
+  }
+
+  if (data.code !== 'Ok' || !data.durations?.[0]) {
+    return json({ error: 'drive_times_unavailable' }, 503)
+  }
+
+  // durations[0][i] = seconds from origin to destination i.
+  // The destinations array in our request is venues[0..N-1], mapped to
+  // coord indices 1..N. After sources=0, Mapbox returns durations as
+  // a 1×N matrix where durations[0][j] is the jth destination.
+  const results: DriveTimesResult[] = []
+  const row = data.durations[0]
+  for (let i = 0; i < venues.length; i++) {
+    const secs = row[i]
+    if (secs != null) {
+      results.push({ id: venues[i].id, minutes: Math.max(1, Math.round(secs / 60)) })
+    }
+  }
+
+  return json({ results })
 }
 
 // ── Feedback ──────────────────────────────────────────────────────────────────

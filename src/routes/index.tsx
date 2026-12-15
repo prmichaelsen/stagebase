@@ -27,6 +27,10 @@ import {
   getStoredLocation, saveLocation, clearStoredLocation,
   type UserLocation,
 } from '../lib/location'
+import {
+  partitionByCache, setCachedMinutes,
+  type VenueCoord,
+} from '../lib/drive-time-cache'
 import { useWeblab } from '../useWeblab'
 
 export const Route = createFileRoute('/')({
@@ -71,10 +75,11 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, isPast, distMiles, onRemind, onCalendar,
+  event, idx, isPast, distMiles, driveMinutes, onRemind, onCalendar,
 }: {
   event: Event; idx: number; smsEnabled: boolean; isPast: boolean
   distMiles?: number | null
+  driveMinutes?: number | null
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
   onCalendar: (eventId: string, eventName: string, eventDate: string, startTime: string | null) => void
 }) {
@@ -115,7 +120,10 @@ function EventCard({
       {distMiles != null && (
         <div className="dist">
           <IcoFoldedMap />
-          <span>~{formatMiles(distMiles)}</span>
+          <span>
+            ~{formatMiles(distMiles)}
+            {driveMinutes != null ? ` · ${driveMinutes} min` : ''}
+          </span>
         </div>
       )}
       <div className="r3">
@@ -258,6 +266,8 @@ function Home() {
   const distanceEnabled = distanceTreatment === 'T1'
   const [userLoc, setUserLoc] = useState<UserLocation | null>(null)
   const [locationSheetOpen, setLocationSheetOpen] = useState(false)
+  // Drive times keyed by venue_id (minutes). Populated after Mapbox Matrix call.
+  const [driveMinutes, setDriveMinutes] = useState<Record<string, number>>({})
 
   // Events for a past or far-future date — fetched on demand, not in the home loader.
   const [extraEvents, setExtraEvents] = useState<Event[]>([])
@@ -287,6 +297,70 @@ function Home() {
     // Load persisted user location
     setUserLoc(getStoredLocation())
   }, [])
+
+  // Fetch drive times from Mapbox Matrix (proxied) when location or venues change.
+  // Only runs when stagebase-distance is T1. Checks cache first; only calls
+  // the API for venues with no cached result. Results are stored in state and
+  // written back to cache for 24 h.
+  useEffect(() => {
+    if (!distanceEnabled || !userLoc) return
+
+    const venuesWithCoords: VenueCoord[] = []
+    const seen = new Set<string>()
+    for (const e of events) {
+      if (e.venue_id && e.venue_lat != null && e.venue_lng != null && !seen.has(e.venue_id)) {
+        seen.add(e.venue_id)
+        venuesWithCoords.push({ id: e.venue_id, lat: e.venue_lat, lng: e.venue_lng })
+      }
+    }
+
+    if (venuesWithCoords.length === 0) return
+
+    const { cached, uncached } = partitionByCache(userLoc.lat, userLoc.lng, venuesWithCoords)
+
+    // Seed state with cached results immediately.
+    if (Object.keys(cached).length > 0) {
+      setDriveMinutes(prev => ({ ...prev, ...cached }))
+    }
+
+    if (uncached.length === 0) return
+
+    // Fetch uncached venues in batches of 24 (Mapbox Matrix limit: 25 coords).
+    const batches: VenueCoord[][] = []
+    for (let i = 0; i < uncached.length; i += 24) {
+      batches.push(uncached.slice(i, i + 24))
+    }
+
+    let cancelled = false
+    ;(async () => {
+      for (const batch of batches) {
+        if (cancelled) break
+        try {
+          const res = await fetch('/api/drive-times', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ olat: userLoc.lat, olng: userLoc.lng, venues: batch }),
+          })
+          if (!res.ok) continue
+          const data = await res.json() as { results?: Array<{id: string; minutes: number}> }
+          if (!Array.isArray(data.results)) continue
+          const update: Record<string, number> = {}
+          for (const r of data.results) {
+            update[r.id] = r.minutes
+            setCachedMinutes(userLoc.lat, userLoc.lng, r.id, r.minutes)
+          }
+          if (!cancelled && Object.keys(update).length > 0) {
+            setDriveMinutes(prev => ({ ...prev, ...update }))
+          }
+        } catch {
+          // Failure: miles-only display, no error shown on cards.
+        }
+      }
+    })()
+
+    return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [distanceEnabled, userLoc, events])
 
   useEffect(() => {
     const root = document.documentElement
@@ -556,6 +630,7 @@ function Home() {
                       smsEnabled={smsEnabled}
                       isPast={e.date < today}
                       distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
+                      driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                       onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                     />
@@ -568,6 +643,7 @@ function Home() {
                   smsEnabled={smsEnabled}
                   isPast={isPastDate}
                   distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
+                  driveMinutes={e.venue_id ? driveMinutes[e.venue_id] ?? null : null}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                   onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                 />

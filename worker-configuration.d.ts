@@ -15,4 +15,5 @@ interface Env {
   BSKY_APP_PASSWORD?: string  // Bluesky app password — wrangler secret, never in git
   REFLECT_INBOX_TOKEN?: string // Bearer token for reflect external-inbox forwarding
   WEBLAB_OVERRIDE_SECRET?: string // HMAC signing secret for weblab override links — wrangler secret, never in git
+  MAPBOX_PUBLIC_TOKEN?: string    // Mapbox pk. token restricted to stagebase.app — wrangler secret
 }
