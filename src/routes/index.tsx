@@ -12,14 +12,22 @@ import { AddToCalendarSheet } from '../components/AddToCalendarSheet'
 import { MenuSheet } from '../components/MenuSheet'
 import { ContactSheet } from '../components/ContactSheet'
 import { WeeklyRoundupSheet } from '../components/WeeklyRoundupSheet'
+import { LocationSheet } from '../components/LocationSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
+  IcoFoldedMap,
 } from '../components/icons'
 import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
 import { sourceDomain } from '../lib/sources'
 import { fuzzyScore } from '../lib/search'
+import { haversineMiles, formatMiles } from '../lib/haversine'
+import {
+  getStoredLocation, saveLocation, clearStoredLocation,
+  type UserLocation,
+} from '../lib/location'
+import { useWeblab } from '../useWeblab'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -63,9 +71,10 @@ function parseShape(s: string): React.CSSProperties {
 // ── Event Card ───────────────────────────────────────────────────────────────
 
 function EventCard({
-  event, idx, isPast, onRemind, onCalendar,
+  event, idx, isPast, distMiles, onRemind, onCalendar,
 }: {
   event: Event; idx: number; smsEnabled: boolean; isPast: boolean
+  distMiles?: number | null
   onRemind: (seriesId: string, seriesName: string, nextDate: string | null) => void
   onCalendar: (eventId: string, eventName: string, eventDate: string, startTime: string | null) => void
 }) {
@@ -103,6 +112,12 @@ function EventCard({
           {event.venue_city && <b>{event.venue_city}</b>}
         </span>
       </div>
+      {distMiles != null && (
+        <div className="dist">
+          <IcoFoldedMap />
+          <span>~{formatMiles(distMiles)}</span>
+        </div>
+      )}
       <div className="r3">
         <div className="tags">
           {event.tags.map(tag => <span key={tag}>{tag}</span>)}
@@ -238,6 +253,12 @@ function Home() {
   } | null>(null)
   const [showUnverified, setShowUnverified] = useState(false)
 
+  // Distance feature (behind weblab stagebase-distance)
+  const { treatment: distanceTreatment } = useWeblab('stagebase-distance')
+  const distanceEnabled = distanceTreatment === 'T1'
+  const [userLoc, setUserLoc] = useState<UserLocation | null>(null)
+  const [locationSheetOpen, setLocationSheetOpen] = useState(false)
+
   // Events for a past or far-future date — fetched on demand, not in the home loader.
   const [extraEvents, setExtraEvents] = useState<Event[]>([])
 
@@ -263,6 +284,8 @@ function Home() {
     try {
       if (localStorage.getItem('stagebase-show-unverified') === 'true') setShowUnverified(true)
     } catch {}
+    // Load persisted user location
+    setUserLoc(getStoredLocation())
   }, [])
 
   useEffect(() => {
@@ -342,6 +365,22 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, showUnverified],
   )
+
+  // Compute haversine distances for all events (keyed by venue_id).
+  // Only populated when distance feature is enabled and user has set a location.
+  const venueDistances = useMemo<Record<string, number>>(() => {
+    if (!distanceEnabled || !userLoc) return {}
+    const map: Record<string, number> = {}
+    for (const e of events) {
+      if (e.venue_id && e.venue_lat != null && e.venue_lng != null && !(e.venue_id in map)) {
+        map[e.venue_id] = haversineMiles(
+          userLoc.lat, userLoc.lng,
+          e.venue_lat, e.venue_lng,
+        )
+      }
+    }
+    return map
+  }, [distanceEnabled, userLoc, events])
 
   const searchByDate: Record<string, Event[]> = {}
   for (const e of searchResults) {
@@ -432,6 +471,46 @@ function Home() {
             </button>
           )}
         </label>
+        {distanceEnabled && (
+          <div className="near-row">
+            {userLoc
+              ? (
+                <span className="near-chip">
+                  <IcoFoldedMap />
+                  <button
+                    type="button"
+                    className="near-label"
+                    onClick={() => setLocationSheetOpen(true)}
+                    aria-label={`Near ${userLoc.label} — tap to change`}
+                  >
+                    Near: {userLoc.label}
+                  </button>
+                  <button
+                    type="button"
+                    className="near-clear"
+                    aria-label="Clear location"
+                    onClick={() => {
+                      clearStoredLocation()
+                      setUserLoc(null)
+                    }}
+                  >
+                    <IcoX />
+                  </button>
+                </span>
+              )
+              : (
+                <button
+                  type="button"
+                  className="near-set"
+                  onClick={() => setLocationSheetOpen(true)}
+                >
+                  <IcoFoldedMap />
+                  Set location
+                </button>
+              )
+            }
+          </div>
+        )}
         <nav className="cats" aria-label="Categories">
           {catChips.map(([k, label]) => (
             <button key={k} type="button" aria-pressed={activeCat === k} onClick={() => setActiveCat(k)}>
@@ -476,6 +555,7 @@ function Home() {
                       key={e.id} event={e} idx={i}
                       smsEnabled={smsEnabled}
                       isPast={e.date < today}
+                      distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                       onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                       onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                     />
@@ -487,6 +567,7 @@ function Home() {
                   key={e.id} event={e} idx={i}
                   smsEnabled={smsEnabled}
                   isPast={isPastDate}
+                  distMiles={e.venue_id ? venueDistances[e.venue_id] ?? null : null}
                   onRemind={(sid, sn, nd) => setRemindState({ seriesId: sid, seriesName: sn, nextDate: nd })}
                   onCalendar={(eid, en, ed, st) => setCalendarState({ eventId: eid, eventName: en, eventDate: ed, startTime: st })}
                 />
@@ -517,6 +598,14 @@ function Home() {
       {contactOpen && <ContactSheet onClose={() => setContactOpen(false)} />}
       {roundupOpen && <WeeklyRoundupSheet onClose={() => setRoundupOpen(false)} />}
       {suggestOpen && <SuggestionSheet onClose={() => setSuggestOpen(false)} />}
+      {distanceEnabled && locationSheetOpen && (
+        <LocationSheet
+          current={userLoc}
+          onSet={loc => { saveLocation(loc); setUserLoc(loc) }}
+          onClear={() => { clearStoredLocation(); setUserLoc(null) }}
+          onClose={() => setLocationSheetOpen(false)}
+        />
+      )}
       {remindState && (
         <RemindMeSheet
           seriesId={remindState.seriesId}

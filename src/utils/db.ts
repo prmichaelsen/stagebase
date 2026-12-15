@@ -78,6 +78,8 @@ export async function listEvents(
            v.name  AS venue_name,
            v.address AS venue_address,
            v.city  AS venue_city,
+           v.lat   AS venue_lat,
+           v.lng   AS venue_lng,
            s.description AS series_description
     FROM events e
     JOIN venues v ON v.id = e.venue_id
@@ -105,7 +107,8 @@ export async function listEvents(
 
   type EventWithJoins = EventRow & {
     venue_name: string; venue_address: string | null
-    venue_city: string; series_description: string | null
+    venue_city: string; venue_lat: number | null; venue_lng: number | null
+    series_description: string | null
   }
   const { results } = await db.prepare(sql).bind(...params).all<EventWithJoins>()
   return results.map(r => ({
@@ -113,6 +116,8 @@ export async function listEvents(
     venue_name: r.venue_name,
     venue_address: r.venue_address,
     venue_city: r.venue_city,
+    venue_lat: r.venue_lat,
+    venue_lng: r.venue_lng,
     series_description: r.series_description,
   }))
 }

@@ -88,6 +88,8 @@ export interface Event {
   venue_name?: string
   venue_address?: string | null
   venue_city?: string
+  venue_lat?: number | null
+  venue_lng?: number | null
   series_description?: string | null
 }
 

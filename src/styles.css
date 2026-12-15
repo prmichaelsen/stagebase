@@ -340,6 +340,79 @@ header.top {
 }
 .search input::placeholder { color: var(--muted); opacity: 1 }
 .search:focus-within { outline: 3px solid var(--ink2); outline-offset: 2px }
+/* ── Near / location chip ────────────────────────────────────────────── */
+.near-row {
+  display: flex; align-items: center; padding: 8px 0 2px;
+}
+.near-set {
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 600 14px var(--font-body); color: var(--muted);
+  background: transparent; border: none; padding: 0; cursor: pointer;
+}
+.near-set svg { width: 16px; height: 16px; stroke: var(--muted) }
+.near-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: 600 14px var(--font-body); color: var(--text);
+}
+.near-chip svg { width: 16px; height: 16px; stroke: var(--text) }
+.near-label {
+  background: transparent; border: none; padding: 0; cursor: pointer;
+  font: 600 14px var(--font-body); color: var(--text);
+}
+.near-clear {
+  background: transparent; border: none; padding: 0;
+  cursor: pointer; display: flex; align-items: center;
+  color: var(--muted); margin-left: 2px;
+}
+.near-clear svg { width: 14px; height: 14px; stroke: var(--muted) }
+
+/* ── Location sheet body ─────────────────────────────────────────────── */
+.loc-sheet-body {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 4px 0 8px;
+}
+.loc-sheet-field {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.loc-sheet-label {
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.loc-sheet-input {
+  font: 800 16px var(--font-body); color: var(--text);
+  background: var(--tint); border: 3px solid var(--ink1);
+  padding: 11px 12px; outline: none; width: 100%;
+  box-sizing: border-box;
+}
+.loc-sheet-input:focus { outline: 3px solid var(--ink2); outline-offset: 2px }
+.loc-sheet-err {
+  font-size: 13px; color: #e05; margin: 0;
+}
+.loc-sheet-actions {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.loc-sheet-geo-btn {
+  display: flex; align-items: center; gap: 8px;
+  font: 700 15px var(--font-body); color: var(--text);
+  background: var(--tint); border: 3px solid var(--ink1);
+  padding: 11px 14px; cursor: pointer; text-align: left;
+}
+.loc-sheet-geo-btn svg { flex: none }
+.loc-sheet-geo-btn:disabled { opacity: .5; cursor: default }
+.loc-sheet-set-btn {
+  font: 800 15px var(--font-body); text-transform: uppercase;
+  color: var(--on1); background: var(--ink1);
+  border: 3px solid var(--ink1); padding: 11px 14px;
+  cursor: pointer; letter-spacing: .5px;
+  box-shadow: 3px 3px 0 var(--ink2);
+}
+.loc-sheet-set-btn:disabled { opacity: .5; cursor: default; box-shadow: none }
+.loc-sheet-clear {
+  font: 600 13px var(--font-body); color: var(--muted);
+  background: transparent; border: none; padding: 4px 0 0;
+  cursor: pointer; text-align: left; text-decoration: underline;
+}
+
 .cats {
   display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden;
   margin-top: 10px; scrollbar-width: none; padding-bottom: 4px;
@@ -436,6 +509,13 @@ header.top {
 .card .where { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; font-size: 16px; margin: 0 0 10px }
 .card .where svg { flex: none; width: 17px; height: 17px; stroke: var(--text); margin-top: 2px }
 .card .where b { font-weight: 800; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; margin-left: 6px; white-space: nowrap }
+/* Distance row — only shown when user has a location set */
+.card .dist {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  margin: -6px 0 10px;
+}
+.card .dist svg { flex: none; width: 15px; height: 15px; stroke: var(--muted) }
 .card .r3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px }
 .tags { display: flex; flex-wrap: wrap; gap: 6px }
 .tags span {

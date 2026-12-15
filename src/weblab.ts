@@ -245,6 +245,7 @@ export async function writeExposure(
 /** Feature keys sent to Stagebase React components. Add flags here. */
 export const FEATURE_KEYS_FOR_CLIENT = [
   'stagebase-by-venue',
+  'stagebase-distance',
 ] as const satisfies readonly string[]
 
 export interface ClientBundleContext {
