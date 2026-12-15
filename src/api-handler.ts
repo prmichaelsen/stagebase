@@ -701,6 +701,13 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
     return err('Bad request: olat, olng required; venues 1-24 items', 400)
   }
 
+  // Mapbox Matrix requires at least 2 matrix elements (sources × destinations ≥ 2).
+  // With 1 source we need at least 2 destinations. When given only 1 venue,
+  // fall back to empty results (miles-only display on the client).
+  if (venues.length < 2) {
+    return json({ results: [] })
+  }
+
   // Build coordinate string: origin first, then destinations.
   // Mapbox Matrix uses lon,lat order.
   const coords = [
@@ -716,8 +723,13 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
 
   let mapboxRes: Response
   try {
+    // The pk. token is URL-restricted to stagebase.app — Mapbox checks the
+    // Referer header to enforce this restriction when called server-side.
     mapboxRes = await fetch(mapboxUrl, {
-      headers: { 'User-Agent': 'stagebase.app/1.0' },
+      headers: {
+        'User-Agent': 'stagebase.app/1.0',
+        'Referer': 'https://stagebase.app/',
+      },
     })
   } catch {
     return json({ error: 'drive_times_unavailable' }, 503)
