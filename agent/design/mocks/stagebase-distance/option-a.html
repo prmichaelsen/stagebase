@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase Distance — Option A: Distance Row</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ── Palette G: Reflect Indigo Mono (light) ─────────────── */
+:root {
+  --paper:#f2f2f6; --text:#16154a; --muted:#45447a;
+  --ink1:#6b6bf5; --ink2:#a9a9ff; --ink3:#3d3dc4;
+  --tint:#dedefc; --ask:#6b6bf5; --onask:#0f0f11; --on1:#0f0f11;
+  --mis:#a9a9ff; --scrim:rgba(22,21,74,.45);
+  --blend:multiply; --grain-op:.35; --blob-op:.9; --shape-op:.35;
+  --font-display:"Archivo Black",sans-serif;
+  --font-body:Archivo,system-ui,sans-serif;
+  --border:3px solid var(--ink1);
+  --shadow:3px 3px 0 var(--ink2);
+  --text-xs:12px; --text-sm:13px; --text-base:15px; --text-lg:16px;
+}
+.dk {
+  --paper:#0f0f11; --text:#e8e8ea; --muted:#a9a9c4;
+  --ink1:#8080ff; --ink2:#4b4bd6; --ink3:#b3b3ff;
+  --tint:#1b1b38; --ask:#8080ff; --onask:#0f0f11; --on1:#0f0f11;
+  --mis:#4b4bd6; --scrim:rgba(0,0,0,.6);
+  --blend:screen; --grain-op:.12;
+}
+
+/* ── Layout ─────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#111;font-family:var(--font-body)}
+.page-wrap{display:flex;gap:20px;padding:20px;justify-content:center;flex-wrap:wrap}
+h2{color:#ccc;font-family:sans-serif;font-size:14px;margin:0 0 10px;
+   text-transform:uppercase;letter-spacing:1px}
+.frame{background:var(--paper);color:var(--text);width:390px;position:relative;
+       border-radius:0;overflow:hidden;padding-bottom:60px}
+
+/* ── Header ─────────────────────────────────────────────── */
+.top{display:flex;justify-content:space-between;align-items:center;
+     gap:10px;padding:14px 16px;border-bottom:4px solid var(--ink1)}
+.brand{font-family:var(--font-display);font-size:22px;line-height:1;
+       text-transform:uppercase;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+
+/* ── Controls ───────────────────────────────────────────── */
+.controls{padding:4px 16px 10px;border-bottom:4px solid var(--ink1)}
+.search{display:flex;align-items:center;gap:10px;background:var(--tint);
+        padding:0 12px;border:3px solid var(--ink1);margin-top:10px}
+.search svg{width:22px;height:22px;stroke:var(--text);flex:none}
+.search input{flex:1;min-width:0;background:transparent;border:none;outline:none;
+              font:800 18px var(--font-body);color:var(--text);padding:11px 0;
+              text-transform:uppercase}
+.search input::placeholder{color:var(--muted);opacity:1}
+
+/* ── Near row ───────────────────────────────────────────── */
+.near-row{display:flex;align-items:center;gap:6px;padding:7px 0 2px;
+          font:600 13px var(--font-body);color:var(--muted)}
+.near-row svg{width:14px;height:14px;stroke:var(--muted);flex:none}
+.near-set{color:var(--ink1);font-weight:800}
+.near-clear{background:none;border:none;cursor:pointer;
+            color:var(--muted);font-size:15px;padding:0 2px;line-height:1}
+
+/* ── Cats ───────────────────────────────────────────────── */
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cats button{flex:none;font:800 13px var(--font-body);text-transform:uppercase;
+             letter-spacing:.5px;color:var(--text);background:transparent;
+             border:3px solid var(--ink1);border-radius:0;padding:5px 9px;cursor:pointer}
+.cats button.active{background:var(--ink1);color:var(--on1);box-shadow:3px 3px 0 var(--ink2)}
+
+/* ── Cards ──────────────────────────────────────────────── */
+.card{position:relative;overflow:hidden;padding:16px;
+      border-bottom:3px solid var(--ink1)}
+.r1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.time{font-family:var(--font-display);font-size:30px;line-height:1;letter-spacing:-.02em;
+      color:var(--ink1)}
+.ap{font-family:var(--font-display);font-size:15px;margin-left:3px;color:var(--ink1)}
+.cat{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:11px;
+     background:var(--ink1);color:var(--on1);padding:3px 7px;transform:rotate(-2deg);
+     margin-top:4px;display:inline-block}
+.card h3{font-family:var(--font-display);font-weight:400;text-transform:uppercase;
+         font-size:22px;line-height:.98;letter-spacing:-.01em;margin:8px 0 6px;max-width:16ch}
+.where{display:flex;gap:6px;align-items:flex-start;font-weight:600;font-size:15px;margin:0 0 6px}
+.where svg{flex:none;width:15px;height:15px;stroke:var(--text);margin-top:2px}
+.where b{font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:1px;
+         margin-left:5px;white-space:nowrap}
+
+/* ── Distance row (Option A) ─────────────────────────────── */
+.dist{display:flex;align-items:center;gap:5px;margin:0 0 8px;
+      font:600 13px var(--font-body);color:var(--muted)}
+.dist svg{width:15px;height:15px;stroke:var(--muted);flex:none}
+.dist .sep{color:var(--ink2);margin:0 2px}
+/* When no location set — hide the row entirely */
+.no-loc .dist{display:none}
+
+/* ── r3 / tags / status ──────────────────────────────────── */
+.r3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;
+           color:var(--text);border-bottom:3px solid var(--ink2);padding:0 1px}
+.status{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;
+        text-transform:uppercase;letter-spacing:1px;color:var(--text)}
+.status svg{width:13px;height:13px}
+.dot-green{fill:#3ec43e}.dot-orange{fill:#f5a623}.dot-muted{fill:var(--muted)}
+
+/* ── Action buttons ──────────────────────────────────────── */
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.acts button{display:flex;align-items:center;justify-content:center;gap:5px;
+             background:var(--paper);color:var(--text);border:3px solid var(--ink1);
+             padding:7px 5px;font:800 12px var(--font-body);text-transform:uppercase;
+             letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+.acts button svg{width:14px;height:14px;flex:none}
+
+/* ── Source line ─────────────────────────────────────────── */
+.src-line{display:flex;justify-content:space-between;align-items:center;
+          margin-top:6px;font-size:12px}
+.src-label{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.src-label svg{width:12px;height:12px}
+.det-chip{color:var(--ink1);font-weight:800;font-size:12px;text-decoration:none;
+          display:flex;align-items:center;gap:2px}
+.det-chip svg{width:12px;height:12px}
+
+/* ── Ask button ──────────────────────────────────────────── */
+.ask{position:absolute;right:14px;bottom:14px;width:88px;height:88px;border-radius:50%;
+     border:none;cursor:pointer;background:var(--ask);color:var(--onask);
+     font:400 19px/1 var(--font-display);text-transform:uppercase;
+     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+     box-shadow:-5px 4px 0 var(--ink2);transform:rotate(-8deg);z-index:10}
+.ask svg{width:24px;height:24px}
+
+/* ── Sheet ───────────────────────────────────────────────── */
+.sheet-demo{margin-top:20px;padding:0 20px}
+.sheet-demo h2{color:#ccc;text-align:center}
+.sheet-wrap{background:var(--paper);color:var(--text);border:var(--border);
+            border-top:4px solid var(--ink1);padding:0}
+.fb-head{display:flex;justify-content:space-between;align-items:center;
+         padding:16px;border-bottom:var(--border)}
+.fb-title{font-family:var(--font-display);font-size:20px;text-transform:uppercase;
+          margin:0;color:var(--ink1)}
+.fb-x{width:40px;height:40px;border:var(--border);background:transparent;
+      display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)}
+.fb-x svg{width:20px;height:20px}
+.fb-body{padding:16px}
+.loc-input-wrap{display:flex;gap:8px;margin-bottom:12px}
+.loc-input{flex:1;border:var(--border);background:var(--tint);padding:11px 12px;
+           font:600 16px var(--font-body);color:var(--text);outline:none;
+           font-size:16px /* iOS autozoom */ }
+.loc-input::placeholder{color:var(--muted);opacity:1}
+.loc-btn-set{border:var(--border);background:var(--ink1);color:var(--on1);
+             padding:11px 14px;font:800 13px var(--font-body);text-transform:uppercase;
+             letter-spacing:.5px;cursor:pointer}
+.loc-geo-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+             border:var(--border);background:transparent;color:var(--text);
+             padding:13px;font:800 14px var(--font-body);text-transform:uppercase;
+             letter-spacing:.5px;cursor:pointer;margin-bottom:10px}
+.loc-geo-btn svg{width:18px;height:18px;stroke:var(--ink1);flex:none}
+.loc-clear{background:none;border:none;cursor:pointer;color:var(--muted);
+           font:600 13px var(--font-body);padding:4px 0;text-decoration:underline;
+           text-decoration-color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- ── LIGHT ──────────────────────────────────────────── -->
+<div>
+<h2>Light — location set</h2>
+<div class="frame">
+  <header class="top">
+    <span class="brand">Stagebase</span>
+  </header>
+  <div class="controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="Search mics&hellip;" value="">
+    </div>
+    <!-- Near row: location set state -->
+    <div class="near-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Near:</span>
+      <span class="near-set">Tempe, AZ</span>
+      <button class="near-clear" aria-label="Clear location">&times;</button>
+    </div>
+    <div class="cats">
+      <button class="active">All</button>
+      <button>Comedy</button>
+      <button>Music</button>
+      <button>Jams</button>
+      <button>Closest</button>
+    </div>
+  </div>
+
+  <!-- Card 1: has coords, confirmed -->
+  <article class="card">
+    <div class="r1">
+      <span class="time">9<small class="ap">PM</small></span>
+      <span class="cat">Music Mic</span>
+    </div>
+    <h3>Yucca Tap Room Open Mic</h3>
+    <div class="where">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Yucca Tap Room <b>Tempe</b></span>
+    </div>
+    <!-- OPTION A: distance row -->
+    <div class="dist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 17H5a2 2 0 0 1-2-2V9l2-5h14l2 5v6a2 2 0 0 1-2 2Z"/>
+        <path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="13.5" r="1.5" fill="currentColor"/>
+        <circle cx="16.5" cy="13.5" r="1.5" fill="currentColor"/>
+      </svg>
+      2.3 mi <span class="sep">·</span> ~8 min drive
+    </div>
+    <div class="r3">
+      <div class="tags"><span>weekly</span><span>originals ok</span></div>
+      <span class="status">
+        <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" class="dot-green"/></svg>
+        Confirmed
+      </span>
+    </div>
+    <div class="acts">
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Add to calendar
+      </button>
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        Remind me
+      </button>
+    </div>
+    <div class="src-line">
+      <span class="src-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Source: yuccataprm.com
+      </span>
+      <a class="det-chip" href="#">Details
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+  </article>
+
+  <!-- Card 2: has coords, likely -->
+  <article class="card">
+    <div class="r1">
+      <span class="time">8<small class="ap">PM</small></span>
+      <span class="cat">Comedy</span>
+    </div>
+    <h3>Crescent Ballroom Open Mic</h3>
+    <div class="where">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Crescent Ballroom <b>Phoenix</b></span>
+    </div>
+    <div class="dist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 17H5a2 2 0 0 1-2-2V9l2-5h14l2 5v6a2 2 0 0 1-2 2Z"/>
+        <path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="13.5" r="1.5" fill="currentColor"/>
+        <circle cx="16.5" cy="13.5" r="1.5" fill="currentColor"/>
+      </svg>
+      5.1 mi <span class="sep">·</span> ~14 min drive
+    </div>
+    <div class="r3">
+      <div class="tags"><span>standup</span><span>all welcome</span></div>
+      <span class="status">
+        <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" class="dot-orange"/></svg>
+        Likely
+      </span>
+    </div>
+    <div class="acts">
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Add to calendar
+      </button>
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        Remind me
+      </button>
+    </div>
+    <div class="src-line">
+      <span class="src-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Source: crescentphx.com
+      </span>
+      <a class="det-chip" href="#">Details
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+  </article>
+
+  <!-- Card 3: no venue coords (no dist row) -->
+  <article class="card no-loc">
+    <div class="r1">
+      <span class="time">7<small class="ap">PM</small></span>
+      <span class="cat">Blues Jam</span>
+    </div>
+    <h3>Kimmyz Greenway Blues Jam</h3>
+    <div class="where">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Kimmyz On Greenway <b>Glendale</b></span>
+    </div>
+    <!-- No dist row: venue has no coords -->
+    <div class="dist" style="display:none"></div>
+    <div class="r3">
+      <div class="tags"><span>blues</span></div>
+      <span class="status">
+        <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" class="dot-muted"/></svg>
+        Unverified
+      </span>
+    </div>
+    <div class="acts">
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Add to calendar
+      </button>
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        Remind me
+      </button>
+    </div>
+    <div class="src-line">
+      <span class="src-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Source: badslava.com
+      </span>
+    </div>
+  </article>
+
+  <button class="ask" aria-label="Ask about open mics">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20 2H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2v3l4-3h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/>
+    </svg>
+    Ask
+  </button>
+</div>
+</div>
+
+<!-- ── DARK ────────────────────────────────────────────── -->
+<div>
+<h2>Dark — location set</h2>
+<div class="frame dk">
+  <header class="top">
+    <span class="brand">Stagebase</span>
+  </header>
+  <div class="controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="Search mics&hellip;" value="">
+    </div>
+    <div class="near-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Near:</span>
+      <span class="near-set">Tempe, AZ</span>
+      <button class="near-clear" aria-label="Clear location">&times;</button>
+    </div>
+    <div class="cats">
+      <button class="active">All</button>
+      <button>Comedy</button>
+      <button>Music</button>
+      <button>Jams</button>
+      <button>Closest</button>
+    </div>
+  </div>
+
+  <article class="card">
+    <div class="r1">
+      <span class="time">9<small class="ap">PM</small></span>
+      <span class="cat">Music Mic</span>
+    </div>
+    <h3>Yucca Tap Room Open Mic</h3>
+    <div class="where">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Yucca Tap Room <b>Tempe</b></span>
+    </div>
+    <div class="dist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 17H5a2 2 0 0 1-2-2V9l2-5h14l2 5v6a2 2 0 0 1-2 2Z"/>
+        <path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="13.5" r="1.5" fill="currentColor"/>
+        <circle cx="16.5" cy="13.5" r="1.5" fill="currentColor"/>
+      </svg>
+      2.3 mi <span class="sep">·</span> ~8 min drive
+    </div>
+    <div class="r3">
+      <div class="tags"><span>weekly</span><span>originals ok</span></div>
+      <span class="status">
+        <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" class="dot-green"/></svg>
+        Confirmed
+      </span>
+    </div>
+    <div class="acts">
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Add to calendar
+      </button>
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        Remind me
+      </button>
+    </div>
+    <div class="src-line">
+      <span class="src-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Source: yuccataprm.com
+      </span>
+      <a class="det-chip" href="#">Details
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="r1">
+      <span class="time">8<small class="ap">PM</small></span>
+      <span class="cat">Comedy</span>
+    </div>
+    <h3>Crescent Ballroom Open Mic</h3>
+    <div class="where">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M20 10c0 6-8 13-8 13s-8-7-8-13a8 8 0 0 1 16 0Z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Crescent Ballroom <b>Phoenix</b></span>
+    </div>
+    <div class="dist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 17H5a2 2 0 0 1-2-2V9l2-5h14l2 5v6a2 2 0 0 1-2 2Z"/>
+        <path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="13.5" r="1.5" fill="currentColor"/>
+        <circle cx="16.5" cy="13.5" r="1.5" fill="currentColor"/>
+      </svg>
+      5.1 mi <span class="sep">·</span> ~14 min drive
+    </div>
+    <div class="r3">
+      <div class="tags"><span>standup</span></div>
+      <span class="status">
+        <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" class="dot-orange"/></svg>
+        Likely
+      </span>
+    </div>
+    <div class="acts">
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        Add to calendar
+      </button>
+      <button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        Remind me
+      </button>
+    </div>
+    <div class="src-line">
+      <span class="src-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Source: crescentphx.com
+      </span>
+    </div>
+  </article>
+
+  <button class="ask" aria-label="Ask about open mics">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20 2H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2v3l4-3h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/>
+    </svg>
+    Ask
+  </button>
+</div>
+</div>
+
+</div><!-- /page-wrap -->
+
+<!-- ── Location input sheet ────────────────────────────── -->
+<div class="sheet-demo">
+<h2>Location input sheet (light + dark)</h2>
+<div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;padding:0 0 40px">
+
+  <div style="width:390px">
+    <h2 style="color:#ccc;font-family:sans-serif;font-size:12px;margin:0 0 8px">Light</h2>
+    <div class="sheet-wrap">
+      <div class="fb-head">
+        <h3 class="fb-title">Your starting point</h3>
+        <button class="fb-x" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="fb-body">
+        <div class="loc-input-wrap">
+          <input class="loc-input" type="text" placeholder="Address, intersection, or ZIP"
+                 autocomplete="off">
+          <button class="loc-btn-set">Set</button>
+        </div>
+        <button class="loc-geo-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" aria-hidden="true">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+          </svg>
+          Use my current location
+        </button>
+        <button class="loc-clear">Clear location</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="width:390px">
+    <h2 style="color:#ccc;font-family:sans-serif;font-size:12px;margin:0 0 8px">Dark</h2>
+    <div class="sheet-wrap dk">
+      <div class="fb-head">
+        <h3 class="fb-title">Your starting point</h3>
+        <button class="fb-x" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+               stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="fb-body">
+        <div class="loc-input-wrap">
+          <input class="loc-input" type="text" placeholder="Address, intersection, or ZIP"
+                 autocomplete="off">
+          <button class="loc-btn-set">Set</button>
+        </div>
+        <button class="loc-geo-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" aria-hidden="true">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+          </svg>
+          Use my current location
+        </button>
+        <button class="loc-clear">Clear location</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+</body>
+</html>
