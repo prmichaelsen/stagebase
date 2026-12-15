@@ -16,7 +16,7 @@ import { LocationSheet } from '../components/LocationSheet'
 import {
   IcoMonitor, IcoSun, IcoMoon, IcoPin, IcoCal, IcoBell,
   IcoSearch, IcoLink, IcoX, IcoChevronRight, IcoPlus, IcoUnverifiedBadge,
-  IcoFoldedMap,
+  IcoFoldedMap, IcoNavigation,
 } from '../components/icons'
 import { CAT_LABEL, DAY_LONG, SHAPES } from '../lib/labels'
 import { todayPhoenix, formatSearchDate, fmtTimeParts } from '../lib/dates'
@@ -545,47 +545,39 @@ function Home() {
             </button>
           )}
         </label>
-        {distanceEnabled && (
-          <div className="near-row">
-            {userLoc
-              ? (
-                <span className="near-chip">
-                  <IcoFoldedMap />
-                  <button
-                    type="button"
-                    className="near-label"
-                    onClick={() => setLocationSheetOpen(true)}
-                    aria-label={`Near ${userLoc.label} — tap to change`}
-                  >
-                    Near: {userLoc.label}
-                  </button>
-                  <button
-                    type="button"
-                    className="near-clear"
-                    aria-label="Clear location"
-                    onClick={() => {
-                      clearStoredLocation()
-                      setUserLoc(null)
-                    }}
-                  >
-                    <IcoX />
-                  </button>
-                </span>
-              )
-              : (
+        <nav className="cats" aria-label="Categories">
+          {distanceEnabled && (
+            userLoc ? (
+              <span className="cats-loc-chip cats-loc-chip--set">
                 <button
                   type="button"
-                  className="near-set"
+                  className="cats-loc-body"
                   onClick={() => setLocationSheetOpen(true)}
+                  aria-label={`Near ${userLoc.label} — tap to change`}
                 >
-                  <IcoFoldedMap />
-                  Set location
+                  <IcoNavigation />
+                  <span className="cats-loc-label">{userLoc.label}</span>
                 </button>
-              )
-            }
-          </div>
-        )}
-        <nav className="cats" aria-label="Categories">
+                <button
+                  type="button"
+                  className="cats-loc-clear"
+                  aria-label="Clear location"
+                  onClick={() => { clearStoredLocation(); setUserLoc(null) }}
+                >
+                  <IcoX />
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="cats-loc-chip"
+                onClick={() => setLocationSheetOpen(true)}
+              >
+                <IcoNavigation />
+                Set location
+              </button>
+            )
+          )}
           {catChips.map(([k, label]) => (
             <button key={k} type="button" aria-pressed={activeCat === k} onClick={() => setActiveCat(k)}>
               {label}

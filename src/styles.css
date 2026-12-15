@@ -340,31 +340,42 @@ header.top {
 }
 .search input::placeholder { color: var(--muted); opacity: 1 }
 .search:focus-within { outline: 3px solid var(--ink2); outline-offset: 2px }
-/* ── Near / location chip ────────────────────────────────────────────── */
-.near-row {
-  display: flex; align-items: center; padding: 8px 0 2px;
+/* ── Location chip (in cats filter row) ─────────────────────────────── */
+/* Unset: outline chip with nav arrow + "Set location" label. */
+button.cats-loc-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: .5px;
+  color: var(--text); background: transparent;
+  border: 3px solid var(--ink1); padding: 6px 10px 6px 8px;
+  cursor: pointer; min-height: 44px;
 }
-.near-set {
-  display: inline-flex; align-items: center; gap: 7px;
-  font: 600 14px var(--font-body); color: var(--muted);
-  background: transparent; border: none; padding: 0; cursor: pointer;
+/* Set: filled chip (matches aria-pressed="true" cats button), split body + clear. */
+span.cats-loc-chip {
+  flex: none; display: inline-flex; align-items: center;
+  border: 3px solid var(--ink1);
+  background: var(--ink1); color: var(--on1);
+  box-shadow: 3px 3px 0 var(--ink2);
+  min-height: 44px;
 }
-.near-set svg { width: 16px; height: 16px; stroke: var(--muted) }
-.near-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  font: 600 14px var(--font-body); color: var(--text);
+.cats-loc-body {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; border: none; padding: 6px 6px 6px 8px;
+  cursor: pointer; color: var(--on1);
+  font: 800 15px var(--font-body); text-transform: uppercase; letter-spacing: .5px;
 }
-.near-chip svg { width: 16px; height: 16px; stroke: var(--text) }
-.near-label {
-  background: transparent; border: none; padding: 0; cursor: pointer;
-  font: 600 14px var(--font-body); color: var(--text);
+.cats-loc-label {
+  max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.near-clear {
-  background: transparent; border: none; padding: 0;
-  cursor: pointer; display: flex; align-items: center;
-  color: var(--muted); margin-left: 2px;
+.cats-loc-clear {
+  display: inline-flex; align-items: center;
+  background: transparent; border: none; border-left: 2px solid var(--on1);
+  padding: 6px 8px; cursor: pointer; color: var(--on1); opacity: .7;
 }
-.near-clear svg { width: 14px; height: 14px; stroke: var(--muted) }
+.cats-loc-clear:hover { opacity: 1 }
+/* Icon size in both states */
+button.cats-loc-chip svg,
+.cats-loc-body svg,
+.cats-loc-clear svg { width: 16px; height: 16px; flex: none }
 
 /* ── Location sheet body ─────────────────────────────────────────────── */
 .loc-sheet-body {

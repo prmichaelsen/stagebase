@@ -133,3 +133,11 @@ export const IcoFoldedMap = () => (
     <path d="M15 5.764v15M9 3.236v15"/>
   </svg>
 )
+
+/** Navigation arrow — Lucide navigation. Location chip and "Use my current location". */
+export const IcoNavigation = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+  </svg>
+)
