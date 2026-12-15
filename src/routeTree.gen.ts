@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ByVenueRouteImport } from './routes/-/by-venue'
 import { Route as ListRouteImport } from './routes/-/list'
 import { Route as PrivacyRouteImport } from './routes/-/privacy'
 import { Route as TermsRouteImport } from './routes/-/terms'
@@ -25,6 +26,11 @@ import { Route as HostCheckinTokenRouteImport } from './routes/-/host/checkin/$t
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ByVenueRoute = ByVenueRouteImport.update({
+  id: '/-/by-venue',
+  path: '/-/by-venue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListRoute = ListRouteImport.update({
@@ -85,6 +91,7 @@ const HostCheckinTokenRoute = HostCheckinTokenRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/-/by-venue': typeof ByVenueRoute
   '/-/list': typeof ListRoute
   '/-/privacy': typeof PrivacyRoute
   '/-/terms': typeof TermsRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/-/by-venue': typeof ByVenueRoute
   '/-/list': typeof ListRoute
   '/-/privacy': typeof PrivacyRoute
   '/-/terms': typeof TermsRoute
@@ -114,6 +122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/-/by-venue': typeof ByVenueRoute
   '/-/list': typeof ListRoute
   '/-/privacy': typeof PrivacyRoute
   '/-/terms': typeof TermsRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/-/by-venue'
     | '/-/list'
     | '/-/privacy'
     | '/-/terms'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/-/by-venue'
     | '/-/list'
     | '/-/privacy'
     | '/-/terms'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/-/by-venue'
     | '/-/list'
     | '/-/privacy'
     | '/-/terms'
@@ -173,6 +185,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ByVenueRoute: typeof ByVenueRoute
   ListRoute: typeof ListRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/-/by-venue': {
+      id: '/-/by-venue'
+      path: '/-/by-venue'
+      fullPath: '/-/by-venue'
+      preLoaderRoute: typeof ByVenueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/-/list': {
@@ -277,6 +297,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ByVenueRoute: ByVenueRoute,
   ListRoute: ListRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
