@@ -235,19 +235,9 @@ header.top {
 .fade-r { right: 3px; background: linear-gradient(90deg, transparent, var(--paper)) }
 .fade-l { left: 3px; background: linear-gradient(270deg, transparent, var(--paper)) }
 
-/* ── Month picker sheet ───────────────────────────────────────────────── */
-.pick-scrim {
-  position: fixed; inset: 0; background: var(--scrim);
-  z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s;
-}
-.pick-scrim.open { opacity: 1; pointer-events: auto }
-.pick-sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-  background: var(--paper); border-top: 4px solid var(--ink1);
-  padding: 14px 16px 26px; transform: translateY(105%);
-  transition: transform .25s ease; max-height: 90vh; overflow-y: auto;
-}
-.pick-sheet.open { transform: none }
+/* ── Month picker header + controls ──────────────────────────────────── */
+/* The picker uses BottomSheet as its outer shell. These classes style   */
+/* the custom header slot and the calendar/grid content inside it.       */
 .pick-head {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
 }

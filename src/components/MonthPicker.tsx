@@ -1,17 +1,22 @@
 /**
- * MonthPicker — bottom-sheet calendar picker for Stagebase.
+ * MonthPicker — calendar picker for Stagebase.
+ *
+ * Uses BottomSheet as the outer shell: bottom sheet on phones,
+ * centered 560px dialog at ≥720px (matching every other overlay).
  *
  * Flow: open → 12-month grid → tap a month → that month's calendar
  *       → tap a day → close + jump.
- * "< Months" back button returns to the grid. X and scrim close the sheet.
+ * "< Months" back button returns to the grid.
+ * Escape or scrim tap closes (handled by BottomSheet).
  */
-import { useEffect, useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import type { Series } from '../utils/types'
 import {
   todayStr, parseByday, dowOfYmd, daysInMonth,
   ymdToStr,
   MONTH_SHORT, MONTH_LONG, DAY_LONG,
 } from '../utils/calendarUtils'
+import { BottomSheet } from './BottomSheet'
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -165,25 +170,9 @@ export function MonthPicker({ series, activeCat, selectedDate, onSelect, onClose
   const today = useMemo(() => todayStr(), [])
   const [ty, tm] = today.split('-').map(Number)
 
-  const [view, setView]       = useState<'months' | 'calendar'>('months')
+  const [view, setView]        = useState<'months' | 'calendar'>('months')
   const [calYear, setCalYear]  = useState(ty)
   const [calMonth, setCalMonth] = useState(tm - 1) // 0-based
-  const [visible, setVisible]   = useState(false)
-
-  // Trigger CSS open transition after mount
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setVisible(true))
-    return () => cancelAnimationFrame(id)
-  }, [])
-
-  // Escape key
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   function handleSelectMonth(year: number, month: number) {
     setCalYear(year)
@@ -208,68 +197,62 @@ export function MonthPicker({ series, activeCat, selectedDate, onSelect, onClose
     setCalMonth(d.getUTCMonth())
   }
 
-  const cls = visible ? ' open' : ''
+  const header = (
+    <div className="pick-head">
+      <div className="pick-head-left">
+        {view === 'calendar' ? (
+          <button className="pick-back" type="button" onClick={() => setView('months')}>
+            <IcoChevL /> Months
+          </button>
+        ) : (
+          <span className="pick-title-label">Next 12 months</span>
+        )}
+      </div>
+      <div className="pick-head-right">
+        {view === 'calendar' && (
+          <>
+            <button className="pick-ib" type="button" aria-label="Previous month" onClick={prevMonth}>
+              <IcoChevL />
+            </button>
+            <span className="pick-cal-label">
+              {MONTH_SHORT[calMonth]} {calYear}
+            </span>
+            <button className="pick-ib" type="button" aria-label="Next month" onClick={nextMonth}>
+              <IcoChevR />
+            </button>
+          </>
+        )}
+        <button className="pick-ib" type="button" aria-label="Close" onClick={onClose}>
+          <IcoX />
+        </button>
+      </div>
+    </div>
+  )
 
   return (
-    <>
-      <div
-        className={`pick-scrim${cls}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <section
-        className={`pick-sheet${cls}`}
-        role="dialog" aria-modal aria-label="Pick a date"
-      >
-        <div className="pick-head">
-          <div className="pick-head-left">
-            {view === 'calendar' ? (
-              <button className="pick-back" type="button" onClick={() => setView('months')}>
-                <IcoChevL /> Months
-              </button>
-            ) : (
-              <span className="pick-title-label">Next 12 months</span>
-            )}
-          </div>
-          <div className="pick-head-right">
-            {view === 'calendar' && (
-              <>
-                <button className="pick-ib" type="button" aria-label="Previous month" onClick={prevMonth}>
-                  <IcoChevL />
-                </button>
-                <span className="pick-cal-label">
-                  {MONTH_SHORT[calMonth]} {calYear}
-                </span>
-                <button className="pick-ib" type="button" aria-label="Next month" onClick={nextMonth}>
-                  <IcoChevR />
-                </button>
-              </>
-            )}
-            <button className="pick-ib" type="button" aria-label="Close" onClick={onClose}>
-              <IcoX />
-            </button>
-          </div>
-        </div>
-
-        {view === 'months' ? (
-          <MonthGrid
-            series={series}
-            activeCat={activeCat}
-            currentDate={selectedDate}
-            onSelectMonth={handleSelectMonth}
-          />
-        ) : (
-          <MonthCalendar
-            series={series}
-            activeCat={activeCat}
-            year={calYear}
-            month={calMonth}
-            selectedDate={selectedDate}
-            onSelectDay={handleSelectDay}
-            onJumpToday={() => handleSelectDay(today)}
-          />
-        )}
-      </section>
-    </>
+    <BottomSheet
+      title="Pick a date"
+      onClose={onClose}
+      headerSlot={header}
+    >
+      {view === 'months' ? (
+        <MonthGrid
+          series={series}
+          activeCat={activeCat}
+          currentDate={selectedDate}
+          onSelectMonth={handleSelectMonth}
+        />
+      ) : (
+        <MonthCalendar
+          series={series}
+          activeCat={activeCat}
+          year={calYear}
+          month={calMonth}
+          selectedDate={selectedDate}
+          onSelectDay={handleSelectDay}
+          onJumpToday={() => handleSelectDay(today)}
+        />
+      )}
+    </BottomSheet>
   )
 }
