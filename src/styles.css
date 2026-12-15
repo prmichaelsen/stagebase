@@ -399,6 +399,15 @@ header.top {
 }
 .loc-sheet-geo-btn svg { flex: none }
 .loc-sheet-geo-btn:disabled { opacity: .5; cursor: default }
+/* Loading spinner shown in place of the nav arrow while geolocation runs */
+.loc-sheet-geo-spin {
+  display: inline-block; flex: none;
+  width: 18px; height: 18px;
+  border: 2.2px solid currentColor; border-top-color: transparent;
+  border-radius: 50%;
+  animation: loc-geo-spin .7s linear infinite;
+}
+@keyframes loc-geo-spin { to { transform: rotate(360deg) } }
 .loc-sheet-set-btn {
   font: 800 15px var(--font-body); text-transform: uppercase;
   color: var(--on1); background: var(--ink1);
