@@ -36,6 +36,7 @@ import {
 import { handleWeblabFeatures, getVisitorId } from './lib/weblab-api'
 import { evaluateFeature } from './weblab'
 import { parseWlCookie } from './lib/wl-cookie'
+import { takeRateLimitSlot } from './lib/drive-times-rate-limit'
 
 const GATEWAY_BASE = 'https://gateway.reflecttech.ai'
 const AI_MODEL = 'claude-haiku-5-5'
@@ -704,7 +705,8 @@ function dtCacheKey(oLat: number, oLng: number, venueId: string): string {
  * Venue coordinates are looked up from D1 — client-supplied coordinates
  * are never trusted. Protections:
  *   1. Weblab gate: stagebase-distance must be T1.
- *   2. Per-IP rate limit: 50 req / 10 min (KV counter).
+ *   2. Per-IP rate limit: 50 Mapbox-calling req per fixed 10-min window
+ *      (KV counter keyed by window). Fully server-cached requests are free.
  *   3. Server-side KV cache: 7-day TTL per (origin ±0.001°, venue).
  *   4. Monthly element budget: hard-stops Mapbox calls at 90k elements/month.
  *
@@ -730,13 +732,7 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
     }
   }
 
-  // 2. Per-IP rate limit ──────────────────────────────────────────────────
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  const rlKey = `${DT_RL_PREFIX}${ip}`
-  const rlVal = await env.KV.get(rlKey)
-  const rlCount = rlVal ? parseInt(rlVal, 10) : 0
-  if (rlCount >= DT_RL_LIMIT) return json({ error: 'drive_times_unavailable' }, 429)
-  await env.KV.put(rlKey, String(rlCount + 1), { expirationTtl: DT_RL_WINDOW_S })
+  // 2. Per-IP rate limit: applied in step 6, only when Mapbox will be called.
 
   // 3. Parse body ─────────────────────────────────────────────────────────
   let body: DriveTimesRequest
@@ -792,7 +788,19 @@ async function handleDriveTimes(request: Request, env: Env): Promise<Response> {
     return json({ results: cachedResults })
   }
 
-  // 6. Monthly element budget ─────────────────────────────────────────────
+  // 6. Per-IP rate limit, fixed 10-min windows ───────────────────────────
+  // Counted only here: a request answered fully from the server cache
+  // returned above and never uses a slot.
+  const allowed = await takeRateLimitSlot(env.KV, {
+    prefix: DT_RL_PREFIX,
+    ip: request.headers.get('CF-Connecting-IP') ?? 'unknown',
+    limit: DT_RL_LIMIT,
+    windowSec: DT_RL_WINDOW_S,
+    nowSec: Math.floor(Date.now() / 1000),
+  })
+  if (!allowed) return json({ error: 'drive_times_unavailable' }, 429)
+
+  // 6b. Monthly element budget ────────────────────────────────────────────
   const budgetKey = `${DT_BUDGET_PREFIX}${dtMonth()}`
   const budgetVal = await env.KV.get(budgetKey)
   const usedElements = budgetVal ? parseInt(budgetVal, 10) : 0
