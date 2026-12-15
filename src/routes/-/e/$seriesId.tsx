@@ -165,9 +165,7 @@ export const Route = createFileRoute('/-/e/$seriesId')({
 // ── OccurrenceBadge ───────────────────────────────────────────────────────────
 
 function fmtOccDate(isoDate: string) {
-  return new Date(isoDate + 'T12:00:00Z').toLocaleDateString('en-US', {
-    timeZone: 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric',
-  })
+  return fmtDate(isoDate)
 }
 
 function OccurrenceBadge({ agg }: { agg: OccurrenceAgg }) {
