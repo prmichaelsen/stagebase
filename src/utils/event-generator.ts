@@ -44,6 +44,14 @@ function addDays(dateStr: string, n: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
+/**
+ * Phoenix date + n calendar days. Use this everywhere a "window end" is
+ * derived from today, so both endpoints stay in Phoenix time.
+ */
+export function phoenixDatePlusDays(n: number): string {
+  return addDays(todayPhoenix(), n)
+}
+
 /** Day-of-week (0=Sun) for a YYYY-MM-DD string in UTC (date strings are UTC midnight). */
 function dowOfDate(dateStr: string): number {
   const [y, mo, d] = dateStr.split('-').map(Number)

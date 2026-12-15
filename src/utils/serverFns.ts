@@ -9,6 +9,7 @@
 
 import { createServerFn } from '@tanstack/react-start'
 import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents } from './db'
+import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
 import type { Event, Series, Venue } from './types'
 
 /** Home page data: upcoming events (next 60 days) + category counts + all active series. */
@@ -20,8 +21,8 @@ export const getHomeDataFn = createServerFn({ method: 'GET' })
   }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const today = new Date().toISOString().slice(0, 10)
-    const sixtyDays = new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const today = todayPhoenix()
+    const sixtyDays = phoenixDatePlusDays(60)
     const [events, cats, series] = await Promise.all([
       listEvents(env.DB, { date_from: today, date_to: sixtyDays, limit: 500 }),
       categoryCounts(env.DB),
@@ -36,8 +37,8 @@ export const getEventsByCategoryFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<{ events: Event[] }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const today = new Date().toISOString().slice(0, 10)
-    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const today = todayPhoenix()
+    const twoWeeks = phoenixDatePlusDays(14)
     const events = await listEvents(env.DB, {
       category: data.category,
       date_from: today,
@@ -81,8 +82,8 @@ export const searchEventsFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<{ events: Event[] }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const today = new Date().toISOString().slice(0, 10)
-    const twoWeeks = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const today = todayPhoenix()
+    const twoWeeks = phoenixDatePlusDays(14)
     const events = await listEvents(env.DB, {
       q: data.q,
       date_from: today,
@@ -114,7 +115,7 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
   }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayPhoenix()
     const [series, upcoming, exResult] = await Promise.all([
       getSeriesById(env.DB, data.seriesId),
       getSeriesUpcomingEvents(env.DB, data.seriesId, 6),

@@ -27,6 +27,7 @@
 import puppeteer from '@cloudflare/puppeteer'
 import { renderHomeCard, renderEventCard, renderDailyCard, type DailyCardEvent } from './og-render'
 import { renderEventSquareCard, type EventSquareCardData } from './og-render-square'
+import { todayPhoenix } from './utils/event-generator'
 
 const SITE_ORIGIN = 'https://stagebase.app'
 const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
@@ -126,12 +127,12 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
         LEFT JOIN (
           SELECT series_id, MIN(date) AS date
           FROM events
-          WHERE date >= date('now') AND status != 'cancelled'
+          WHERE date >= ? AND status != 'cancelled'
           GROUP BY series_id
         ) e ON e.series_id = s.id
         WHERE s.id = ?
       `)
-      .bind(seriesId)
+      .bind(todayPhoenix(), seriesId)
       .first<{
         id: string; name: string; category: string; rrule: string | null
         start_time: string | null; source_url: string
@@ -147,7 +148,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
       category:   row.category,
       venue_name: row.venue_name,
       venue_city: row.venue_city,
-      date:       row.next_date ?? new Date().toISOString().slice(0, 10),
+      date:       row.next_date ?? todayPhoenix(),
       start_time: row.start_time,
       rrule:      row.rrule,
     })
@@ -159,7 +160,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
 
   // /og-render/daily?date=YYYY-MM-DD  — daily Bluesky card
   if (path === '/og-render/daily') {
-    const date = url.searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
+    const date = url.searchParams.get('date') ?? todayPhoenix()
     // Validate date format
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return new Response('Bad date', { status: 400 })
@@ -187,7 +188,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
 
   // /og-render/event-square?date=YYYY-MM-DD&idx=N — per-event square card
   if (path === '/og-render/event-square') {
-    const date = url.searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
+    const date = url.searchParams.get('date') ?? todayPhoenix()
     const idx  = parseInt(url.searchParams.get('idx') ?? '0', 10)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(idx) || idx < 0) {
       return new Response('Bad params', { status: 400 })

@@ -6,6 +6,7 @@ import {
   listEvents, getEvent, listVenues, listSeries, categoryCounts,
   listEventsForChat, listSeriesForChat,
 } from './utils/db'
+import { todayPhoenix } from './utils/event-generator'
 import { runBskyDailyPost } from './cron-handler'
 import { parseChatResponse } from './utils/parse-chat-response'
 import { sanitizeHistory } from './utils/chat-history'
@@ -245,7 +246,7 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
     host ? loadHostChatContext(host.id, env.DB) : Promise.resolve(null),
   ])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayPhoenix()
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   const eventLines = events.map(e => {
@@ -1582,7 +1583,7 @@ async function handleHostSeries(request: Request, env: Env): Promise<Response> {
         FROM occurrence_exceptions oe
         WHERE oe.series_id = s.id
           AND oe.exception_type = 'skip'
-          AND oe.exception_date >= date('now')
+          AND oe.exception_date >= ?
         ORDER BY oe.exception_date ASC LIMIT 1
       ) AS next_skip_date,
       (
@@ -1595,7 +1596,7 @@ async function handleHostSeries(request: Request, env: Env): Promise<Response> {
     LEFT JOIN series_pause sp ON sp.series_id = s.id
     WHERE hc.host_id = ?
     ORDER BY hc.created_at DESC
-  `).bind(host.id).all<{
+  `).bind(todayPhoenix(), host.id).all<{
     claim_id: string; claim_status: string; claim_code: string | null
     series_id: string; name: string; start_time: string | null; rrule: string | null
     venue_name: string; venue_city: string
@@ -1968,7 +1969,7 @@ async function handleHostEndSeries(
   let body: { note?: string } = {}
   try { body = await request.json() as { note?: string } } catch { /* note is optional */ }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayPhoenix()
   const id = crypto.randomUUID()
   const now = Math.floor(Date.now() / 1000)
 

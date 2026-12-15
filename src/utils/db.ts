@@ -3,6 +3,7 @@
 // Schema: migrations/0001_initial_schema.sql
 
 import type { Event, EventForChat, Series, SeriesForChat, Venue } from './types'
+import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
 
 type EventRow = Omit<Event, 'tags'> & { tags: string }
 type SeriesRow = Omit<Series, 'tags'> & { tags: string }
@@ -148,7 +149,6 @@ export async function getSeriesUpcomingEvents(
   seriesId: string,
   limit = 5,
 ): Promise<Event[]> {
-  const today = new Date().toISOString().slice(0, 10)
   const { results } = await db.prepare(`
     SELECT e.*,
            v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
@@ -161,7 +161,7 @@ export async function getSeriesUpcomingEvents(
     AND e.status != 'cancelled'
     ORDER BY e.date ASC, e.start_time ASC
     LIMIT ?
-  `).bind(seriesId, today, limit).all<EventRow & {
+  `).bind(seriesId, todayPhoenix(), limit).all<EventRow & {
     venue_name: string; venue_address: string | null; venue_city: string; series_description: string | null
   }>()
   return results.map(r => ({
@@ -201,15 +201,17 @@ export async function getEvent(db: D1Database, id: string): Promise<Event | null
 export async function categoryCounts(
   db: D1Database,
 ): Promise<Array<{ category: string; count: number }>> {
+  const today = todayPhoenix()
+  const twoWeeks = phoenixDatePlusDays(14)
   const { results } = await db.prepare(`
     SELECT category, COUNT(*) AS count
     FROM events
     WHERE status != 'cancelled'
-    AND date >= date('now')
-    AND date <= date('now', '+14 days')
+    AND date >= ?
+    AND date <= ?
     GROUP BY category
     ORDER BY count DESC
-  `).all<{ category: string; count: number }>()
+  `).bind(today, twoWeeks).all<{ category: string; count: number }>()
   return results
 }
 
@@ -226,6 +228,8 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
     venue_name: string; venue_city: string; venue_address: string | null
     series_description: string | null
   }
+  const today = todayPhoenix()
+  const twoWeeks = phoenixDatePlusDays(14)
   const { results } = await db.prepare(`
     SELECT e.id, e.series_id, e.name, e.date, e.start_time,
            e.category, e.tags, e.status,
@@ -235,11 +239,11 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
     WHERE e.status != 'cancelled'
-    AND e.date >= date('now')
-    AND e.date <= date('now', '+14 days')
+    AND e.date >= ?
+    AND e.date <= ?
     ORDER BY e.date ASC, e.start_time ASC
     LIMIT 300
-  `).all<Row>()
+  `).bind(today, twoWeeks).all<Row>()
 
   return results.map(r => ({
     id:                 r.id,
