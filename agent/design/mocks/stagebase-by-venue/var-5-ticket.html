@@ -1,0 +1,139 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — Var 5: Ticket Stub</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<script>(function(){var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var q=new URLSearchParams(location.search).get('theme');if(q==='light'||q==='dark')document.documentElement.dataset.theme=q;})();</script>
+<style>
+:root{--blend:multiply;--grain-op:.35;--paper:#f2f2f6;--text:#16154a;--muted:#45447a;--ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;--mis:#a9a9ff;--on1:#0f0f11;--tint:#dedefc;--ask:#6b6bf5;--onask:#0f0f11;--font-display:"Archivo Black",sans-serif;--font-body:Archivo,system-ui,sans-serif;color-scheme:light}
+[data-theme="dark"]{--blend:screen;--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;--mis:#4b4bd6;--tint:#1b1b38;--ask:#8080ff;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--blend:screen;--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;--mis:#4b4bd6;--tint:#1b1b38;--ask:#8080ff;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.4;overflow-x:hidden;-webkit-text-size-adjust:100%}
+svg{display:block}
+.wrap{max-width:430px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:var(--font-display);font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase;color:var(--text)}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.page-title{padding:14px 0 10px}
+.page-title h1{font:400 28px/.95 var(--font-display);text-transform:uppercase;margin:0;letter-spacing:-.02em}
+.page-title .sub{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.var-label{margin:0 0 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--ink1);background:var(--tint);padding:4px 8px;display:inline-block}
+.section-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--muted);padding:14px 0 6px;border-top:3px solid var(--ink1)}
+
+/* Variation: ticket stub — dashed tear-off separators between events */
+.venue-card{border:3px solid var(--ink1);margin-bottom:14px;overflow:hidden}
+.venue-head{padding:12px 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.venue-name{font:400 20px/.95 var(--font-display);text-transform:uppercase;letter-spacing:-.02em}
+.venue-area{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);flex:none;margin-top:4px}
+.venue-addr{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);padding:0 14px 10px}
+.venue-addr svg{width:13px;height:13px;flex:none}
+.stub-rule{border:none;border-top:2px dashed var(--ink2);margin:0}
+.stub{display:flex;align-items:center;gap:0;padding:0}
+.stub-left{background:var(--ink1);width:48px;padding:10px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none}
+.stub-day{font:800 14px/1 var(--font-display);text-transform:uppercase;color:var(--on1)}
+.stub-right{padding:9px 12px;flex:1;min-width:0}
+.stub-time{font-size:14px;font-weight:800;color:var(--text)}
+.stub-cat{font:800 11px/1 var(--font-body);text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:2px}
+.venue-link{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;color:var(--ink1);display:flex;align-items:center;gap:3px;padding:8px 14px 10px;border-top:2px solid var(--ink2)}
+.venue-link svg{width:12px;height:12px}
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;cursor:pointer;background:var(--ask);color:var(--onask);font:400 19px/1 var(--font-display);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink2);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand mis" data-t="Stagebase" href="#">Stagebase</a>
+    <span class="ey">Valley open mics</span>
+  </header>
+  <div class="page-title">
+    <h1>By Venue</h1>
+    <div class="sub">14 venues · 23 recurring mics + jams</div>
+  </div>
+  <div class="var-label">Variation 5 — Ticket Stub</div>
+
+  <div class="section-label">Tempe</div>
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Yucca Tap Room</div>
+      <div class="venue-area">Tempe</div>
+    </div>
+    <div class="venue-addr">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+      29 W Southern Ave
+    </div>
+    <hr class="stub-rule">
+    <div class="stub">
+      <div class="stub-left"><span class="stub-day">Mon</span></div>
+      <div class="stub-right">
+        <div class="stub-time">8:00 PM</div>
+        <div class="stub-cat">Music open mic</div>
+      </div>
+    </div>
+    <a class="venue-link" href="#">View all details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+  </div>
+
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Chillroom</div>
+      <div class="venue-area">Tempe</div>
+    </div>
+    <div class="venue-addr">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+      802 S Mill Ave
+    </div>
+    <hr class="stub-rule">
+    <div class="stub">
+      <div class="stub-left"><span class="stub-day">Wed</span></div>
+      <div class="stub-right">
+        <div class="stub-time">7:00 PM</div>
+        <div class="stub-cat">Comedy open mic</div>
+      </div>
+    </div>
+    <hr class="stub-rule">
+    <div class="stub">
+      <div class="stub-left"><span class="stub-day">Fri</span></div>
+      <div class="stub-right">
+        <div class="stub-time">9:00 PM</div>
+        <div class="stub-cat">Open jam</div>
+      </div>
+    </div>
+    <a class="venue-link" href="#">View all details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+  </div>
+
+  <div class="section-label">Phoenix</div>
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Crescent Ballroom</div>
+      <div class="venue-area">PHX</div>
+    </div>
+    <div class="venue-addr">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+      308 N 2nd Ave
+    </div>
+    <hr class="stub-rule">
+    <div class="stub">
+      <div class="stub-left"><span class="stub-day">Tue</span></div>
+      <div class="stub-right">
+        <div class="stub-time">7:30 PM</div>
+        <div class="stub-cat">Blues jam</div>
+      </div>
+    </div>
+    <hr class="stub-rule">
+    <div class="stub">
+      <div class="stub-left"><span class="stub-day">Thu</span></div>
+      <div class="stub-right">
+        <div class="stub-time">8:00 PM</div>
+        <div class="stub-cat">Singer-songwriter</div>
+      </div>
+    </div>
+    <a class="venue-link" href="#">View all details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+  </div>
+  <div style="height:120px"></div>
+</div>
+<button class="ask" type="button" aria-label="Ask Stagebase">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+  Ask
+</button>
+</body></html>

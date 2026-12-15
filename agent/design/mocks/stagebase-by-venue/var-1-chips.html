@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — Var 1: Event Chips</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<script>(function(){var t=localStorage.getItem('stagebase-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var q=new URLSearchParams(location.search).get('theme');if(q==='light'||q==='dark')document.documentElement.dataset.theme=q;})();</script>
+<style>
+:root{--blend:multiply;--grain-op:.35;--paper:#f2f2f6;--text:#16154a;--muted:#45447a;--ink1:#6b6bf5;--ink2:#a9a9ff;--ink3:#3d3dc4;--mis:#a9a9ff;--on1:#0f0f11;--tint:#dedefc;--ask:#6b6bf5;--onask:#0f0f11;--font-display:"Archivo Black",sans-serif;--font-body:Archivo,system-ui,sans-serif;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.35 0 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:light}
+[data-theme="dark"]{--blend:screen;--grain-op:.12;--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;--mis:#4b4bd6;--tint:#1b1b38;--ask:#8080ff;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--blend:screen;--grain-op:.12;--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--ink3:#b3b3ff;--mis:#4b4bd6;--tint:#1b1b38;--ask:#8080ff;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.95 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.4;overflow-x:hidden;-webkit-text-size-adjust:100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain-op);mix-blend-mode:var(--blend);background-image:var(--grain)}
+svg{display:block}
+.wrap{max-width:430px;margin:0 auto;padding:0 16px}
+.mis{position:relative;isolation:isolate;color:var(--ink1)}
+.mis::before{content:attr(data-t);position:absolute;left:3px;top:2px;white-space:nowrap;color:var(--mis);mix-blend-mode:var(--blend);z-index:-1}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:var(--font-display);font-size:24px;line-height:1;text-decoration:none;letter-spacing:-.5px;text-transform:uppercase;color:var(--text)}
+.ey{font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.page-title{padding:14px 0 10px}
+.page-title h1{font:400 28px/.95 var(--font-display);text-transform:uppercase;margin:0;letter-spacing:-.02em}
+.page-title .sub{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.var-label{margin:0 0 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--ink1);background:var(--tint);padding:4px 8px;display:inline-block}
+.section-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--muted);padding:14px 0 6px;border-top:3px solid var(--ink1)}
+
+/* Variation: event chips */
+.venue-card{border:3px solid var(--ink1);margin-bottom:-3px;padding:14px 14px 12px}
+.venue-card:last-child{margin-bottom:0}
+.venue-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.venue-name{font:400 20px/.95 var(--font-display);text-transform:uppercase;letter-spacing:-.02em}
+.venue-area{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--on1);background:var(--ink1);padding:3px 6px;white-space:nowrap;flex:none;margin-top:3px}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:5px;padding:6px 10px;border:2px solid var(--ink1);background:var(--tint)}
+.chip-day{font:800 11px/1 var(--font-body);text-transform:uppercase;letter-spacing:.5px;color:var(--text)}
+.chip-dot{width:3px;height:3px;border-radius:50%;background:var(--ink2);flex:none}
+.chip-time{font-size:13px;font-weight:600;color:var(--text)}
+.chip-cat{font:800 10px/1 var(--font-body);text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-left:1px solid var(--ink2);padding-left:6px;margin-left:2px}
+.venue-foot{display:flex;justify-content:space-between;align-items:center}
+.venue-addr{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+.venue-addr svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.venue-link{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;color:var(--ink1);display:flex;align-items:center;gap:4px}
+.venue-link svg{width:14px;height:14px}
+
+.ask{position:fixed;right:14px;bottom:14px;z-index:90;width:88px;height:88px;border-radius:50%;border:none;cursor:pointer;background:var(--ask);color:var(--onask);font:400 19px/1 var(--font-display);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:-5px 4px 0 var(--ink2);transform:rotate(-8deg)}
+.ask svg{width:24px;height:24px;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand mis" data-t="Stagebase" href="#">Stagebase</a>
+    <span class="ey">Valley open mics</span>
+  </header>
+  <div class="page-title">
+    <h1>By Venue</h1>
+    <div class="sub">14 venues · 23 recurring mics + jams</div>
+  </div>
+  <div class="var-label">Variation 1 — Event Chips</div>
+
+  <div class="section-label">Tempe</div>
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Yucca Tap Room</div>
+      <div class="venue-area">Tempe</div>
+    </div>
+    <div class="chip-wrap">
+      <div class="chip">
+        <span class="chip-day">Mon</span>
+        <span class="chip-dot"></span>
+        <span class="chip-time">8:00 PM</span>
+        <span class="chip-cat">Music mic</span>
+      </div>
+    </div>
+    <div class="venue-foot">
+      <span class="venue-addr">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+        29 W Southern Ave
+      </span>
+      <a class="venue-link" href="#">Details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+    </div>
+  </div>
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Chillroom</div>
+      <div class="venue-area">Tempe</div>
+    </div>
+    <div class="chip-wrap">
+      <div class="chip">
+        <span class="chip-day">Wed</span>
+        <span class="chip-dot"></span>
+        <span class="chip-time">7:00 PM</span>
+        <span class="chip-cat">Comedy mic</span>
+      </div>
+      <div class="chip">
+        <span class="chip-day">Fri</span>
+        <span class="chip-dot"></span>
+        <span class="chip-time">9:00 PM</span>
+        <span class="chip-cat">Open jam</span>
+      </div>
+    </div>
+    <div class="venue-foot">
+      <span class="venue-addr">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+        802 S Mill Ave
+      </span>
+      <a class="venue-link" href="#">Details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+    </div>
+  </div>
+
+  <div class="section-label">Phoenix</div>
+  <div class="venue-card">
+    <div class="venue-head">
+      <div class="venue-name">Crescent Ballroom</div>
+      <div class="venue-area">PHX</div>
+    </div>
+    <div class="chip-wrap">
+      <div class="chip">
+        <span class="chip-day">Tue</span>
+        <span class="chip-dot"></span>
+        <span class="chip-time">7:30 PM</span>
+        <span class="chip-cat">Blues jam</span>
+      </div>
+      <div class="chip">
+        <span class="chip-day">Thu</span>
+        <span class="chip-dot"></span>
+        <span class="chip-time">8:00 PM</span>
+        <span class="chip-cat">Singer-songwriter</span>
+      </div>
+    </div>
+    <div class="venue-foot">
+      <span class="venue-addr">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+        308 N 2nd Ave
+      </span>
+      <a class="venue-link" href="#">Details <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+    </div>
+  </div>
+  <div style="height:120px"></div>
+</div>
+<button class="ask" type="button" aria-label="Ask Stagebase">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+  Ask
+</button>
+</body></html>

@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagebase — By Venue Mocks</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<script>
+(function(){
+  var t=localStorage.getItem('stagebase-theme');
+  if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;
+})();
+</script>
+<style>
+:root{--paper:#f2f2f6;--text:#16154a;--muted:#45447a;--ink1:#6b6bf5;--ink2:#a9a9ff;--on1:#0f0f11;--tint:#dedefc;--font-display:"Archivo Black",sans-serif;--font-body:Archivo,system-ui,sans-serif;color-scheme:light}
+[data-theme="dark"]{--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--tint:#1b1b38;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f0f11;--text:#e8e8ea;--muted:#a9a9c4;--ink1:#8080ff;--ink2:#4b4bd6;--tint:#1b1b38;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box} html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+.wrap{max-width:430px;margin:0 auto;padding:0 16px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:4px solid var(--ink1)}
+.brand{font-family:var(--font-display);font-size:24px;line-height:1;text-transform:uppercase;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+.theme-btn{font:800 11px/1 var(--font-body);text-transform:uppercase;letter-spacing:1.5px;border:2px solid var(--ink1);background:none;color:var(--ink1);padding:5px 10px;cursor:pointer}
+.page-title{padding:14px 0 18px}
+.page-title h1{font:400 28px/.95 var(--font-display);text-transform:uppercase;margin:0;letter-spacing:-.02em}
+.page-title p{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.section{margin-bottom:28px}
+.section-head{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--muted);padding:0 0 10px;border-bottom:3px solid var(--ink1);margin-bottom:14px}
+.mock-list{display:flex;flex-direction:column;gap:10px}
+.mock-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:3px solid var(--ink1);text-decoration:none;color:var(--text)}
+.mock-item:hover{background:var(--tint)}
+.mock-title{font:400 17px/.95 var(--font-display);text-transform:uppercase;letter-spacing:-.01em}
+.mock-desc{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.mock-arrow{color:var(--ink1);flex:none}
+.mock-arrow svg{display:block;width:18px;height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="brand">Stagebase</span>
+    <button class="theme-btn" id="toggleTheme" type="button">Toggle theme</button>
+  </header>
+
+  <div class="page-title">
+    <h1>By Venue Mocks</h1>
+    <p>8 variations on the venue card — real site look, brainstorm-driven</p>
+  </div>
+
+  <div class="section">
+    <div class="section-head">Updated base options</div>
+    <div class="mock-list">
+      <a class="mock-item" href="option-a.html">
+        <div>
+          <div class="mock-title">Option A</div>
+          <div class="mock-desc">Stacked bordered cards, inline schedule rows</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="option-b.html">
+        <div>
+          <div class="mock-title">Option B</div>
+          <div class="mock-desc">Compact list — venue as column header, events indented</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">Card variations</div>
+    <div class="mock-list">
+      <a class="mock-item" href="var-1-chips.html">
+        <div>
+          <div class="mock-title">Var 1 — Event Chips</div>
+          <div class="mock-desc">Day + time + category as bordered chip blocks</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="var-2-day-grid.html">
+        <div>
+          <div class="mock-title">Var 2 — Day Grid</div>
+          <div class="mock-desc">7-day grid at card top, active days highlighted</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="var-3-inverted.html">
+        <div>
+          <div class="mock-title">Var 3 — Inverted Name Band</div>
+          <div class="mock-desc">Venue name fully inverted in ink1 band</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="var-4-spine.html">
+        <div>
+          <div class="mock-title">Var 4 — Vertical Spine</div>
+          <div class="mock-desc">Thick left spine; schedule as italic running lines</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="var-5-ticket.html">
+        <div>
+          <div class="mock-title">Var 5 — Ticket Stub</div>
+          <div class="mock-desc">Dashed tear-off separators, day block on left</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="mock-item" href="var-6-prose.html">
+        <div>
+          <div class="mock-title">Var 6 — Prose Schedule</div>
+          <div class="mock-desc">Events as inline text: Mon 8pm · Fri 9pm</div>
+        </div>
+        <span class="mock-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+    </div>
+  </div>
+  <div style="height:40px"></div>
+</div>
+
+<script>
+document.getElementById('toggleTheme').addEventListener('click',function(){
+  var current = document.documentElement.dataset.theme;
+  var isDark = current === 'dark' || (!current && window.matchMedia('(prefers-color-scheme:dark)').matches);
+  var next = isDark ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('stagebase-theme', next);
+});
+</script>
+</body></html>
