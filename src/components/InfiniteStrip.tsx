@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import type { Series } from '../utils/types'
 import {
-  todayStr, addDaysToStr, dowOfStr, parseByday,
+  todayStr, addDaysToStr, dowOfStr, seriesCountForDate,
   formatMonthLabel, MONTH_SHORT, DAY_SHORT, DAY_LONG,
 } from '../utils/calendarUtils'
 
@@ -38,14 +38,6 @@ const IcoCal = () => (
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const WINDOW_DAYS = 60
-
-function seriesCountForDow(series: Series[], dow: number, activeCat: string): number {
-  return series.filter(s =>
-    s.status === 'active' &&
-    (activeCat === 'all' || s.category === activeCat) &&
-    parseByday(s.rrule ?? '').includes(dow)
-  ).length
-}
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -90,7 +82,7 @@ export function InfiniteStrip({
   function getCount(date: string): number {
     const windowEnd = addDaysToStr(today, WINDOW_DAYS - 1)
     if (date <= windowEnd || searching) return dayCounts[date] ?? 0
-    return seriesCountForDow(series, dowOfStr(date), activeCat)
+    return seriesCountForDate(series, date, activeCat)
   }
 
   // Passive scroll listener → update leftmostIdx + load more

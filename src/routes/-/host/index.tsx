@@ -23,6 +23,7 @@ import { IcoBack } from '~/components/icons'
 import type { HostSeriesRow } from '~/components/YourMicsCard'
 import type { ReachData } from '~/components/ReachForm'
 import { fmtTime } from '~/lib/dates'
+import { rruleDaysPhrase } from '~/lib/rrule'
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
@@ -69,26 +70,13 @@ interface HostSeriesResponse {
 
 // ── Formatting helpers ────────────────────────────────────────────────────────
 
-const DAY_NAMES = ['Sundays','Mondays','Tuesdays','Wednesdays',
-  'Thursdays','Fridays','Saturdays']
 const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun',
   'Jul','Aug','Sep','Oct','Nov','Dec']
 
-function dayFromRrule(rrule: string | null): string {
-  if (!rrule) return ''
-  const m = rrule.match(/BYDAY=([A-Z]{2})/)
-  if (!m) return ''
-  const map: Record<string, number> = {
-    SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6,
-  }
-  const idx = map[m[1]]
-  return idx !== undefined ? DAY_NAMES[idx] : ''
-}
-
 function scheduleLine(row: HostSeriesResponse['series'][0]): string {
   const parts = [
-    dayFromRrule(row.rrule),
+    rruleDaysPhrase(row.rrule),
     row.start_time ? fmtTime(row.start_time) : null,
     `${row.venue_name}, ${row.venue_city}`,
   ].filter(Boolean)

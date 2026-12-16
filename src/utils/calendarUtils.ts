@@ -1,6 +1,9 @@
 // Shared calendar/date utilities for Stagebase UI
 // Used by InfiniteStrip and MonthPicker components.
 
+import type { Series } from './types'
+import { rruleDates } from './event-generator'
+
 export const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] as const
 export const MONTH_LONG  = ['January','February','March','April','May','June','July','August','September','October','November','December'] as const
 export const DAY_SHORT   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as const
@@ -36,12 +39,27 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
 }
 
-/** Parse BYDAY from an RRULE string → array of weekday numbers (0=Sun … 6=Sat). */
-export function parseByday(rrule: string): number[] {
-  const m = rrule.match(/BYDAY=([A-Z,]+)/)
-  if (!m) return []
-  const MAP: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
-  return m[1].split(',').map(d => MAP[d]).filter((n): n is number => n !== undefined)
+/**
+ * Per-date count of active series (in the chosen category) whose rrule
+ * lands in [from, to]. Used for calendar dots past the loaded event window.
+ * Goes through rruleDates, so monthly rules (2nd and 4th Thursday) mark
+ * only their own dates and bi-weekly rules only their own weeks.
+ */
+export function seriesCountsInRange(
+  series: Series[], from: string, to: string, activeCat: string,
+): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const s of series) {
+    if (s.status !== 'active') continue
+    if (activeCat !== 'all' && s.category !== activeCat) continue
+    for (const d of rruleDates(s.rrule ?? null, from, to)) counts[d] = (counts[d] ?? 0) + 1
+  }
+  return counts
+}
+
+/** seriesCountsInRange for a single date. */
+export function seriesCountForDate(series: Series[], date: string, activeCat: string): number {
+  return seriesCountsInRange(series, date, date, activeCat)[date] ?? 0
 }
 
 /** Format "YYYY-MM-DD" → "December 2026". */

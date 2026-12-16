@@ -15,6 +15,7 @@
  */
 
 import { upcomingOccurrences, type ScheduleRule } from './schedule'
+import { rruleDaysPhrase } from './rrule'
 
 export interface HostSeriesContext {
   id: string
@@ -55,16 +56,9 @@ interface PauseRow {
 }
 
 function summarizeSchedule(rrule: string | null, startTime: string | null): string {
-  if (!rrule) return 'schedule unknown'
-  // e.g. "FREQ=WEEKLY;BYDAY=TH" → "Thursdays"
-  const dayMap: Record<string, string> = {
-    MO: 'Mondays', TU: 'Tuesdays', WE: 'Wednesdays',
-    TH: 'Thursdays', FR: 'Fridays', SA: 'Saturdays', SU: 'Sundays',
-  }
-  const byDay = rrule.match(/BYDAY=([A-Z,]+)/)
-  const dayStr = byDay
-    ? byDay[1].split(',').map(d => dayMap[d] ?? d).join(', ')
-    : 'weekly'
+  // "Thursdays at 20:00", "2nd and 4th Thursdays of the month at 20:00"
+  const dayStr = rruleDaysPhrase(rrule)
+  if (!dayStr) return 'schedule unknown'
   return startTime ? `${dayStr} at ${startTime}` : dayStr
 }
 

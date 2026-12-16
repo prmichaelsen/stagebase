@@ -11,6 +11,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents, getEventsForDate } from './db'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
 import type { Event, Series, Venue } from './types'
+import { rruleDayChips } from '../lib/rrule'
 
 /** Home page data: upcoming events (next 60 days) + category counts + all active series. */
 export const getHomeDataFn = createServerFn({ method: 'GET' })
@@ -201,18 +202,6 @@ export const getCheckinTokenFn = createServerFn({ method: 'GET' })
 
 // ── By-venue page data ────────────────────────────────────────────────────────
 
-/** Extract day abbreviations from an rrule string (e.g. BYDAY=MO,WE → ['Mon','Wed']). */
-function daysFromRrule(rrule: string | null): string[] {
-  if (!rrule) return []
-  const m = rrule.match(/BYDAY=([A-Z,]+)/)
-  if (!m) return []
-  const MAP: Record<string, string> = {
-    SU: 'Sun', MO: 'Mon', TU: 'Tue', WE: 'Wed',
-    TH: 'Thu', FR: 'Fri', SA: 'Sat',
-  }
-  return m[1].split(',').map(d => MAP[d]).filter(Boolean)
-}
-
 export interface ByVenueSeries {
   id: string
   name: string
@@ -285,7 +274,7 @@ export const getByVenueDataFn = createServerFn({ method: 'GET' })
         name: r.series_name,
         category: r.series_category,
         startTime: r.series_start_time,
-        days: daysFromRrule(r.series_rrule),
+        days: rruleDayChips(r.series_rrule),
       })
     }
 

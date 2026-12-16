@@ -13,7 +13,8 @@ import {
   IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
 } from '~/components/icons'
 import { CAT_LABEL } from '~/lib/labels'
-import { fmtTime, fmtDate, fmtCheckedDate, rruleRecurrenceLabel } from '~/lib/dates'
+import { fmtTime, fmtDate, fmtCheckedDate } from '~/lib/dates'
+import { rruleRecurrenceLabel } from '~/lib/rrule'
 import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
 import { fmtAddressCity } from '~/lib/venues'
 

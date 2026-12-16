@@ -12,7 +12,7 @@
 import { useState, useMemo } from 'react'
 import type { Series } from '../utils/types'
 import {
-  todayStr, parseByday, dowOfYmd, daysInMonth,
+  todayStr, seriesCountsInRange, dowOfYmd, daysInMonth,
   ymdToStr,
   MONTH_SHORT, MONTH_LONG, DAY_LONG,
 } from '../utils/calendarUtils'
@@ -40,14 +40,6 @@ const IcoX = () => (
 )
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function seriesCountForDow(series: Series[], dow: number, activeCat: string): number {
-  return series.filter(s =>
-    s.status === 'active' &&
-    (activeCat === 'all' || s.category === activeCat) &&
-    parseByday(s.rrule ?? '').includes(dow)
-  ).length
-}
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -78,14 +70,12 @@ function MonthGrid({ series, activeCat, currentDate, onSelectMonth }: {
   })
 
   function countForMonth(year: number, month: number): number {
-    const days = daysInMonth(year, month)
-    let total = 0
-    for (let d = 1; d <= days; d++) {
-      const dateStr = ymdToStr(year, month, d)
-      if (dateStr < today) continue
-      total += seriesCountForDow(series, dowOfYmd(year, month, d), activeCat)
-    }
-    return total
+    const first = ymdToStr(year, month, 1)
+    const last  = ymdToStr(year, month, daysInMonth(year, month))
+    const from  = first < today ? today : first
+    if (from > last) return 0
+    const counts = seriesCountsInRange(series, from, last, activeCat)
+    return Object.values(counts).reduce((a, b) => a + b, 0)
   }
 
   return (
@@ -122,6 +112,10 @@ function MonthCalendar({ series, activeCat, year, month, selectedDate, onSelectD
   const today = useMemo(() => todayStr(), [])
   const firstDow = dowOfYmd(year, month, 1)
   const totalDays = daysInMonth(year, month)
+  const monthCounts = useMemo(
+    () => seriesCountsInRange(series, ymdToStr(year, month, 1), ymdToStr(year, month, totalDays), activeCat),
+    [series, year, month, totalDays, activeCat],
+  )
 
   return (
     <div>
@@ -140,7 +134,7 @@ function MonthCalendar({ series, activeCat, year, month, selectedDate, onSelectD
             const isPast  = dateStr < today
             const isToday = dateStr === today
             const isSel   = dateStr === selectedDate
-            const count   = seriesCountForDow(series, dow, activeCat)
+            const count   = monthCounts[dateStr] ?? 0
             return (
               <button key={day} type="button"
                 className={[isPast ? 'past' : '', isToday ? 'tdy' : ''].filter(Boolean).join(' ')}

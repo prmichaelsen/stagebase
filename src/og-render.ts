@@ -10,6 +10,8 @@
  *   - daily: dark "Tonight in the Valley" card for Bluesky daily post
  */
 
+import { parseRrule, rruleCadence, rruleDayChips } from './lib/rrule'
+
 export interface EventCardData {
   name:       string
   category:   string
@@ -29,9 +31,6 @@ const CAT_LABEL: Record<string, string> = {
 }
 
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const RRULE_DAY: Record<string, string> = {
-  MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun',
-}
 
 function esc(s: string): string {
   return s
@@ -49,16 +48,15 @@ function fmtOgTime(t: string): string {
   return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${ap}`
 }
 
+/**
+ * Day line on the event card: weekly series show their days ("Mon/Thu");
+ * monthly and unknown rules show this event's own weekday, and the cadence
+ * line underneath says which week of the month.
+ */
 function rruleDayLabel(rrule: string | null, dateFallback: string): string {
-  if (rrule) {
-    const r = rrule.replace(/^RRULE:/, '')
-    const byday = r.match(/BYDAY=([A-Z,]+)/)?.[1]
-    if (byday) {
-      const days = byday.split(',').map(d => RRULE_DAY[d] ?? d).join('/')
-      return days
-    }
-  }
-  // Fallback to date day — noon UTC keeps Phoenix calendar day unambiguous
+  const p = parseRrule(rrule)
+  if (p?.freq === 'weekly') return rruleDayChips(rrule).join('/')
+  // Noon UTC keeps the Phoenix calendar day unambiguous
   const d = new Date(dateFallback + 'T12:00:00Z')
   return DAY_SHORT[d.getUTCDay()]
 }
@@ -127,7 +125,7 @@ export function renderEventCard(data: EventCardData): string {
   const venue = esc([data.venue_name, data.venue_city].filter(Boolean).join(' · '))
   const day = rruleDayLabel(data.rrule, data.date)
   const time = data.start_time ? fmtOgTime(data.start_time) : 'TBA'
-  const recLabel = data.rrule ? 'Every week' : ''
+  const recLabel = rruleCadence(data.rrule) ?? ''
 
   const css = SHARED_CSS + `
 body{width:1200px;height:630px;overflow:hidden}

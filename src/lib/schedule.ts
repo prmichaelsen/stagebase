@@ -12,6 +12,7 @@
  */
 
 import { fmtTime } from './dates'
+import { parseWeeklyByDay } from './rrule'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -349,13 +350,7 @@ export function rruleToScheduleRule(
 ): WeeklyRule | null {
   if (!rrule.includes('FREQ=WEEKLY')) return null
 
-  const DAY_MAP: Record<string, number> = {
-    SU:0, MO:1, TU:2, WE:3, TH:4, FR:5, SA:6,
-  }
-
-  const byDayMatch = rrule.match(/BYDAY=([A-Z,]+)/)
-  if (!byDayMatch) return null
-  const days = byDayMatch[1].split(',').map(d => DAY_MAP[d]).filter(n => n !== undefined)
+  const days = parseWeeklyByDay(rrule)
   if (days.length === 0) return null
 
   const intervalMatch = rrule.match(/INTERVAL=(\d+)/)

@@ -14,48 +14,9 @@
  */
 
 import { expandRule, type MonthlyWeekdayRule } from '../lib/schedule'
+import { parseInterval, parseMonthlyByDay, parseWeeklyByDay } from '../lib/rrule'
 
-const DAY_MAP: Record<string, number> = {
-  SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6,
-}
-
-type WeekOrdinal = MonthlyWeekdayRule['weeks'][number]
-
-/** Parse BYDAY value → array of weekday numbers (0=Sun … 6=Sat). */
-function parseByDay(rrule: string): number[] {
-  const m = rrule.match(/BYDAY=([A-Z,]+)/)
-  if (!m) return []
-  return m[1].split(',').map(d => DAY_MAP[d]).filter(n => n !== undefined)
-}
-
-/**
- * Parse ordinal BYDAY tokens (2TH, -1FR, +1SU) → weekday → week ordinals.
- * Returns null when BYDAY is missing or any token is not an ordinal form
- * this generator supports, so a half-understood rule is never expanded.
- */
-export function parseMonthlyByDay(rrule: string): Map<number, WeekOrdinal[]> | null {
-  const m = rrule.match(/BYDAY=([-+0-9A-Z,]+)/)
-  if (!m) return null
-  const out = new Map<number, WeekOrdinal[]>()
-  for (const tok of m[1].split(',')) {
-    const t = tok.match(/^([+-]?\d)([A-Z]{2})$/)
-    if (!t) return null
-    const n = parseInt(t[1], 10)
-    const day = DAY_MAP[t[2]]
-    if (day === undefined) return null
-    if (n !== -1 && (n < 1 || n > 4)) return null
-    const weeks = out.get(day) ?? []
-    if (!weeks.includes(n as WeekOrdinal)) weeks.push(n as WeekOrdinal)
-    out.set(day, weeks)
-  }
-  return out.size > 0 ? out : null
-}
-
-/** Parse INTERVAL value (default 1). */
-function parseInterval(rrule: string): number {
-  const m = rrule.match(/INTERVAL=(\d+)/)
-  return m ? Math.max(1, parseInt(m[1], 10)) : 1
-}
+export { parseMonthlyByDay }
 
 /** Format a Date as YYYY-MM-DD in Phoenix local time (UTC-7, no DST). */
 function toPhoenixDate(d: Date): string {
@@ -92,7 +53,7 @@ function dowOfDate(dateStr: string): number {
 
 /** Dates in [from, to] for a FREQ=WEEKLY rule (with optional INTERVAL). */
 function expandWeeklyDates(rrule: string, from: string, to: string): string[] {
-  const targetDays = parseByDay(rrule)
+  const targetDays = parseWeeklyByDay(rrule)
   if (targetDays.length === 0) return []
 
   const interval = parseInterval(rrule) // 1 = weekly, 2 = bi-weekly, etc.

@@ -12,7 +12,7 @@
  * always the same calendar day for any date Phoenix can hold.
  */
 
-import { DAY_LONG, MONTH_SHORT, RRULE_DAY } from './labels'
+import { DAY_LONG, MONTH_SHORT } from './labels'
 
 const PHX_TZ = 'America/Phoenix'
 
@@ -102,19 +102,4 @@ export function formatSearchDate(date: string): string {
   const { dow, day } = parseDateLocal(date)
   const month = parseInt(date.split('-')[1], 10)
   return `${DAY_LONG[dow]} ${month}/${day}`
-}
-
-/** Parse a FREQ=WEEKLY rrule to a human-readable recurrence label. */
-export function rruleRecurrenceLabel(rrule: string | null): string | null {
-  if (!rrule) return null
-  const r = rrule.replace(/^RRULE:/, '')
-  const freq   = r.match(/FREQ=(\w+)/)?.[1]
-  const byday  = r.match(/BYDAY=([A-Z,]+)/)?.[1]
-  if (freq === 'WEEKLY' && byday) {
-    const days = byday.split(',').map(d => RRULE_DAY[d] ?? d).join(', ')
-    return `Every ${days}`
-  }
-  if (freq === 'WEEKLY') return 'Every week'
-  if (freq === 'MONTHLY') return 'Monthly'
-  return null
 }
