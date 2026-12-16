@@ -59,6 +59,7 @@ import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
@@ -117,10 +118,6 @@ function nanoid8() {
   return randomUUID().replace(/-/g, '').slice(0, 8)
 }
 
-function byDay(rrule) {
-  const m = (rrule ?? '').match(/BYDAY=([A-Z,]+)/)
-  return m ? m[1] : ''
-}
 
 function timeToMin(t) {
   if (!t) return null
@@ -329,14 +326,15 @@ function cmdPropose(argv) {
 
   const venueId = venue.id ?? `v_${nanoid8()}`
 
-  // Near-duplicate check: same venue + overlapping BYDAY + start_time within 30 min
-  const bd = byDay(series.rrule)
-  if (bd) {
+  // Near-duplicate check: same venue + overlapping BYDAY + start_time within 30 min.
+  // Overlap understands monthly ordinals (2TH,4TH); see scripts/lib/byday.mjs.
+  if (parseByDayTokens(series.rrule).length > 0) {
     const existing = query(
-      `SELECT id, name, start_time FROM series WHERE venue_id = ${esc(venueId)} AND rrule LIKE ${esc(`%BYDAY=${bd}%`)}`
+      `SELECT id, name, start_time, rrule FROM series WHERE venue_id = ${esc(venueId)} AND rrule IS NOT NULL`
     )
     const seriesMin = timeToMin(series.start_time)
     for (const r of existing) {
+      if (!byDayOverlaps(series.rrule, r.rrule)) continue
       const diff = Math.abs((seriesMin ?? 0) - (timeToMin(r.start_time) ?? 0))
       if (diff < 30) {
         console.log(JSON.stringify({ duplicate: true, existing_id: r.id, existing_name: r.name }))
