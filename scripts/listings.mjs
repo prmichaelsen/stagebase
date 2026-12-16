@@ -16,7 +16,10 @@
  *                              no --status provided)
  *   series promote             Promote a verified series from pending → active
  *   drift-check [--fix]        Find (and optionally fix) future events whose
- *                              copied fields disagree with their series
+ *                              copied fields disagree with their series;
+ *                              also reports rrule vs series_schedule
+ *                              mismatches and weekday-orphan events
+ *                              (report only, never fixed)
  *   <file.json>                Shorthand for propose <file.json>
  *
  * Global flags: --local   use local D1 (also skips the 2xx URL fetch)
@@ -60,6 +63,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
+import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule-drift.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
@@ -604,13 +608,21 @@ function cmdSeriesPromote(argv) {
 }
 
 // ── drift-check ───────────────────────────────────────────────────────────
-// Find future events whose copied fields disagree with their parent series.
-// Copied fields: name, category, tags, start_time.
-// --fix: update drifting events to match their series in one pass.
+// Three report-only checks on future events, plus an optional field fix:
+//   events              future events whose copied fields (name, category,
+//                       tags, start_time) disagree with their series.
+//   schedule_mismatches series whose series.rrule disagrees with
+//                       series_schedule.rule_json (the cron uses rule_json).
+//   weekday_orphans     future events whose date doesn't fit their series'
+//                       BYDAY (wrong weekday, or not the nth weekday).
+// "Future" means today in Phoenix time or later.
+// --fix: update field-drifting events to match their series in one pass.
+//        It never touches schedule mismatches or weekday orphans.
 // --local: run against local D1 (same semantics as other subcommands).
 
 function cmdDriftCheck(argv) {
   const fix = argv.includes('--fix')
+  const today = todayPhoenix()
 
   const rows = query(`
     SELECT e.id      AS event_id,
@@ -623,7 +635,7 @@ function cmdDriftCheck(argv) {
            COALESCE(s.start_time, '') AS s_start
     FROM events e
     JOIN series s ON s.id = e.series_id
-    WHERE e.date >= date('now')
+    WHERE e.date >= ${esc(today)}
       AND s.status != 'cancelled'
       AND (
             e.name     != s.name
@@ -634,11 +646,6 @@ function cmdDriftCheck(argv) {
     ORDER BY e.series_id, e.date
   `)
 
-  if (rows.length === 0) {
-    console.log(JSON.stringify({ drift: false, events: [] }))
-    return
-  }
-
   const result = rows.map(r => {
     const fields = []
     if (r.e_name  !== r.s_name)  fields.push({ field: 'name',       event: r.e_name,  series: r.s_name  })
@@ -648,9 +655,31 @@ function cmdDriftCheck(argv) {
     return { event_id: r.event_id, series_id: r.series_id, date: r.date, drift: fields }
   })
 
-  console.log(JSON.stringify({ drift: true, count: result.length, events: result }))
+  const mismatches = scheduleMismatches(query(`
+    SELECT s.id AS series_id, s.rrule, ss.rule_json
+    FROM series s
+    JOIN series_schedule ss ON ss.series_id = s.id
+    WHERE s.status != 'cancelled'
+    ORDER BY s.id
+  `))
 
-  if (fix) {
+  const orphans = weekdayOrphans(query(`
+    SELECT e.id AS event_id, e.series_id, s.rrule, e.date, e.status, e.source
+    FROM events e
+    JOIN series s ON s.id = e.series_id
+    WHERE e.date >= ${esc(today)}
+      AND s.status != 'cancelled'
+      AND s.rrule LIKE '%BYDAY=%'
+    ORDER BY e.series_id, e.date
+  `))
+
+  console.log(JSON.stringify({
+    drift: result.length > 0, count: result.length, events: result,
+    schedule_mismatches: mismatches,
+    weekday_orphans: orphans,
+  }))
+
+  if (fix && rows.length > 0) {
     const seriesIds = [...new Set(rows.map(r => r.series_id))]
     for (const sid of seriesIds) {
       exec(
@@ -660,7 +689,7 @@ function cmdDriftCheck(argv) {
         `    tags       = (SELECT tags       FROM series WHERE id = ${esc(sid)}), ` +
         `    start_time = (SELECT start_time FROM series WHERE id = ${esc(sid)}), ` +
         `    updated_at = unixepoch() ` +
-        `WHERE series_id = ${esc(sid)} AND date >= date('now');`
+        `WHERE series_id = ${esc(sid)} AND date >= ${esc(today)};`
       )
     }
     console.error(`[drift-check --fix] Fixed ${result.length} events across ${seriesIds.length} series`)
