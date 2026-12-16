@@ -22,7 +22,7 @@ export interface HistoryTurn {
 export interface StoredMessage {
   role: 'user' | 'assistant'
   text: string
-  refs?: Array<{ id: string; name: string; date?: string }>
+  refs?: Array<{ id: string; name: string; date?: string; venue?: string }>
 }
 
 // ── Server-side: validate history from request body ───────────────────────────

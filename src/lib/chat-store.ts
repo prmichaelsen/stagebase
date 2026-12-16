@@ -11,6 +11,7 @@
 import { buildChatRequestBody } from '../utils/chat-history'
 import type { StoredMessage } from '../utils/chat-history'
 import type { ChatAction } from '../utils/parse-chat-response'
+import type { ChatRef } from '../utils/chat-refs'
 
 export type { ChatAction }
 
@@ -18,7 +19,7 @@ export type { ChatAction }
 export interface Msg {
   role: 'user' | 'assistant' | 'error'
   text: string
-  refs?: Array<{ id: string; name: string; date?: string }>
+  refs?: ChatRef[]
   /** Host action to render as a confirm card (assistant messages only). */
   action?: ChatAction
 }
@@ -84,7 +85,7 @@ export interface SendChatParams {
 
 export interface ChatResponse {
   reply?:      string
-  refs?:       Array<{ id: string; name: string; date?: string }>
+  refs?:       ChatRef[]
   action?:     ChatAction
   error?:      string
   session_id?: string

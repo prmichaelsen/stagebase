@@ -10,6 +10,7 @@ import {
 import { todayPhoenix } from './utils/event-generator'
 import { runBskyDailyPost } from './cron-handler'
 import { parseChatResponse } from './utils/parse-chat-response'
+import { resolveChatRefs } from './utils/chat-refs'
 import { sanitizeHistory } from './utils/chat-history'
 import type { HistoryTurn } from './utils/chat-history'
 import { notifyReminderSubscribers } from './lib/reminders'
@@ -274,7 +275,7 @@ async function handleChat(request: Request, env: Env, _ctx: ExecutionContext): P
   const seriesLines = series.map(s => {
     const rrule = s.rrule ? ` (${s.rrule})` : ''
     const time = s.start_time ? ` at ${s.start_time}` : ''
-    return `[${s.category.toUpperCase()}] ${s.name}${rrule}${time} @ ${s.venue_name}, ${s.venue_city}`
+    return `[${s.category.toUpperCase()}] ${s.name}${rrule}${time} @ ${s.venue_name}, ${s.venue_city}  ID: ${s.id}`
   }).join('\n')
 
   // Build host context section (injected only when host is signed in)
@@ -319,8 +320,9 @@ When proposing a host action, include an "action" field alongside text and refs:
 {"text":"<confirm question>","refs":[],"action":{"type":"confirm_skip",...}}
 
 Rules:
-- Use the event ID exactly as shown above.
-- Include a ref for every event you explicitly name.
+- Use the ID exactly as shown above. For a mic in UPCOMING EVENTS use its event ID; for a recurring series with no upcoming event, use the series ID.
+- When you name a mic in text, write its name exactly as listed (e.g. "Fatso's Pizza Open Mic", not just "Fatso's Pizza").
+- Include a ref for every mic you name or point to, one per mic.
 - If nothing matches, say so in text and return "refs":[].
 - Keep answers concise (2–4 sentences). Be direct and helpful.
 - Never include an "action" field unless the host explicitly asked to do something.`
@@ -338,19 +340,13 @@ Rules:
     console.warn('[chat] hit max_tokens — may be truncated; attempting salvage')
   }
 
-  const validIds = new Set(events.map(e => e.id))
+  const validIds = new Set([...events.map(e => e.id), ...series.map(s => s.id)])
   const { reply, refs, action } = parseChatResponse(gatewayResult.text, validIds)
 
-  // Map each ref's event id → series id (server-side; never trust model output for routing).
-  // Events without a series_id fall back to the event id as a last resort — the detail
-  // route handles that via redirect.
-  const eventToSeries = new Map<string, string>(
-    events.flatMap(e => e.series_id ? [[e.id, e.series_id]] : [])
-  )
-  const refsWithSeriesId = refs?.map(r => ({
-    ...r,
-    id: eventToSeries.get(r.id) ?? r.id,
-  }))
+  // One ref per detail page (series id; never trust model output for routing),
+  // venue names from our data, and refs recovered for listings the reply
+  // names but the model left out. See utils/chat-refs.ts.
+  const refsWithSeriesId = resolveChatRefs(reply, refs, events, series)
 
   console.log(JSON.stringify({
     event: 'chat_message', session_id: sessionId,

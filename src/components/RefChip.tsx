@@ -7,12 +7,7 @@
  */
 
 import { IcoChevronRight } from './icons'
-
-interface Ref {
-  id: string
-  name: string
-  date?: string
-}
+import type { ChatRef as Ref } from '../utils/chat-refs'
 
 export function RefChip({ id, name }: Ref) {
   return (
