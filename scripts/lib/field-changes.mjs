@@ -1,0 +1,160 @@
+/**
+ * Series field changes for `listings.mjs series update` (and record-check
+ * with field flags). Updates the series, keeps series_schedule.rule_json in
+ * step, and cascades to future events. With --rrule it also removes future
+ * generator events the new rule no longer produces and adds the ones it
+ * does, so the site is right before the nightly cron runs
+ * (lesson.stagebase-rrule-fix-needs-series-schedule~ada217c0).
+ *
+ * D1 access comes in through `db` ({ query, exec, esc }) so this module
+ * has no wrangler dependency of its own.
+ * Part of code.stagebase-listings-schedule-change~3ba239b4.
+ */
+
+import { todayPhoenix } from './schedule-drift.mjs'
+import {
+  parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, weeklyDates,
+  addDays, endTime,
+} from './schedule-change.mjs'
+
+const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
+const VERDICT_WINDOW = 30 * 86400  // DEFAULT_WINDOW_SEC in src/lib/verdict.ts
+
+/** Returns an error string for a bad field flag, or null. */
+export function validateFields(f) {
+  if (f.start_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.start_time)) {
+    return '--start-time must be HH:MM (24-hour)'
+  }
+  if (f.duration_min != null) {
+    const n = Number(f.duration_min)
+    if (!/^\d+$/.test(f.duration_min) || n < 1 || n > 720) return '--duration-min must be 1..720'
+  }
+  if (f.rrule != null) {
+    const p = parseWeeklyRrule(f.rrule)
+    if (p.error) return `--rrule: ${p.error}`
+  }
+  return null
+}
+
+/**
+ * Apply field flags { category, name, tags, start_time, duration_min, rrule }
+ * (null = unchanged). Returns a summary of what changed.
+ */
+export function applyFieldChanges(db, id, f) {
+  const { query, exec, esc } = db
+  const [s] = query(
+    `SELECT s.venue_id, s.name, s.category, s.tags, s.start_time, s.duration_min, ` +
+    `s.source_url, s.status, ss.rule_json FROM series s ` +
+    `LEFT JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = ${esc(id)}`)
+  if (!s) throw new Error(`Series not found: ${id}`)
+  const today = todayPhoenix()
+  const startTime = f.start_time ?? s.start_time
+  const duration = f.duration_min != null ? Number(f.duration_min) : s.duration_min
+  const parsed = f.rrule != null ? parseWeeklyRrule(f.rrule) : null
+  const rrule = f.rrule != null ? f.rrule.toUpperCase() : null
+
+  // Fields copied onto events
+  const copied = []
+  if (f.category != null) copied.push(`category = ${esc(f.category)}`)
+  if (f.name != null) copied.push(`name = ${esc(f.name)}`)
+  if (f.tags != null) copied.push(`tags = ${esc(f.tags)}`)
+  if (f.start_time != null) copied.push(`start_time = ${esc(f.start_time)}`)
+
+  const seriesSet = [...copied]
+  if (f.duration_min != null) seriesSet.push(`duration_min = ${duration}`)
+  if (rrule != null) seriesSet.push(`rrule = ${esc(rrule)}`)
+  exec(`UPDATE series SET ${seriesSet.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
+
+  // series_schedule.rule_json drives the cron; keep it in step.
+  let ruleJson = s.rule_json
+  if (parsed && s.rule_json) ruleJson = weeklyRuleJson(s.rule_json, parsed, startTime)
+  else if (f.start_time != null && s.rule_json) ruleJson = ruleJsonWithStartTime(s.rule_json, startTime) ?? s.rule_json
+  const scheduleUpdated = ruleJson !== s.rule_json
+  if (scheduleUpdated) {
+    exec(`UPDATE series_schedule SET rule_json = ${esc(ruleJson)} WHERE series_id = ${esc(id)};`)
+  }
+
+  // Cascade to future events (Phoenix today and later).
+  const evSet = [...copied]
+  if (f.start_time != null || f.duration_min != null) evSet.push(`end_time = ${esc(endTime(startTime, duration))}`)
+  let eventsUpdated = 0
+  if (evSet.length) {
+    eventsUpdated = query(`SELECT COUNT(*) AS cnt FROM events ` +
+      `WHERE series_id = ${esc(id)} AND date >= ${esc(today)}`)[0]?.cnt ?? 0
+    if (eventsUpdated > 0) {
+      exec(`UPDATE events SET ${evSet.join(', ')}, updated_at = unixepoch() ` +
+        `WHERE series_id = ${esc(id)} AND date >= ${esc(today)};`)
+    }
+  }
+
+  const out = { schedule_updated: scheduleUpdated, rule_json: ruleJson, events_updated: eventsUpdated }
+  if (parsed) Object.assign(out, regenerate(db, id, s, { ...parsed, startDate: anchorOf(ruleJson) }, {
+    today, startTime, duration,
+    name: f.name ?? s.name, category: f.category ?? s.category, tags: f.tags ?? s.tags,
+  }))
+  return out
+}
+
+function anchorOf(ruleJson) {
+  try {
+    const r = JSON.parse(ruleJson ?? 'null')
+    if (r?.kind === 'weekly' && r.startDate) return r.startDate
+  } catch { /* fall through */ }
+  return '2000-01-02'
+}
+
+/**
+ * Bring future generator events in line with a new weekly rule. Events the
+ * rule no longer produces are deleted, or cancelled when a listing check or
+ * a reminder points at them. Missing dates inside the cron horizon are
+ * inserted. Manual or scout events (source != 'generator') are left alone.
+ */
+function regenerate(db, id, s, rule, v) {
+  const { query, exec, esc } = db
+  const fits = d => weeklyDates(rule, d, d).length > 0
+  const future = query(`SELECT id, date, source FROM events ` +
+    `WHERE series_id = ${esc(id)} AND date >= ${esc(v.today)}`)
+  const deleted = []
+  const cancelled = []
+  for (const e of future) {
+    if (e.source !== 'generator' || fits(e.date)) continue
+    const n = query(
+      `SELECT (SELECT COUNT(*) FROM listing_checks WHERE event_id = ${esc(e.id)}) + ` +
+      `(SELECT COUNT(*) FROM reminders WHERE series_id = ${esc(id)} ` +
+      `AND occurrence_date = ${esc(e.date)}) AS n`)[0]?.n ?? 0
+    ;(n > 0 ? cancelled : deleted).push(e)
+  }
+  const stmts = [
+    ...deleted.map(e => `DELETE FROM events WHERE id = ${esc(e.id)};`),
+    ...cancelled.map(e => `UPDATE events SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(e.id)};`),
+  ]
+
+  let inserted = []
+  if (s.status === 'active') {
+    const have = new Set(future.map(e => e.date))
+    const skips = new Set(query(`SELECT date FROM occurrence_exceptions WHERE series_id = ${esc(id)} ` +
+      `AND date >= ${esc(v.today)} AND status IN ('skipped', 'paused', 'ended')`).map(r => r.date))
+    inserted = weeklyDates(rule, v.today, addDays(v.today, HORIZON_DAYS))
+      .filter(d => !have.has(d) && !skips.has(d))
+    // Same status rule as the cron (statusFromVerdict): a fresh confirmed or
+    // likely verdict carries over, otherwise unverified.
+    const verdict = query(`SELECT new_status FROM listing_checks WHERE series_id = ${esc(id)} ` +
+      `AND new_status IN ('confirmed', 'likely') ` +
+      `AND checked_at > unixepoch() - ${VERDICT_WINDOW} ORDER BY checked_at DESC LIMIT 1`)[0]
+    const status = verdict?.new_status ?? 'unverified'
+    const end = endTime(v.startTime, v.duration)
+    for (const d of inserted) {
+      stmts.push(`INSERT OR IGNORE INTO events (id, series_id, venue_id, name, category, tags, ` +
+        `date, start_time, end_time, status, source, source_url, created_at, updated_at) VALUES (` +
+        `${esc(`evt_${id}_${d}`)}, ${esc(id)}, ${esc(s.venue_id)}, ${esc(v.name)}, ${esc(v.category)}, ` +
+        `${esc(v.tags)}, ${esc(d)}, ${esc(v.startTime)}, ${esc(end)}, ${esc(status)}, 'generator', ` +
+        `${esc(s.source_url)}, unixepoch(), unixepoch());`)
+    }
+  }
+  if (stmts.length) exec(stmts.join('\n'))
+  return {
+    events_deleted: deleted.map(e => e.date),
+    events_cancelled: cancelled.map(e => e.date),
+    events_inserted: inserted,
+  }
+}

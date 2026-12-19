@@ -9,80 +9,9 @@
  *   - `drift-check --fix` brings events into line with their series.
  */
 
-import { execFile } from 'node:child_process'
-import { join } from 'node:path'
-import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, it, expect } from 'vitest'
-
-const ROOT = join(import.meta.dirname, '..')
-const NODE = process.execPath
-const WRANGLER = join(ROOT, 'node_modules/.bin/wrangler')
-const DB = 'stagebase-db'
-
-// Every child process is async. A synchronous wrangler call blocks the
-// vitest worker for seconds and it misses its "onTaskUpdate" RPC to the
-// main process (lesson.vitest-execsync-ontaskupdate-timeout~a5e8a501).
-const run = promisify(execFile)
-const ENV = {
-  ...process.env,
-  CI: 'true',
-  PATH: `${join(ROOT, 'node_modules/.bin')}:${process.env.PATH ?? ''}`,
-}
-
-async function wrangler(args: string[]): Promise<string> {
-  const { stdout } = await run(WRANGLER, args, { cwd: ROOT, env: ENV, maxBuffer: 16 << 20 })
-  return stdout
-}
-
-// ── D1 helpers ─────────────────────────────────────────────────────────────
-
-async function d1Query(sql: string): Promise<Record<string, unknown>[]> {
-  const raw = await wrangler(['d1', 'execute', DB, '--local', '--command', sql, '--json'])
-  const parsed = JSON.parse(raw.trim())
-  return (parsed[0]?.results ?? []) as Record<string, unknown>[]
-}
-
-async function d1Exec(sql: string): Promise<void> {
-  await wrangler(['d1', 'execute', DB, '--local', '--command', sql])
-}
-
-async function runListings(args: string): Promise<string> {
-  const { stdout } = await run(
-    NODE,
-    [join(ROOT, 'scripts/listings.mjs'), '--local', ...args.split(' ')],
-    { cwd: ROOT, env: ENV, maxBuffer: 16 << 20 },
-  )
-  return stdout
-}
-
-/**
- * Bring local D1 up to date with migrations/. A fresh worktree has an
- * empty local database. Some migrations are data fixes aimed at
- * production rows (0018 inserts events for prod venues) and fail on an
- * empty database with a foreign-key error, which stops `migrations apply`
- * and leaves later tables missing. Such a migration is recorded as
- * applied locally, with a warning, and the apply is retried.
- */
-async function ensureLocalSchema(): Promise<void> {
-  const skipped: string[] = []
-  for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      await wrangler(['d1', 'migrations', 'apply', DB, '--local'])
-      if (skipped.length) {
-        console.warn(`local D1: skipped migrations that failed on an empty DB: ${skipped.join(', ')}`)
-      }
-      return
-    } catch (e) {
-      const err = e as { stdout?: string; stderr?: string }
-      const out = `${err.stdout ?? ''}${err.stderr ?? ''}`.replace(/\x1b\[[0-9;]*m/g, '')
-      const m = out.match(/Migrations to be applied:[\s\S]*?│\s*(\S+\.sql)/)
-      if (!m || skipped.includes(m[1])) throw e
-      skipped.push(m[1])
-      await d1Exec(`INSERT INTO d1_migrations (name) VALUES ('${m[1]}')`)
-    }
-  }
-  throw new Error('local D1: migrations did not converge after 20 attempts')
-}
+import { d1Exec, d1Query, ensureLocalSchema, runListings, runListingsArgs } from './lib/local-d1'
+import { todayPhoenix } from './lib/schedule-drift.mjs'
 
 beforeAll(ensureLocalSchema, 300_000)
 
@@ -210,5 +139,116 @@ describe('listings.mjs: drift-check', () => {
     for (const row of rows) {
       expect(row.category).toBe('comedy_mic')
     }
+  })
+})
+
+// ── series update --rrule, --duration-min; record-check --browser-verified ──
+
+const SCH_SERIES = 's_test_sched_x9q'
+const SCH_WED = 'evt_s_test_sched_x9q_2099-01-07'   // Wednesday: not in new rule
+const SCH_WED_REF = 'evt_s_test_sched_x9q_2099-01-14' // Wednesday, has a check
+
+async function seedSchedule() {
+  await seedFixtures()  // provides TEST_VENUE
+  await d1Exec(
+    `INSERT OR REPLACE INTO series (id, venue_id, name, category, tags, rrule, start_time, ` +
+    `duration_min, status, source_url) VALUES ('${SCH_SERIES}', '${TEST_VENUE}', 'Test Sunday Mic', ` +
+    `'music_mic', '[]', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=WE', '20:00', 120, 'active', 'https://example.com/sun')`,
+  )
+  await d1Exec(
+    `INSERT OR REPLACE INTO series_schedule (series_id, rule_json) VALUES ('${SCH_SERIES}', ` +
+    `'{"kind":"weekly","everyWeeks":2,"days":[3],"startDate":"2000-01-02","startTime":"20:00","signupTime":"20:00"}')`,
+  )
+  for (const [id, date] of [[SCH_WED, '2099-01-07'], [SCH_WED_REF, '2099-01-14']]) {
+    await d1Exec(
+      `INSERT OR REPLACE INTO events (id, series_id, venue_id, name, category, tags, date, ` +
+      `start_time, end_time, status, source, source_url) VALUES ('${id}', '${SCH_SERIES}', ` +
+      `'${TEST_VENUE}', 'Test Sunday Mic', 'music_mic', '[]', '${date}', '20:00', '22:00', ` +
+      `'unverified', 'generator', 'https://example.com/sun')`,
+    )
+  }
+  await d1Exec(
+    `INSERT OR REPLACE INTO listing_checks (id, series_id, event_id, new_status, source_url, ` +
+    `checked_by) VALUES ('chk_test_sched_x9q', '${SCH_SERIES}', '${SCH_WED_REF}', 'unverified', ` +
+    `'https://example.com/sun', 'test')`,
+  )
+}
+
+async function cleanSchedule() {
+  await d1Exec(`DELETE FROM listing_checks WHERE series_id = '${SCH_SERIES}'`)
+  await d1Exec(`DELETE FROM events WHERE series_id = '${SCH_SERIES}'`)
+  await d1Exec(`DELETE FROM series_schedule WHERE series_id = '${SCH_SERIES}'`)
+  await d1Exec(`DELETE FROM series WHERE id = '${SCH_SERIES}'`)
+  await cleanFixtures()
+}
+
+describe('listings.mjs: series update --rrule and --browser-verified', () => {
+  beforeAll(seedSchedule)
+  afterAll(cleanSchedule)
+
+  it('--rrule changes rrule, rule_json, and regenerates future events', async () => {
+    const out = JSON.parse(await runListingsArgs([
+      'series', 'update', '--id', SCH_SERIES, '--rrule', 'FREQ=WEEKLY;BYDAY=SU',
+      '--start-time', '19:00', '--duration-min', '180',
+    ]))
+    expect(out.updated).toBe(true)
+    expect(out.events_deleted).toEqual(['2099-01-07'])
+    expect(out.events_cancelled).toEqual(['2099-01-14'])
+    expect(out.events_inserted.length).toBeGreaterThanOrEqual(12)
+
+    const [s] = await d1Query(
+      `SELECT s.rrule, s.start_time, s.duration_min, ss.rule_json FROM series s ` +
+      `JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = '${SCH_SERIES}'`)
+    expect(s.rrule).toBe('FREQ=WEEKLY;BYDAY=SU')
+    expect(s.start_time).toBe('19:00')
+    expect(s.duration_min).toBe(180)
+    const rule = JSON.parse(String(s.rule_json))
+    expect(rule).toMatchObject({ kind: 'weekly', everyWeeks: 1, days: [0], startTime: '19:00' })
+
+    const evs = await d1Query(
+      `SELECT id, date, start_time, end_time, status FROM events ` +
+      `WHERE series_id = '${SCH_SERIES}' AND date >= '${todayPhoenix()}' ORDER BY date`)
+    const live = evs.filter(e => e.status !== 'cancelled')
+    for (const e of live) {
+      expect(new Date(`${e.date}T00:00:00Z`).getUTCDay()).toBe(0)
+      expect(e.start_time).toBe('19:00')
+      expect(e.end_time).toBe('22:00')
+    }
+    // Consecutive Sundays, no gaps
+    for (let i = 1; i < out.events_inserted.length; i++) {
+      const gap = Date.parse(out.events_inserted[i]) - Date.parse(out.events_inserted[i - 1])
+      expect(gap).toBe(7 * 86400000)
+    }
+    expect(evs.find(e => e.id === SCH_WED)).toBeUndefined()
+    expect(evs.find(e => e.id === SCH_WED_REF)?.status).toBe('cancelled')
+  })
+
+  it('--rrule refuses a monthly rule and changes nothing', async () => {
+    await expect(runListingsArgs([
+      'series', 'update', '--id', SCH_SERIES, '--rrule', 'FREQ=MONTHLY;BYDAY=3SU',
+    ])).rejects.toThrow(/only FREQ=WEEKLY/)
+    const [s] = await d1Query(`SELECT rrule FROM series WHERE id = '${SCH_SERIES}'`)
+    expect(s.rrule).toBe('FREQ=WEEKLY;BYDAY=SU')
+  })
+
+  it('record-check --browser-verified stores browser_verified = 1', async () => {
+    const out = JSON.parse(await runListingsArgs([
+      'record-check', '--id', SCH_SERIES, '--status', 'confirmed', '--browser-verified',
+      '--source-url', 'https://example.com/sun',
+      '--source-text', 'Open Mic 7pm to 10p, Sundays (loaded in headless Chromium)',
+    ]))
+    expect(out.recorded).toBe(true)
+    expect(out.browser_verified).toBe(true)
+    const [c] = await d1Query(`SELECT browser_verified FROM listing_checks WHERE id = '${out.check_id}'`)
+    expect(c.browser_verified).toBe(1)
+  })
+
+  it('record-check without the flag stores browser_verified = 0', async () => {
+    const out = JSON.parse(await runListingsArgs([
+      'record-check', '--id', SCH_SERIES, '--status', 'likely',
+      '--source-url', 'https://example.com/sun', '--source-text', 'venue page',
+    ]))
+    const [c] = await d1Query(`SELECT browser_verified FROM listing_checks WHERE id = '${out.check_id}'`)
+    expect(c.browser_verified).toBe(0)
   })
 })

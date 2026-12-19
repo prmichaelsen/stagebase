@@ -12,8 +12,14 @@
  *   series list --needs-source Alias: list --needs-source
  *   series list --needs-note   Alias: list --needs-note
  *   series update              Alias: record-check; also accepts --category,
- *                              --name, --tags, --start-time (field-only when
- *                              no --status provided)
+ *                              --name, --tags, --start-time, --duration-min,
+ *                              --rrule (field-only when no --status provided).
+ *                              --rrule takes FREQ=WEEKLY[;INTERVAL=n];BYDAY=..,
+ *                              rewrites series_schedule.rule_json, deletes (or
+ *                              cancels, if referenced) future generator events
+ *                              the new rule drops, and inserts the dates it
+ *                              adds within 90 days. --start-time and
+ *                              --duration-min also recompute events.end_time.
  *   series promote             Promote a verified series from pending → active
  *   drift-check [--fix]        Find (and optionally fix) future events whose
  *                              copied fields disagree with their series;
@@ -28,7 +34,10 @@
  *   · --source-url must be a primary source (venue site, Eventbrite, Facebook
  *     event) — aggregator domains (badslava.com, openmicfinder.com, etc.) are
  *     rejected.
- *   · --source-url must return HTTP 2xx (verified via curl). Skipped on --local.
+ *   · --source-url must return HTTP 2xx (verified via curl). Skipped on --local,
+ *     and skipped with --browser-verified: the checker loaded the page in a
+ *     headless browser (Cloudflare-protected venue sites 403 curl). The check
+ *     row stores browser_verified = 1.
  *   · --source-text is always required.
  *   · On --status confirmed or likely, series.source_url is updated to the
  *     primary URL and last_confirmed_at is set.
@@ -64,6 +73,8 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
 import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule-drift.mjs'
+import { urlGuardApplies } from './lib/schedule-change.mjs'
+import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
@@ -380,38 +391,33 @@ function cmdRecordCheck(argv) {
   const sourceNote = getArg(argv, '--source-note')
   const checkedAt = getArg(argv, '--checked-at')
   const checkedBy = getArg(argv, '--checked-by') ?? 'stagebase-validator'
+  // --browser-verified: the checker loaded --source-url in a browser; skip
+  // the curl 2xx guard (Cloudflare-protected venue sites 403 curl).
+  const browserVerified = argv.includes('--browser-verified')
   // Field flags — usable without --status (field-only update path)
-  const category = getArg(argv, '--category')
-  const newName = getArg(argv, '--name')
-  const newTags = getArg(argv, '--tags')
-  const newStartTime = getArg(argv, '--start-time')
-  const hasFieldChanges = category != null || newName != null || newTags != null || newStartTime != null
+  const fields = {
+    category: getArg(argv, '--category'),
+    name: getArg(argv, '--name'),
+    tags: getArg(argv, '--tags'),
+    start_time: getArg(argv, '--start-time'),
+    duration_min: getArg(argv, '--duration-min'),
+    rrule: getArg(argv, '--rrule'),
+  }
+  const hasFieldChanges = Object.values(fields).some(v => v != null)
 
   if (!id) { console.error('--id is required'); process.exit(1) }
+  const fieldErr = validateFields(fields)
+  if (fieldErr) { console.error(fieldErr); process.exit(1) }
 
   // ── Field-only update path ─────────────────────────────────────────────
-  // When field flags (--category, --name, --tags, --start-time) are given
-  // without --status, update series fields and cascade to all future events.
-  // No listing_checks entry — this is a factual correction, not a verdict.
+  // When field flags are given without --status, update series fields and
+  // cascade to all future events. No listing_checks entry — this is a
+  // factual correction, not a verdict.
   if (!status && hasFieldChanges) {
     const existing = query(`SELECT id FROM series WHERE id = ${esc(id)}`)
     if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
-    const setClauses = []
-    if (category != null) setClauses.push(`category = ${esc(category)}`)
-    if (newName != null) setClauses.push(`name = ${esc(newName)}`)
-    if (newTags != null) setClauses.push(`tags = ${esc(newTags)}`)
-    if (newStartTime != null) setClauses.push(`start_time = ${esc(newStartTime)}`)
-    exec(`UPDATE series SET ${setClauses.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
-    exec(`UPDATE events SET ${setClauses.join(', ')}, updated_at = unixepoch() ` +
-      `WHERE series_id = ${esc(id)} AND date >= date('now');`)
-    const cntRows = query(`SELECT COUNT(*) AS cnt FROM events ` +
-      `WHERE series_id = ${esc(id)} AND date >= date('now')`)
-    const eventsUpdated = cntRows[0]?.cnt ?? 0
-    console.log(JSON.stringify({
-      updated: true, series_id: id,
-      fields: { category, name: newName, tags: newTags, start_time: newStartTime },
-      events_updated: eventsUpdated,
-    }))
+    const result = applyFieldChanges(id, fields)
+    console.log(JSON.stringify({ updated: true, series_id: id, fields, ...result }))
     return
   }
 
@@ -419,7 +425,7 @@ function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
     if (!hasFieldChanges) {
-      console.error('Or provide --category/--name/--tags/--start-time to update fields without recording a check.')
+      console.error('Or provide --category/--name/--tags/--start-time/--duration-min/--rrule to update fields without recording a check.')
     }
     process.exit(1)
   }
@@ -444,10 +450,12 @@ function cmdRecordCheck(argv) {
   // Skip for 'unverified' and 'cancelled' — the URL documents where we looked,
   // not what proved it. An unreachable or parked domain is itself meaningful
   // evidence of non-existence or closure.
-  if (status !== 'unverified' && status !== 'cancelled' && !fetchUrl2xx(sourceUrl)) {
+  // --browser-verified skips it: the checker loaded the page in a browser.
+  if (urlGuardApplies(status, browserVerified) && !fetchUrl2xx(sourceUrl)) {
     console.error(
       `--source-url did not return HTTP 2xx: ${sourceUrl}\n` +
-      `Verify the URL loads in a browser before recording it as evidence.`
+      `If the page loads in a browser (sites behind Cloudflare often 403 curl),\n` +
+      `load it in a headless browser and re-run with --browser-verified.`
     )
     process.exit(1)
   }
@@ -489,10 +497,11 @@ function cmdRecordCheck(argv) {
   // D1 via wrangler --file does not support explicit BEGIN/COMMIT transaction
   // syntax; each statement auto-commits. Run INSERT and optional UPDATE separately.
   exec(`INSERT INTO listing_checks
-  (id, series_id, old_status, new_status, source_url, source_text, fetched_at, checked_by, checked_at)
+  (id, series_id, old_status, new_status, source_url, source_text, fetched_at, checked_by, checked_at,
+   browser_verified)
   VALUES (${esc(checkId)}, ${esc(id)}, ${esc(oldStatus)}, ${esc(status)},
           ${esc(sourceUrl)}, ${esc(sourceText)}, ${esc(checkedAt ?? null)},
-          ${esc(checkedBy)}, ${checkedAtEpochSql});`)
+          ${esc(checkedBy)}, ${checkedAtEpochSql}, ${browserVerified ? 1 : 0});`)
   if (seriesUpdate) {
     exec(seriesUpdate)
   }
@@ -527,36 +536,17 @@ function cmdRecordCheck(argv) {
     }
   }
 
-  // Cascade field changes (category, name, tags, start_time) alongside a status check.
-  // Runs after the status cascade so both series and events are fully in sync.
-  let fieldEventsUpdated = 0
-  if (hasFieldChanges) {
-    const fClauses = []
-    if (category != null) fClauses.push(`category = ${esc(category)}`)
-    if (newName != null) fClauses.push(`name = ${esc(newName)}`)
-    if (newTags != null) fClauses.push(`tags = ${esc(newTags)}`)
-    if (newStartTime != null) fClauses.push(`start_time = ${esc(newStartTime)}`)
-    exec(`UPDATE series SET ${fClauses.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
-    const fcRows = query(`SELECT COUNT(*) AS cnt FROM events ` +
-      `WHERE series_id = ${esc(id)} AND date >= date('now')`)
-    fieldEventsUpdated = fcRows[0]?.cnt ?? 0
-    if (fieldEventsUpdated > 0) {
-      exec(`UPDATE events SET ${fClauses.join(', ')}, updated_at = unixepoch() ` +
-        `WHERE series_id = ${esc(id)} AND date >= date('now');`)
-    }
-  }
+  // Field changes alongside a status check run after the status cascade,
+  // so series, schedule and events end in sync.
+  const fieldResult = hasFieldChanges ? applyFieldChanges(id, fields) : null
 
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
     source_url_set: ['confirmed', 'likely'].includes(status) ? sourceUrl : null,
+    browser_verified: browserVerified,
     events_updated: eventsUpdated,
-    ...(hasFieldChanges && {
-      fields_updated: {
-        category, name: newName, tags: newTags, start_time: newStartTime,
-        events_updated: fieldEventsUpdated,
-      },
-    }),
+    ...(fieldResult && { fields_updated: { ...fields, ...fieldResult } }),
   }))
 
   // Notify reminder subscribers if the status changed to something worth surfacing
@@ -566,6 +556,10 @@ function cmdRecordCheck(argv) {
       : 'This event status is now unverified — please check the source for the latest info'
     notifyChange(id, null, changeDesc, sourceText ?? null)
   }
+}
+
+function applyFieldChanges(id, fields) {
+  return applyFieldChangesDb({ query, exec, esc }, id, fields)
 }
 
 // ── series promote ────────────────────────────────────────────────────────
@@ -833,10 +827,11 @@ const USAGE = [
   'Subcommands:',
   '  list [--needs-source] [--needs-note]',
   '  propose <file.json>',
-  '  record-check --id <id> --status <s> --source-url <u> --source-text <t>',
+  '  record-check --id <id> --status <s> --source-url <u> --source-text <t> [--browser-verified]',
   '  series list [--needs-source] [--needs-note]',
   '  series update --id <id> --status <s> --source-url <u> --source-text <t>',
   '                [--category <cat>] [--name <n>] [--tags <json>] [--start-time <HH:MM>]',
+  '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
   '  series promote --id <id>',
   '  drift-check [--fix]',
