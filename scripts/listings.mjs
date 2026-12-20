@@ -13,7 +13,11 @@
  *   series list --needs-note   Alias: list --needs-note
  *   series update              Alias: record-check; also accepts --category,
  *                              --name, --tags, --start-time, --duration-min,
- *                              --rrule (field-only when no --status provided).
+ *                              --signup-time (rule_json.signupTime only; the
+ *                              site shows it when it differs from start),
+ *                              --hosts "A, B" (public host names, shown on
+ *                              the event page; "" clears), --rrule
+ *                              (field-only when no --status provided).
  *                              --rrule takes FREQ=WEEKLY[;INTERVAL=n];BYDAY=..,
  *                              rewrites series_schedule.rule_json, deletes (or
  *                              cancels, if referenced) future generator events
@@ -400,6 +404,8 @@ function cmdRecordCheck(argv) {
     name: getArg(argv, '--name'),
     tags: getArg(argv, '--tags'),
     start_time: getArg(argv, '--start-time'),
+    signup_time: getArg(argv, '--signup-time'),
+    hosts: getArg(argv, '--hosts'),
     duration_min: getArg(argv, '--duration-min'),
     rrule: getArg(argv, '--rrule'),
   }
@@ -425,7 +431,7 @@ function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
     if (!hasFieldChanges) {
-      console.error('Or provide --category/--name/--tags/--start-time/--duration-min/--rrule to update fields without recording a check.')
+      console.error('Or provide --category/--name/--tags/--start-time/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
     }
     process.exit(1)
   }
@@ -831,6 +837,7 @@ const USAGE = [
   '  series list [--needs-source] [--needs-note]',
   '  series update --id <id> --status <s> --source-url <u> --source-text <t>',
   '                [--category <cat>] [--name <n>] [--tags <json>] [--start-time <HH:MM>]',
+  '                [--signup-time <HH:MM>] [--hosts "Name, Name"]',
   '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
   '  series promote --id <id>',

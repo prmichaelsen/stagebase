@@ -87,6 +87,14 @@ export function ruleJsonWithStartTime(ruleJson, startTime) {
   return JSON.stringify(rule)
 }
 
+/** rule_json with an explicit sign-up time (null if the JSON is unreadable). */
+export function ruleJsonWithSignupTime(ruleJson, signupTime) {
+  let rule
+  try { rule = JSON.parse(ruleJson) } catch { return null }
+  rule.signupTime = signupTime
+  return JSON.stringify(rule)
+}
+
 function addDays(date, n) {
   const [y, m, d] = date.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)

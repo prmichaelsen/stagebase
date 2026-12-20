@@ -10,6 +10,9 @@ import {
   expandRule,
   upcomingOccurrences,
   describeSchedule,
+  signupTimeToShow,
+  splitHostNames,
+  joinHostNames,
   rruleToScheduleRule,
   type WeeklyRule,
   type MonthlyWeekdayRule,
@@ -404,5 +407,29 @@ describe('Phoenix timezone', () => {
     }
     const dates = expandRule(rule, '2026-12-27', 3)
     expect(dates).toEqual(['2026-12-27','2027-01-03','2027-01-10'])
+  })
+})
+
+describe('signupTimeToShow', () => {
+  it('returns the sign-up time when it differs from the start time', () => {
+    expect(signupTimeToShow(JSON.stringify({ startTime: '19:30', signupTime: '19:00' }))).toBe('19:00')
+  })
+  it('returns null when sign-up equals start, is missing, or the rule is unreadable', () => {
+    expect(signupTimeToShow(JSON.stringify({ startTime: '19:30', signupTime: '19:30' }))).toBeNull()
+    expect(signupTimeToShow(JSON.stringify({ startTime: '19:30' }))).toBeNull()
+    expect(signupTimeToShow('nope')).toBeNull()
+    expect(signupTimeToShow(null)).toBeNull()
+  })
+})
+
+describe('host names', () => {
+  it('splits and trims a comma-separated value', () => {
+    expect(splitHostNames(' Kris Kerb, Derek McDannald ,')).toEqual(['Kris Kerb', 'Derek McDannald'])
+    expect(splitHostNames(null)).toEqual([])
+  })
+  it('joins one, two and three names', () => {
+    expect(joinHostNames(['A'])).toBe('A')
+    expect(joinHostNames(['A', 'B'])).toBe('A and B')
+    expect(joinHostNames(['A', 'B', 'C'])).toBe('A, B and C')
   })
 })

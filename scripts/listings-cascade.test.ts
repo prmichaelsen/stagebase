@@ -243,6 +243,25 @@ describe('listings.mjs: series update --rrule and --browser-verified', () => {
     expect(c.browser_verified).toBe(1)
   })
 
+  it('--signup-time and --hosts set rule_json.signupTime and series.host_names', async () => {
+    const out = JSON.parse(await runListingsArgs([
+      'series', 'update', '--id', SCH_SERIES, '--signup-time', '18:30',
+      '--hosts', 'Kris Kerb, Derek McDannald',
+    ]))
+    expect(out.updated).toBe(true)
+    const [s] = await d1Query(
+      `SELECT s.host_names, s.start_time, ss.rule_json FROM series s ` +
+      `JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = '${SCH_SERIES}'`)
+    expect(s.host_names).toBe('Kris Kerb, Derek McDannald')
+    const rule = JSON.parse(String(s.rule_json))
+    expect(rule.signupTime).toBe('18:30')
+    expect(rule.startTime).toBe(s.start_time)
+    // An empty --hosts clears the names.
+    await runListingsArgs(['series', 'update', '--id', SCH_SERIES, '--hosts', ''])
+    const [c] = await d1Query(`SELECT host_names FROM series WHERE id = '${SCH_SERIES}'`)
+    expect(c.host_names).toBeNull()
+  })
+
   it('record-check without the flag stores browser_verified = 0', async () => {
     const out = JSON.parse(await runListingsArgs([
       'record-check', '--id', SCH_SERIES, '--status', 'likely',

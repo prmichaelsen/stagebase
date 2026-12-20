@@ -10,12 +10,12 @@ import { AddToCalendarSheet } from '~/components/AddToCalendarSheet'
 import { ClaimRow } from '~/components/ClaimRow'
 import { ClaimSheet } from '~/components/ClaimSheet'
 import {
-  IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink,
+  IcoBack, IcoShare, IcoPin, IcoCal, IcoBell, IcoExtLink, IcoClock, IcoMic,
 } from '~/components/icons'
 import { CAT_LABEL } from '~/lib/labels'
 import { fmtTime, fmtDate, fmtCheckedDate } from '~/lib/dates'
 import { rruleRecurrenceLabel } from '~/lib/rrule'
-import { describeSchedule, type ScheduleRule } from '~/lib/schedule'
+import { describeSchedule, signupTimeToShow, splitHostNames, joinHostNames, type ScheduleRule } from '~/lib/schedule'
 import { fmtAddressCity } from '~/lib/venues'
 
 function IcoCheckCircle() {
@@ -249,6 +249,8 @@ function EventDetail() {
   const hasName    = Boolean(series.venue_name)
   const hasAddress = Boolean(series.venue_address)
   const hasCity    = Boolean(series.venue_city)
+  const signupTime = signupTimeToShow(series.schedule_rule_json)
+  const hostNames  = splitHostNames(series.host_names)
 
   return (
     <div className="wrap">
@@ -311,7 +313,7 @@ function EventDetail() {
           </button>
         </div>
 
-        {(hasName || hasAddress || hasCity) && (
+        {(hasName || hasAddress || hasCity || signupTime || hostNames.length > 0) && (
           <div className="det-facts">
             <div className="det-fact">
               <IcoPin />
@@ -324,6 +326,18 @@ function EventDetail() {
                 )}
               </span>
             </div>
+            {signupTime && (
+              <div className="det-fact">
+                <IcoClock />
+                <span>Sign-up {fmtTime(signupTime)}</span>
+              </div>
+            )}
+            {hostNames.length > 0 && (
+              <div className="det-fact">
+                <IcoMic />
+                <span>Hosted by {joinHostNames(hostNames)}</span>
+              </div>
+            )}
           </div>
         )}
 

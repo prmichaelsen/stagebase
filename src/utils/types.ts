@@ -58,6 +58,7 @@ export interface Series {
   source_url: string
   last_confirmed_at: number | null
   source_note: string | null
+  host_names?: string | null  // public host names, comma-separated
   created_at: number
   updated_at: number
   // Joined fields (optional — present when queried with venue join)

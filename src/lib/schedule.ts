@@ -365,3 +365,29 @@ export function rruleToScheduleRule(
     signupTime: startTime,
   }
 }
+
+/**
+ * Sign-up time to show on an event page, or null. Shown only when the rule
+ * records a sign-up time that differs from the start time: rules made from
+ * a bare start time carry signupTime equal to startTime, which is an
+ * unknown, not a fact.
+ */
+export function signupTimeToShow(ruleJson: string | null | undefined): string | null {
+  if (!ruleJson) return null
+  try {
+    const r = JSON.parse(ruleJson) as { startTime?: string; signupTime?: string }
+    if (r.signupTime && r.signupTime !== r.startTime) return r.signupTime
+  } catch { /* unreadable rule: show nothing */ }
+  return null
+}
+
+/** Split a comma-separated host_names value into trimmed names. */
+export function splitHostNames(raw: string | null | undefined): string[] {
+  return (raw ?? '').split(',').map(n => n.trim()).filter(Boolean)
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinHostNames(names: string[]): string {
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}

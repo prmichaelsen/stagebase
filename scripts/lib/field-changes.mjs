@@ -13,7 +13,7 @@
 
 import { todayPhoenix } from './schedule-drift.mjs'
 import {
-  parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, weeklyDates,
+  parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, ruleJsonWithSignupTime, weeklyDates,
   addDays, endTime,
 } from './schedule-change.mjs'
 
@@ -24,6 +24,12 @@ const VERDICT_WINDOW = 30 * 86400  // DEFAULT_WINDOW_SEC in src/lib/verdict.ts
 export function validateFields(f) {
   if (f.start_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.start_time)) {
     return '--start-time must be HH:MM (24-hour)'
+  }
+  if (f.signup_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.signup_time)) {
+    return '--signup-time must be HH:MM (24-hour)'
+  }
+  if (f.hosts != null && f.hosts.trim() !== '' && f.hosts.length > 200) {
+    return '--hosts must be 200 characters or fewer'
   }
   if (f.duration_min != null) {
     const n = Number(f.duration_min)
@@ -37,7 +43,7 @@ export function validateFields(f) {
 }
 
 /**
- * Apply field flags { category, name, tags, start_time, duration_min, rrule }
+ * Apply field flags { category, name, tags, start_time, signup_time, hosts, duration_min, rrule }
  * (null = unchanged). Returns a summary of what changed.
  */
 export function applyFieldChanges(db, id, f) {
@@ -61,14 +67,23 @@ export function applyFieldChanges(db, id, f) {
   if (f.start_time != null) copied.push(`start_time = ${esc(f.start_time)}`)
 
   const seriesSet = [...copied]
+  // --hosts "A, B": public host names; empty string clears them.
+  if (f.hosts != null) {
+    const names = f.hosts.split(',').map(n => n.trim()).filter(Boolean).join(', ')
+    seriesSet.push(`host_names = ${names ? esc(names) : 'NULL'}`)
+  }
   if (f.duration_min != null) seriesSet.push(`duration_min = ${duration}`)
   if (rrule != null) seriesSet.push(`rrule = ${esc(rrule)}`)
-  exec(`UPDATE series SET ${seriesSet.join(', ')}, updated_at = unixepoch() WHERE id = ${esc(id)};`)
+  exec(`UPDATE series SET ${[...seriesSet, 'updated_at = unixepoch()'].join(', ')} WHERE id = ${esc(id)};`)
 
   // series_schedule.rule_json drives the cron; keep it in step.
   let ruleJson = s.rule_json
   if (parsed && s.rule_json) ruleJson = weeklyRuleJson(s.rule_json, parsed, startTime)
   else if (f.start_time != null && s.rule_json) ruleJson = ruleJsonWithStartTime(s.rule_json, startTime) ?? s.rule_json
+  if (f.signup_time != null) {
+    if (!ruleJson) throw new Error(`Series ${id} has no series_schedule row to hold a sign-up time`)
+    ruleJson = ruleJsonWithSignupTime(ruleJson, f.signup_time) ?? ruleJson
+  }
   const scheduleUpdated = ruleJson !== s.rule_json
   if (scheduleUpdated) {
     exec(`UPDATE series_schedule SET rule_json = ${esc(ruleJson)} WHERE series_id = ${esc(id)};`)

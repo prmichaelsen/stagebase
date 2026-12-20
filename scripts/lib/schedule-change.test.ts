@@ -2,7 +2,7 @@
 // (code.stagebase-listings-schedule-change~3ba239b4).
 import { describe, it, expect } from 'vitest'
 import {
-  parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, weeklyDates,
+  parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, ruleJsonWithSignupTime, weeklyDates,
   endTime, urlGuardApplies,
 } from './schedule-change.mjs'
 import { validateFields } from './field-changes.mjs'
@@ -83,5 +83,29 @@ describe('validateFields', () => {
     expect(validateFields({ start_time: '7pm' })).toMatch(/HH:MM/)
     expect(validateFields({ duration_min: '0' })).toMatch(/duration/)
     expect(validateFields({ rrule: 'FREQ=DAILY' })).toMatch(/--rrule/)
+  })
+})
+
+describe('ruleJsonWithSignupTime', () => {
+  it('sets the sign-up time and leaves the start time', () => {
+    const r = JSON.stringify({ kind: 'weekly', everyWeeks: 1, days: [2], startDate: '2000-01-02', startTime: '19:30', signupTime: '19:30' })
+    const out = JSON.parse(ruleJsonWithSignupTime(r, '19:00')!)
+    expect(out.signupTime).toBe('19:00')
+    expect(out.startTime).toBe('19:30')
+  })
+  it('returns null for unreadable JSON', () => {
+    expect(ruleJsonWithSignupTime('not json', '19:00')).toBeNull()
+  })
+})
+
+describe('validateFields — signup time and hosts', () => {
+  it('accepts HH:MM and rejects other shapes', () => {
+    expect(validateFields({ signup_time: '19:00' })).toBeNull()
+    expect(validateFields({ signup_time: '7pm' })).toMatch(/--signup-time/)
+  })
+  it('accepts host names and an empty value, rejects over 200 characters', () => {
+    expect(validateFields({ hosts: 'Kris Kerb, Derek McDannald' })).toBeNull()
+    expect(validateFields({ hosts: '' })).toBeNull()
+    expect(validateFields({ hosts: 'x'.repeat(201) })).toMatch(/--hosts/)
   })
 })
