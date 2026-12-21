@@ -1,0 +1,429 @@
+/* mock-gallery.css — styles for <mock-gallery> web component */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ───── Gallery view ───── */
+
+.mg-gallery {
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  background: #0a0a0a;
+  min-height: 100vh;
+}
+
+.mg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-row-label {
+  font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #666;
+  font-weight: 600;
+}
+
+.mg-frames {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.mg-frame-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-frame-col-label {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  color: #555;
+}
+
+.mg-frame-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid #2a2a2a;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.mg-frame-wrap:hover {
+  border-color: #444;
+}
+
+.mg-frame-wrap iframe {
+  display: block;
+  border: none;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+/* Desktop frame: 1280×800 at 25% → 320×200 */
+.mg-frame-desktop {
+  width: 320px;
+  height: 200px;
+}
+.mg-frame-desktop iframe {
+  width: 1280px;
+  height: 800px;
+  transform: scale(0.25);
+}
+
+/* Mobile frame: 390×844 at 42% → 164×354 */
+.mg-frame-mobile {
+  width: 164px;
+  height: 354px;
+}
+.mg-frame-mobile iframe {
+  width: 390px;
+  height: 844px;
+  transform: scale(0.4206);
+}
+
+/* ───── Floating picker button ───── */
+
+.mg-pick-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.85);
+  z-index: 5;
+  transition: background 0.15s;
+  pointer-events: auto;
+  padding: 0;
+}
+
+.mg-pick-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ───── Picker dropdown ───── */
+
+.mg-picker {
+  position: absolute;
+  bottom: 46px;
+  right: 8px;
+  background: #1e1e1e;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  overflow: hidden;
+  z-index: 10;
+  min-width: 120px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.mg-picker-item {
+  padding: 9px 14px;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  color: #ccc;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mg-picker-item:hover {
+  background: #2a2a2a;
+  color: #fff;
+}
+
+.mg-picker-item.mg-active {
+  color: #fff;
+  font-weight: 600;
+  background: #252525;
+}
+
+/* ───── Full screen ───── */
+
+.mg-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+}
+
+.mg-fullscreen-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+/* Desktop with auto-collapse off: the panel stays open and the mock
+   narrows to the space beside it. Keep 220px in step with .mg-tab-panel. */
+.mg-fullscreen.mg-docked .mg-fullscreen-iframe {
+  width: calc(100% - 220px);
+}
+
+/* ───── Tucked tab trigger ───── */
+
+.mg-tab {
+  position: fixed;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+  width: 44px;
+  z-index: 110;
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.28s;
+}
+
+.mg-tab.tucked {
+  transform: translateX(60%);
+  opacity: 0.45;
+}
+
+.mg-tab.open {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.mg-tab-pill {
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #ccc;
+}
+
+/* ───── Navigation panel ───── */
+
+.mg-tab-panel {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 220px;
+  background: rgba(16, 16, 16, 0.97);
+  border-left: 1px solid #333;
+  z-index: 105;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+
+.mg-tab-panel.open {
+  transform: translateX(0);
+}
+
+.mg-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  color: #ddd;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 0.12s;
+}
+
+.mg-nav-btn:hover {
+  background: #333;
+  color: #fff;
+}
+
+.mg-var-label {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555;
+  padding: 4px 4px 2px;
+  margin-top: 4px;
+}
+
+.mg-var-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mg-var-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  color: #999;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.mg-var-item:hover {
+  background: #2a2a2a;
+  color: #eee;
+}
+
+.mg-var-item.active {
+  background: #2d2d2d;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ───── Auto-collapse toggle (side panel only) ───── */
+
+.mg-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px 8px 12px;
+  margin-bottom: 6px;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 8px;
+  color: #ddd;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-toggle-text { flex: 1; }
+
+/* The 44x44 hit area is the whole row; the track is drawn inside it. */
+.mg-toggle-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  margin-right: 4px;
+  border-radius: 13px;
+  background: #3a3a3a;
+  transition: background 0.15s;
+}
+
+.mg-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #bbb;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.mg-toggle[aria-checked="true"] .mg-toggle-track { background: #3d7a4f; }
+.mg-toggle[aria-checked="true"] .mg-toggle-knob {
+  transform: translateX(18px);
+  background: #fff;
+}
+
+.mg-toggle:focus-visible,
+.mg-nav-btn:focus-visible,
+.mg-var-item:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+
+/* Scrim and sheet handle exist only on phones. */
+.mg-scrim,
+.mg-sheet-handle { display: none; }
+
+/* ───── Phone: bottom sheet ─────
+   Breakpoint: 640px and narrower. Keep in step with the matchMedia query
+   in mock-gallery.js and the breakpoint stated in MOCK-GALLERY.md. */
+
+@media (max-width: 640px) {
+  .mg-toggle { display: none; }
+
+  .mg-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 104;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s;
+  }
+
+  .mg-scrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mg-tab-panel {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 70vh;
+    max-height: 70dvh;
+    border-left: none;
+    border-top: 1px solid #333;
+    border-radius: 16px 16px 0 0;
+    padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    transform: translateY(100%);
+    overscroll-behavior: contain;
+  }
+
+  .mg-tab-panel.open { transform: translateY(0); }
+
+  .mg-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    height: 44px;
+    margin: 0 -16px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .mg-sheet-handle span {
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: #555;
+  }
+
+  /* While the sheet is open it, and the scrim, are the way out. */
+  .mg-tab.open {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
