@@ -61,7 +61,34 @@ export function SkippedEventCard({ event, variant }: { event: Event; variant: Sk
     )
   }
 
-  const strip = variant === 'strip-back' ? 'sk-strip sk-strip--up' : 'sk-strip'
+  const inFlow = variant === 'strip-back'
+  const stripEl = (
+    <div className={inFlow ? 'sk-strip sk-strip--flow' : 'sk-strip'}>
+      <b>Skipped</b>
+      {note && <span>{note}</span>}
+    </div>
+  )
+  const top = (
+    <>
+      <div className="r1">
+        <span className="tm">
+          <span className="time">{hm}</span>
+          {ap && <small className="ap">{ap}</small>}
+        </span>
+        <span className="cat">{CAT_LABEL[event.category] ?? event.category}</span>
+      </div>
+      <h3>{event.name}</h3>
+    </>
+  )
+  const bottom = (
+    <>
+      <Where event={event} />
+      <div className="r3">
+        <div className="tags">{event.tags.map(t => <span key={t}>{t}</span>)}</div>
+        <span className="status"><IcoSkipped />Skipped</span>
+      </div>
+    </>
+  )
   return (
     <article
       className={`card sk sk-card sk-card--${variant}`}
@@ -74,26 +101,21 @@ export function SkippedEventCard({ event, variant }: { event: Event; variant: Sk
       }}
       style={detailPath ? { cursor: 'pointer' } : undefined}
     >
-      <div className="faded">
-        <div className="r1">
-          <span className="tm">
-            <span className="time">{hm}</span>
-            {ap && <small className="ap">{ap}</small>}
-          </span>
-          <span className="cat">{CAT_LABEL[event.category] ?? event.category}</span>
-        </div>
-        <h3>{event.name}</h3>
-        <Where event={event} />
-        <div className="r3">
-          <div className="tags">{event.tags.map(t => <span key={t}>{t}</span>)}</div>
-          <span className="status"><IcoSkipped />Skipped</span>
-        </div>
-      </div>
-      <div className={strip}>
-        <b>Skipped</b>
-        {note && <span>{note}</span>}
-      </div>
-      {variant === 'strip-back' && back && <p className="sk-back">{back}</p>}
+      {inFlow ? (
+        // T2: the strip sits in the flow between the name and the venue, so it
+        // covers nothing, and the return date goes right under it.
+        <>
+          <div className="faded">{top}</div>
+          {stripEl}
+          {back && <p className="sk-back">{back}</p>}
+          <div className="faded">{bottom}</div>
+        </>
+      ) : (
+        <>
+          <div className="faded">{top}{bottom}</div>
+          {stripEl}
+        </>
+      )}
       <DetailsChip path={detailPath} />
     </article>
   )

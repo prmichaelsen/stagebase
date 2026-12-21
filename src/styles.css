@@ -1666,14 +1666,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   background: var(--ink1); color: var(--on1); box-shadow: 0 4px 0 var(--ink3);
   pointer-events: none;
 }
-.sk-strip--up { top: 22% }
 .sk-strip b { display: block; font: 400 36px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase }
 .sk-strip span { display: block; margin-top: 4px; font: 800 14px var(--font-body); letter-spacing: .14em; text-transform: uppercase }
+.sk-strip--flow {
+  position: relative; top: auto; left: -8%; width: 116%; margin: 18px 0 8px;
+  transform: rotate(-3deg); padding: 8px 0 7px; z-index: 1;
+}
+.sk-strip--flow b { font-size: 32px }
+.sk-strip--flow span { font-size: 13px }
 .sk-back {
-  margin: 56px 0 0; font: 400 26px/1 var(--font-display); letter-spacing: .02em;
+  margin: 12px 0 14px; font: 400 26px/1 var(--font-display); letter-spacing: .02em;
   text-transform: uppercase; color: var(--ink3);
 }
-.sk-card--strip-back { min-height: 340px }
+.sk-card--strip-back { min-height: 0 }
 .sk-card .src-line { margin-top: 10px }
 .sk2 { border-bottom: 3px solid var(--ink1); min-width: 0; max-width: 100%; box-sizing: border-box }
 .sk2 summary {
