@@ -4,7 +4,7 @@
 
 import type { Event, EventForChat, Series, SeriesForChat, Venue } from './types'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
-import { NOT_SKIPPED_SQL } from '../lib/skipped'
+import { NOT_SKIPPED_SQL, SKIPPED_COLUMNS_SQL, skippedFields } from '../lib/skipped'
 
 type EventRow = Omit<Event, 'tags'> & { tags: string }
 type SeriesRow = Omit<Series, 'tags'> & { tags: string }
@@ -72,6 +72,8 @@ export async function listEvents(
     status?: string
     q?: string
     limit?: number
+    /** Keep dates a series skipped, marked with skipped/skipped_note/next_date. Default: hidden. */
+    includeSkipped?: boolean
   } = {},
 ): Promise<Event[]> {
   let sql = `
@@ -81,11 +83,12 @@ export async function listEvents(
            v.city  AS venue_city,
            v.lat   AS venue_lat,
            v.lng   AS venue_lng,
-           s.description AS series_description
+           s.description AS series_description,
+           ${SKIPPED_COLUMNS_SQL}
     FROM events e
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
-    WHERE 1=1 ${NOT_SKIPPED_SQL}
+    WHERE 1=1 ${opts.includeSkipped ? '' : NOT_SKIPPED_SQL}
   `
   const params: (string | number)[] = []
 
@@ -110,6 +113,7 @@ export async function listEvents(
     venue_name: string; venue_address: string | null
     venue_city: string; venue_lat: number | null; venue_lng: number | null
     series_description: string | null
+    is_skipped: number; skipped_note: string | null; next_date: string | null
   }
   const { results } = await db.prepare(sql).bind(...params).all<EventWithJoins>()
   return results.map(r => ({
@@ -120,6 +124,7 @@ export async function listEvents(
     venue_lat: r.venue_lat,
     venue_lng: r.venue_lng,
     series_description: r.series_description,
+    ...skippedFields(r),
   }))
 }
 
@@ -183,11 +188,13 @@ export async function getEvent(db: D1Database, id: string): Promise<Event | null
   type EventWithJoins = EventRow & {
     venue_name: string; venue_address: string | null
     venue_city: string; series_description: string | null
+    is_skipped: number; skipped_note: string | null; next_date: string | null
   }
   const row = await db.prepare(`
     SELECT e.*,
            v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
-           s.description AS series_description
+           s.description AS series_description,
+           ${SKIPPED_COLUMNS_SQL}
     FROM events e
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
@@ -200,6 +207,7 @@ export async function getEvent(db: D1Database, id: string): Promise<Event | null
     venue_address: row.venue_address,
     venue_city: row.venue_city,
     series_description: row.series_description,
+    ...skippedFields(row),
   }
 }
 
@@ -277,20 +285,23 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
 export async function getEventsForDate(
   db: D1Database,
   date: string,
+  opts: { includeSkipped?: boolean } = {},
 ): Promise<Event[]> {
   type EventWithJoins = EventRow & {
     venue_name: string; venue_address: string | null
     venue_city: string; series_description: string | null
+    is_skipped: number; skipped_note: string | null; next_date: string | null
   }
   const { results } = await db.prepare(`
     SELECT e.*,
            v.name AS venue_name, v.address AS venue_address,
-           v.city AS venue_city, s.description AS series_description
+           v.city AS venue_city, s.description AS series_description,
+           ${SKIPPED_COLUMNS_SQL}
     FROM events e
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
     WHERE e.date = ?
-    ${NOT_SKIPPED_SQL}
+    ${opts.includeSkipped ? '' : NOT_SKIPPED_SQL}
     ORDER BY e.start_time ASC
   `).bind(date).all<EventWithJoins>()
   return results.map(r => ({
@@ -299,6 +310,7 @@ export async function getEventsForDate(
     venue_address: r.venue_address,
     venue_city: r.venue_city,
     series_description: r.series_description,
+    ...skippedFields(r),
   }))
 }
 

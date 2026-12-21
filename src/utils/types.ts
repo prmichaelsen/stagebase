@@ -92,6 +92,10 @@ export interface Event {
   venue_lat?: number | null
   venue_lng?: number | null
   series_description?: string | null
+  // Set by the events queries: the series skipped this date (e.g. a holiday break).
+  skipped?: boolean
+  skipped_note?: string | null  // public reason, e.g. "Holiday break"
+  next_date?: string | null     // next non-skipped date of the series (YYYY-MM-DD), skipped dates only
 }
 
 /** Lightweight event shape for AI chat context. */

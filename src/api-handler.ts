@@ -436,8 +436,9 @@ export async function handleApi(
     const q         = url.searchParams.get('q') ?? undefined
     const lim       = url.searchParams.get('limit')
     const limit     = lim ? parseInt(lim, 10) : 100
+    const includeSkipped = url.searchParams.get('include_skipped') === '1'
     try {
-      const events = await listEvents(env.DB, { category, date, date_from, date_to, venue_id, q, limit })
+      const events = await listEvents(env.DB, { category, date, date_from, date_to, venue_id, q, limit, includeSkipped })
       return json(events, 200, readHeaders())
     } catch (e) { console.error('[api/events]', e); return err('Internal error', 500) }
   }
