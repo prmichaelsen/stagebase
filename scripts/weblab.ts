@@ -38,6 +38,9 @@
  * Manual ramp:
  *   ramp set <key> <bp>   (0–10000 basis points)
  *
+ * Launch one treatment to everyone (visitors not otherwise assigned get it):
+ *   default set <key> <treatment>
+ *
  * Env vars required: CLOUDFLARE_API_TOKEN
  * Optional:          CLOUDFLARE_ACCOUNT_ID (defaults to stagebase account)
  */
@@ -138,7 +141,10 @@ Scheduled rollout:
   rollout status  [key]
 
 Manual ramp:
-  ramp set <key> <bp>   (0–10000 basis points)`)
+  ramp set <key> <bp>   (0–10000 basis points)
+
+Launch one treatment to everyone:
+  default set <key> <treatment>`)
   process.exit(1)
 }
 
@@ -414,6 +420,22 @@ async function cmdRolloutStatus(key?: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Default treatment (launch one treatment to everyone)
+// ---------------------------------------------------------------------------
+
+async function cmdDefaultSet(key: string, treatment: string): Promise<void> {
+  const known = await queryRemote(
+    'SELECT treatment_key FROM weblab_treatments WHERE feature_key=? AND treatment_key=?', [key, treatment])
+  if (known.length === 0 && treatment !== 'control') throw new Error(`default: ${key} has no treatment '${treatment}'`)
+  const before = await queryRemote('SELECT default_treatment FROM weblab_features WHERE feature_key=?', [key])
+  if (before.length === 0) throw new Error(`unknown feature: ${key}`)
+  const old_ = String((before[0] as Record<string, unknown>).default_treatment ?? '')
+  await execRemote(`UPDATE weblab_features SET default_treatment=?, updated_at=? WHERE feature_key=?`, [treatment, isoNow(), key])
+  await emitAudit(key, 'admin-script', 'default_treatment', old_, treatment)
+  console.log(`[weblab] default set: ${key} → ${treatment} (was ${old_})`)
+}
+
+// ---------------------------------------------------------------------------
 // Ramp
 // ---------------------------------------------------------------------------
 
@@ -481,6 +503,12 @@ switch (cmd) {
     else if (sub === 'launch' && argv[2]) await cmdRolloutLaunch(argv[2])
     else if (sub === 'reset' && argv[2]) await cmdRolloutReset(argv[2])
     else if (sub === 'status') await cmdRolloutStatus(argv[2])
+    else usage()
+    break
+  }
+
+  case 'default': {
+    if (argv[1] === 'set' && argv.length >= 4) await cmdDefaultSet(argv[2], argv[3])
     else usage()
     break
   }

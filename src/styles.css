@@ -1675,7 +1675,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .sk-strip--flow b { font-size: 32px }
 .sk-strip--flow span { font-size: 13px }
 .sk-back {
-  margin: 12px 0 14px; font: 400 26px/1 var(--font-display); letter-spacing: .02em;
+  margin: 16px 0 14px; font: 400 26px/1 var(--font-display); letter-spacing: .02em;
   text-transform: uppercase; color: var(--ink3);
 }
 .sk-card--strip-back { min-height: 0 }
