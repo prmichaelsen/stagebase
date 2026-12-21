@@ -12,6 +12,7 @@
 import { afterAll, beforeAll, describe, it, expect } from 'vitest'
 import { d1Exec, d1Query, ensureLocalSchema, runListings, runListingsArgs } from './lib/local-d1'
 import { todayPhoenix } from './lib/schedule-drift.mjs'
+import { NOT_SKIPPED_SQL } from '../src/lib/skipped'
 
 beforeAll(ensureLocalSchema, 300_000)
 
@@ -269,5 +270,78 @@ describe('listings.mjs: series update --rrule and --browser-verified', () => {
     ]))
     const [c] = await d1Query(`SELECT browser_verified FROM listing_checks WHERE id = '${out.check_id}'`)
     expect(c.browser_verified).toBe(0)
+  })
+})
+
+// ── series skip-date / unskip-date ──────────────────────────────────────────
+
+describe('listings.mjs: series skip-date and unskip-date', () => {
+  const OTHER = 'evt_s_test_sched_x9q_2099-01-21'
+  beforeAll(async () => {
+    await seedSchedule()
+    await d1Exec(
+      `INSERT OR REPLACE INTO events (id, series_id, venue_id, name, category, tags, date, ` +
+      `start_time, end_time, status, source, source_url) VALUES ('${OTHER}', '${SCH_SERIES}', ` +
+      `'${TEST_VENUE}', 'Test Sunday Mic', 'music_mic', '[]', '2099-01-21', '20:00', '22:00', ` +
+      `'likely', 'generator', 'https://example.com/sun')`,
+    )
+  })
+  afterAll(async () => {
+    await d1Exec(`DELETE FROM occurrence_exceptions WHERE series_id = '${SCH_SERIES}'`)
+    await cleanSchedule()
+  })
+
+  const skip = (date: string, note = 'Holiday break') =>
+    runListingsArgs(['series', 'skip-date', '--id', SCH_SERIES, '--date', date, '--note', note])
+  const feed = () => d1Query(
+    `SELECT e.id FROM events e WHERE e.series_id = '${SCH_SERIES}' AND e.status != 'cancelled' ` +
+    `${NOT_SKIPPED_SQL} ORDER BY e.date`)
+
+  it('writes a skipped row with the note and does not cancel the event', async () => {
+    const out = JSON.parse(await skip('2099-01-07'))
+    expect(out.skipped).toBe(true)
+    const [x] = await d1Query(
+      `SELECT status, note FROM occurrence_exceptions WHERE series_id = '${SCH_SERIES}' AND date = '2099-01-07'`)
+    expect(x).toEqual({ status: 'skipped', note: 'Holiday break' })
+    const [e] = await d1Query(`SELECT status FROM events WHERE id = '${SCH_WED}'`)
+    expect(e.status).toBe('unverified')
+  })
+
+  it('hides the skipped date from feeds and leaves other dates and the series alone', async () => {
+    const ids = (await feed()).map(r => r.id)
+    expect(ids).not.toContain(SCH_WED)
+    expect(ids).toContain(SCH_WED_REF)
+    expect(ids).toContain(OTHER)
+    const [s] = await d1Query(`SELECT status FROM series WHERE id = '${SCH_SERIES}'`)
+    expect(s.status).toBe('active')
+  })
+
+  it('is safe to run twice and updates the note', async () => {
+    await skip('2099-01-07', 'Closed for the holiday.')
+    const rows = await d1Query(
+      `SELECT note FROM occurrence_exceptions WHERE series_id = '${SCH_SERIES}' AND date = '2099-01-07'`)
+    expect(rows).toEqual([{ note: 'Closed for the holiday.' }])
+  })
+
+  it('refuses a past date, a bad date, a missing note and an unknown series', async () => {
+    await expect(skip('2020-01-01')).rejects.toThrow(/in the past/)
+    await expect(skip('2099-13-45')).rejects.toThrow(/not a real date|YYYY-MM-DD/)
+    await expect(runListingsArgs(['series', 'skip-date', '--id', SCH_SERIES, '--date', '2099-02-04']))
+      .rejects.toThrow(/--note is required/)
+    await expect(runListingsArgs(['series', 'skip-date', '--id', 's_nope_x9q', '--date', '2099-02-04', '--note', 'x']))
+      .rejects.toThrow(/Series not found/)
+  })
+
+  it('refuses an aggregator --source-url', async () => {
+    await expect(runListingsArgs(['series', 'skip-date', '--id', SCH_SERIES, '--date', '2099-02-04',
+      '--note', 'x', '--source-url', 'https://badslava.com/foo'])).rejects.toThrow(/aggregator/)
+  })
+
+  it('unskip-date removes the skip row and the date is back in the feed', async () => {
+    const out = JSON.parse(await runListingsArgs(['series', 'unskip-date', '--id', SCH_SERIES, '--date', '2099-01-07']))
+    expect(out.unskipped).toBe(true)
+    expect((await feed()).map(r => r.id)).toContain(SCH_WED)
+    await expect(runListingsArgs(['series', 'unskip-date', '--id', SCH_SERIES, '--date', '2099-01-07']))
+      .rejects.toThrow(/No skip on record/)
   })
 })

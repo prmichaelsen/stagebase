@@ -28,6 +28,7 @@ import puppeteer from '@cloudflare/puppeteer'
 import { renderHomeCard, renderEventCard, renderDailyCard, type DailyCardEvent } from './og-render'
 import { renderEventSquareCard, type EventSquareCardData } from './og-render-square'
 import { todayPhoenix } from './utils/event-generator'
+import { NOT_SKIPPED_SQL } from './lib/skipped'
 
 const SITE_ORIGIN = 'https://stagebase.app'
 const KV_OG_TTL_S = 30 * 24 * 3600 // 30 days
@@ -125,10 +126,10 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
         FROM series s
         JOIN venues v ON v.id = s.venue_id
         LEFT JOIN (
-          SELECT series_id, MIN(date) AS date
-          FROM events
-          WHERE date >= ? AND status != 'cancelled'
-          GROUP BY series_id
+          SELECT e.series_id, MIN(e.date) AS date
+          FROM events e
+          WHERE e.date >= ? AND e.status != 'cancelled' ${NOT_SKIPPED_SQL}
+          GROUP BY e.series_id
         ) e ON e.series_id = s.id
         WHERE s.id = ?
       `)
@@ -170,7 +171,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
         SELECT e.name, e.start_time, e.category, v.name AS venue_name
         FROM events e
         JOIN venues v ON v.id = e.venue_id
-        WHERE e.date = ? AND e.status != 'cancelled'
+        WHERE e.date = ? AND e.status != 'cancelled' ${NOT_SKIPPED_SQL}
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 8
       `)
@@ -203,7 +204,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
         FROM events e
         JOIN venues v ON v.id = e.venue_id
         LEFT JOIN series s ON s.id = e.series_id
-        WHERE e.date = ? AND e.status IN ('confirmed', 'likely')
+        WHERE e.date = ? AND e.status IN ('confirmed', 'likely') ${NOT_SKIPPED_SQL}
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 1 OFFSET ?
       `)

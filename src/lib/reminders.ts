@@ -8,6 +8,7 @@
 
 import { sendEmail, sendSms } from './mandrill'
 import { fmtTime } from './dates'
+import { NOT_SKIPPED_SQL } from './skipped'
 import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -209,6 +210,7 @@ export async function runReminderSweep(env: Env): Promise<void> {
     JOIN events e ON e.series_id = r.series_id
       AND e.date = ?
       AND e.status != 'cancelled'
+      ${NOT_SKIPPED_SQL}
     -- Match: specific occurrence OR recurring (occurrence_date IS NULL)
     WHERE (r.occurrence_date = ? OR r.occurrence_date IS NULL)
     AND r.unsubscribed_at IS NULL
@@ -611,6 +613,7 @@ export async function runWeeklyRoundupSweep(env: Env): Promise<void> {
     JOIN venues v ON v.id = s.venue_id
     WHERE e.date >= ? AND e.date <= ?
       AND e.status != 'cancelled'
+      ${NOT_SKIPPED_SQL}
     ORDER BY e.date ASC, e.start_time ASC NULLS LAST
   `).bind(weekStart, weekEnd).all<RoundupEvent>()
 

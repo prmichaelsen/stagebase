@@ -25,6 +25,19 @@
  *                              adds within 90 days. --start-time and
  *                              --duration-min also recompute events.end_time.
  *   series promote             Promote a verified series from pending → active
+ *   series skip-date           Cancel ONE date of a recurring series (venue
+ *                              closed that night): --id --date YYYY-MM-DD
+ *                              --note "<public sentence>" [--source-url <u>
+ *                              --browser-verified] [--checked-by <name>].
+ *                              Writes an occurrence_exceptions 'skipped' row
+ *                              with the note (the same row a host's skip
+ *                              writes). The event is not cancelled: feeds
+ *                              hide the date, the series page lists it as
+ *                              "skipped · <note>", and the cron never
+ *                              regenerates it. Reminder subscribers are
+ *                              notified. The rest of the series is
+ *                              untouched. Past dates are refused.
+ *   series unskip-date         Undo a skip: --id --date.
  *   drift-check [--fix]        Find (and optionally fix) future events whose
  *                              copied fields disagree with their series;
  *                              also reports rrule vs series_schedule
@@ -79,6 +92,7 @@ import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
 import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule-drift.mjs'
 import { urlGuardApplies } from './lib/schedule-change.mjs'
 import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
+import { skipDate, unskipDate } from './lib/skip-date.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
@@ -607,6 +621,45 @@ function cmdSeriesPromote(argv) {
   }))
 }
 
+// ── series skip-date / unskip-date ────────────────────────────────────────
+// Cancel one date of a recurring series. See scripts/lib/skip-date.mjs.
+// --source-url is optional; when given it is held to the same guards as
+// record-check (primary source, HTTP 2xx unless --browser-verified).
+
+async function cmdSkipDate(argv) {
+  const id = getArg(argv, '--id')
+  const date = getArg(argv, '--date')
+  const note = getArg(argv, '--note')
+  const sourceUrl = getArg(argv, '--source-url')
+  const checkedBy = getArg(argv, '--checked-by') ?? 'stagebase-validator'
+  if (!id) { console.error('--id is required'); process.exit(1) }
+  if (sourceUrl) {
+    if (isAggregatorUrl(sourceUrl)) {
+      console.error(`--source-url must be a primary source, not an aggregator (${parseDomain(sourceUrl)}).`)
+      process.exit(1)
+    }
+    if (urlGuardApplies('confirmed', argv.includes('--browser-verified')) && !fetchUrl2xx(sourceUrl)) {
+      console.error(`--source-url did not return HTTP 2xx: ${sourceUrl}\nIf it loads in a browser, re-run with --browser-verified.`)
+      process.exit(1)
+    }
+  }
+  let result
+  try {
+    result = skipDate({ query, exec, esc }, { id, date, note, createdBy: checkedBy, today: todayPhoenix() })
+  } catch (e) { console.error(e.message); process.exit(1) }
+  if (sourceUrl) result.source_url = sourceUrl
+  console.log(JSON.stringify(result))
+  await notifyChange(id, date, 'skipped', note)
+}
+
+function cmdUnskipDate(argv) {
+  const id = getArg(argv, '--id')
+  if (!id) { console.error('--id is required'); process.exit(1) }
+  try {
+    console.log(JSON.stringify(unskipDate({ query, exec, esc }, { id, date: getArg(argv, '--date') })))
+  } catch (e) { console.error(e.message); process.exit(1) }
+}
+
 // ── drift-check ───────────────────────────────────────────────────────────
 // Three report-only checks on future events, plus an optional field fix:
 //   events              future events whose copied fields (name, category,
@@ -841,6 +894,9 @@ const USAGE = [
   '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
   '  series promote --id <id>',
+  '  series skip-date --id <id> --date YYYY-MM-DD --note "<public sentence>"',
+  '                   [--source-url <u> [--browser-verified]] [--checked-by <name>]',
+  '  series unskip-date --id <id> --date YYYY-MM-DD',
   '  drift-check [--fix]',
   '  reapply-verdicts [--force]',
 ].join('\n')
@@ -868,6 +924,8 @@ if (sub === 'list') {
   if (sub2 === 'list') cmdList(args.slice(2))
   else if (sub2 === 'update') cmdRecordCheck(args.slice(2))
   else if (sub2 === 'promote') cmdSeriesPromote(args.slice(2))
+  else if (sub2 === 'skip-date') await cmdSkipDate(args.slice(2))
+  else if (sub2 === 'unskip-date') cmdUnskipDate(args.slice(2))
   else { console.error(`Unknown series subcommand: ${sub2}`); process.exit(1) }
 } else if (sub.endsWith('.json') || sub.includes('/')) {
   // Shorthand: node scripts/listings.mjs <file.json> → propose

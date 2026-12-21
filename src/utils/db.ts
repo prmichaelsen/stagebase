@@ -4,6 +4,7 @@
 
 import type { Event, EventForChat, Series, SeriesForChat, Venue } from './types'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
+import { NOT_SKIPPED_SQL } from '../lib/skipped'
 
 type EventRow = Omit<Event, 'tags'> & { tags: string }
 type SeriesRow = Omit<Series, 'tags'> & { tags: string }
@@ -84,7 +85,7 @@ export async function listEvents(
     FROM events e
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
-    WHERE 1=1
+    WHERE 1=1 ${NOT_SKIPPED_SQL}
   `
   const params: (string | number)[] = []
 
@@ -209,12 +210,13 @@ export async function categoryCounts(
   const today = todayPhoenix()
   const twoWeeks = phoenixDatePlusDays(14)
   const { results } = await db.prepare(`
-    SELECT category, COUNT(*) AS count
-    FROM events
-    WHERE status != 'cancelled'
-    AND date >= ?
-    AND date <= ?
-    GROUP BY category
+    SELECT e.category, COUNT(*) AS count
+    FROM events e
+    WHERE e.status != 'cancelled'
+    AND e.date >= ?
+    AND e.date <= ?
+    ${NOT_SKIPPED_SQL}
+    GROUP BY e.category
     ORDER BY count DESC
   `).bind(today, twoWeeks).all<{ category: string; count: number }>()
   return results
@@ -246,6 +248,7 @@ export async function listEventsForChat(db: D1Database): Promise<EventForChat[]>
     WHERE e.status != 'cancelled'
     AND e.date >= ?
     AND e.date <= ?
+    ${NOT_SKIPPED_SQL}
     ORDER BY e.date ASC, e.start_time ASC
     LIMIT 300
   `).bind(today, twoWeeks).all<Row>()
@@ -287,6 +290,7 @@ export async function getEventsForDate(
     JOIN venues v ON v.id = e.venue_id
     LEFT JOIN series s ON s.id = e.series_id
     WHERE e.date = ?
+    ${NOT_SKIPPED_SQL}
     ORDER BY e.start_time ASC
   `).bind(date).all<EventWithJoins>()
   return results.map(r => ({

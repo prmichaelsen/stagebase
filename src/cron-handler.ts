@@ -23,6 +23,7 @@ import { eventId } from './utils/nanoid'
 import { runHostCheckinSweep } from './lib/host-checkins'
 import { bskyCreateSession, bskyUploadBlob, bskyCreatePost, buildBskyPost } from './lib/bsky'
 import { statusFromVerdict, DEFAULT_WINDOW_SEC } from './lib/verdict'
+import { NOT_SKIPPED_SQL } from './lib/skipped'
 
 export interface BskyDailyResult {
   postUris?: string[]
@@ -340,7 +341,7 @@ export async function runBskyDailyPost(
         FROM events e
         JOIN venues v ON v.id = e.venue_id
         LEFT JOIN series s ON s.id = e.series_id
-        WHERE e.date = ? AND e.status IN ('confirmed', 'likely')
+        WHERE e.date = ? AND e.status IN ('confirmed', 'likely') ${NOT_SKIPPED_SQL}
         ORDER BY e.start_time ASC NULLS LAST
         LIMIT 8
       `)
