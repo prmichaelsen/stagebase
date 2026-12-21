@@ -246,6 +246,7 @@ export async function writeExposure(
 export const FEATURE_KEYS_FOR_CLIENT = [
   'stagebase-by-venue',
   'stagebase-distance',
+  'stagebase-skipped-events',
 ] as const satisfies readonly string[]
 
 export interface ClientBundleContext {

@@ -1653,3 +1653,53 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
   display: flex; align-items: center; gap: 3px;
 }
 .bv-btn-details svg { width: 12px; height: 12px }
+
+/* ── Skipped event (weblab stagebase-skipped-events) ─────────────────────────
+   A date a series skipped, kept on the events page with a SKIPPED mark. */
+.card.sk .faded { opacity: .5; filter: grayscale(.6) }
+.card.sk .status { color: var(--ink3) }
+.card.sk .status svg { width: 15px; height: 15px }
+.sk-card { min-height: 300px }
+.sk-strip {
+  position: absolute; left: -10%; width: 120%; top: 40%; z-index: 3;
+  transform: rotate(-7deg); text-align: center; padding: 10px 0 9px;
+  background: var(--ink1); color: var(--on1); box-shadow: 0 4px 0 var(--ink3);
+  pointer-events: none;
+}
+.sk-strip--up { top: 22% }
+.sk-strip b { display: block; font: 400 36px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase }
+.sk-strip span { display: block; margin-top: 4px; font: 800 14px var(--font-body); letter-spacing: .14em; text-transform: uppercase }
+.sk-back {
+  margin: 56px 0 0; font: 400 26px/1 var(--font-display); letter-spacing: .02em;
+  text-transform: uppercase; color: var(--ink3);
+}
+.sk-card--strip-back { min-height: 340px }
+.sk-card .src-line { margin-top: 10px }
+.sk2 { border-bottom: 3px solid var(--ink1); min-width: 0; max-width: 100%; box-sizing: border-box }
+.sk2 summary {
+  list-style: none; display: flex; align-items: center; gap: 10px; min-height: 60px;
+  padding: 8px 16px; cursor: pointer;
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--tint) 8px 10px);
+}
+.sk2 summary::-webkit-details-marker { display: none }
+.sk2 .sk2-t {
+  font: 400 22px var(--font-display); text-decoration: line-through; text-decoration-thickness: 3px;
+  color: var(--muted); white-space: nowrap;
+}
+.sk2 .sk2-t small { font-size: 14px; margin-left: 3px }
+.sk2 .sk2-n {
+  flex: 1; min-width: 0; font: 400 15px/1.05 var(--font-display); text-transform: uppercase;
+  color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sk2 .sk2-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px;
+  background: var(--ink1); color: var(--on1); font: 800 12px var(--font-body);
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.sk2 .sk2-chip svg { width: 14px; height: 14px }
+.sk2 .sk2-ch { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center }
+.sk2 .sk2-ch svg { width: 20px; height: 20px; transition: transform .15s }
+.sk2[open] .sk2-ch svg { transform: rotate(180deg) }
+.sk2 .sk2-body { padding: 6px 16px 16px; font-weight: 600; font-size: 16px }
+.sk2 .sk2-body p { margin: 4px 0 }
+.sk2 .sk2-body .why { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; color: var(--ink3) }

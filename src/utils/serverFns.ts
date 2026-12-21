@@ -25,7 +25,7 @@ export const getHomeDataFn = createServerFn({ method: 'GET' })
     const today = todayPhoenix()
     const sixtyDays = phoenixDatePlusDays(60)
     const [events, cats, series] = await Promise.all([
-      listEvents(env.DB, { date_from: today, date_to: sixtyDays, limit: 500 }),
+      listEvents(env.DB, { date_from: today, date_to: sixtyDays, limit: 500, includeSkipped: true }),
       categoryCounts(env.DB),
       listSeries(env.DB),
     ])
@@ -304,7 +304,7 @@ export const getEventsByDateFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<{ events: Event[] }> => {
     const env = globalThis.__env__
     if (!env) throw new Error('No env')
-    const events = await getEventsForDate(env.DB, data.date)
+    const events = await getEventsForDate(env.DB, data.date, { includeSkipped: true })
     return { events }
   })
 

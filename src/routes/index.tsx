@@ -32,6 +32,8 @@ import {
   type VenueCoord,
 } from '../lib/drive-time-cache'
 import { useWeblab } from '../useWeblab'
+import { SkippedEventCard } from '../components/SkippedEventCard'
+import { SKIPPED_EVENTS_FLAG, skippedVariant, mergeSkipped } from '../lib/skipped-chrome'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -230,7 +232,12 @@ function EmptyDay({
 // ── Home ─────────────────────────────────────────────────────────────────────
 
 function Home() {
-  const { events, cats, series, smsEnabled } = Route.useLoaderData()
+  const { events: loadedEvents, cats, series, smsEnabled } = Route.useLoaderData()
+  // The loader keeps dates a series skipped. `events` is the live list that
+  // every count, dot, search and next-day chip uses; skipped dates are shown
+  // only in the day list, and only under a stagebase-skipped-events treatment.
+  const events = useMemo(() => loadedEvents.filter(e => !e.skipped), [loadedEvents])
+  const skippedEvents = useMemo(() => loadedEvents.filter(e => e.skipped), [loadedEvents])
   const { date: urlDate } = Route.useSearch()
   const today = todayPhoenix()
 
@@ -262,6 +269,8 @@ function Home() {
   // Distance feature (behind weblab stagebase-distance)
   const { treatment: distanceTreatment } = useWeblab('stagebase-distance')
   const distanceEnabled = distanceTreatment === 'T1'
+  const { treatment: skippedTreatment } = useWeblab(SKIPPED_EVENTS_FLAG)
+  const skippedLook = skippedVariant(skippedTreatment)
   const [userLoc, setUserLoc] = useState<UserLocation | null>(null)
   const [locationSheetOpen, setLocationSheetOpen] = useState(false)
   // Drive times keyed by venue_id (minutes). Populated after Mapbox Matrix call.
@@ -425,7 +434,7 @@ function Home() {
 
   // Events for the selected date: use extraEvents for past dates, the loaded window otherwise.
   const eventsForSelectedDate = useMemo(
-    () => isPastDate ? extraEvents : events.filter(e => e.date === selectedDate),
+    () => isPastDate ? extraEvents.filter(e => !e.skipped) : events.filter(e => e.date === selectedDate),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isPastDate, extraEvents, events, selectedDate],
   )
@@ -433,6 +442,12 @@ function Home() {
   const filtered = eventsForSelectedDate
     .filter(e => matchesCat(e) && matchesStatus(e))
     .sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? ''))
+
+  // Skipped dates of the selected day, shown only when a treatment has a look for them.
+  const skippedForDay = skippedLook && !searching
+    ? (isPastDate ? extraEvents : skippedEvents).filter(e => e.skipped && e.date === selectedDate && matchesCat(e))
+    : []
+  const shown = mergeSkipped(filtered, skippedForDay)
 
   const searchResults = searching
     ? events
@@ -603,7 +618,7 @@ function Home() {
       {searching && searchResults.length === 0 && (
         <p className="empty">No results for &ldquo;{q}&rdquo;</p>
       )}
-      {!searching && filtered.length === 0 && (
+      {!searching && shown.length === 0 && (
         <EmptyDay
           dayLabel={dayLabel}
           events={visibleEvents}
@@ -613,7 +628,7 @@ function Home() {
           isPast={isPastDate}
         />
       )}
-      {(searching ? searchResults.length > 0 : filtered.length > 0) && (
+      {(searching ? searchResults.length > 0 : shown.length > 0) && (
         <main className="grid">
           {searching
             ? Object.entries(searchByDate).map(([date, dayEvts]) => (
@@ -632,7 +647,9 @@ function Home() {
                   ))}
                 </Fragment>
               ))
-            : filtered.map((e, i) => (
+            : shown.map((e, i) => e.skipped && skippedLook ? (
+                <SkippedEventCard key={e.id} event={e} variant={skippedLook} />
+              ) : (
                 <EventCard
                   key={e.id} event={e} idx={i}
                   smsEnabled={smsEnabled}
@@ -644,7 +661,7 @@ function Home() {
                 />
               ))
           }
-          {!searching && filtered.length > 0 && !isPastDate && (
+          {!searching && shown.length > 0 && !isPastDate && (
             <div className="more-links">
               <button type="button" className="empty-day-suggest"
                       onClick={() => setSuggestOpen(true)}>

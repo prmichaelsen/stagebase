@@ -98,6 +98,19 @@ export const IcoChevronRight = () => (
   </svg>
 )
 
+export const IcoChevronDown = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m6 9 6 6 6-6"/>
+  </svg>
+)
+
+/** Circle with a slash: the Skipped status mark. */
+export const IcoSkipped = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="8" cy="8" r="6"/><path d="M4 12 12 4"/>
+  </svg>
+)
+
 export const IcoPlus = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M5 12h14"/><path d="M12 5v14"/>
