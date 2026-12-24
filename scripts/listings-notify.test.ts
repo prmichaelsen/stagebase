@@ -109,6 +109,22 @@ describe('listings.mjs record-check: subscriber notices', { timeout: 240_000 }, 
     expect(captured).toHaveLength(0)
   })
 
+  it('an invalidated confirmed check is not the previous verdict: unverified after it sends nothing', async () => {
+    // Valid unverified check a day ago, then a newer confirmed check that was
+    // invalidated (its source did not hold up). The listing's verdict is still
+    // unverified, as `list` reports it, so a new unverified check is no change.
+    await seed('unverified')
+    await d1Exec(
+      `INSERT INTO listing_checks (id, series_id, old_status, new_status, source_url, source_text, ` +
+      `checked_by, checked_at, invalid_reason) VALUES ('chk_test_notify_invalid', '${SERIES}', 'active', ` +
+      `'confirmed', 'https://example.com/mic', 'bad source', 'test', unixepoch() - 3600, 'url did not resolve')`,
+    )
+    const out = await recordCheck('unverified')
+    expect(out.previous_verdict).toBe('unverified')
+    expect(out.notice.sent).toBe(false)
+    expect(captured).toHaveLength(0)
+  })
+
   it('last verdict confirmed, new check unverified: one call, note is the source note, not the source text', async () => {
     await seed('confirmed')
     const out = await recordCheck('unverified')
