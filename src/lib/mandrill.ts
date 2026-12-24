@@ -3,13 +3,14 @@
  * Sends transactional email and SMS reminder messages.
  *
  * Email: POST to messages/send via Mandrill REST API.
- * SMS: POST to messages/send-sms via Mandrill SMS API.
+ * SMS: POST to api/1.1/messages/send-sms (same call Cleanbook uses).
  *
  * Both are gated on MANDRILL_API_KEY being set.
  * SMS is additionally gated on SMS_FROM_NUMBER being set.
  */
 
 const MANDRILL_BASE = 'https://mandrillapp.com/api/1.0'
+const MANDRILL_SMS_URL = 'https://mandrillapp.com/api/1.1/messages/send-sms'
 
 export interface MandrillEmailMessage {
   to: string
@@ -69,30 +70,50 @@ export async function sendEmail(
   }
 }
 
+/** US numbers without a leading + become +1XXXXXXXXXX; others get a + prefix. */
+export function toE164(n: string): string {
+  const digits = n.replace(/[^\d+]/g, '')
+  if (digits.startsWith('+')) return digits
+  return digits.length === 10 ? `+1${digits}` : `+${digits}`
+}
+
+/**
+ * Builds the body of a Mandrill SMS send. Same shape Cleanbook uses in
+ * production: POST https://mandrillapp.com/api/1.1/messages/send-sms with
+ * message.sms { text, to, from, consent, track_clicks }.
+ */
+export function buildSmsPayload(apiKey: string, msg: MandrillSmsMessage) {
+  return {
+    key: apiKey,
+    message: {
+      sms: {
+        text: msg.body,
+        to: toE164(msg.to),
+        from: toE164(msg.fromNumber),
+        consent: 'onetime' as const,
+        track_clicks: false,
+      },
+    },
+  }
+}
+
 export async function sendSms(
   apiKey: string,
   msg: MandrillSmsMessage,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch(`${MANDRILL_BASE}/messages/send-sms.json`, {
+    const res = await fetch(`${MANDRILL_SMS_URL}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key: apiKey,
-        message: {
-          to: msg.to,
-          from_number: msg.fromNumber,
-          body: msg.body,
-        },
-      }),
+      body: JSON.stringify(buildSmsPayload(apiKey, msg)),
     })
     if (!res.ok) {
       const body = await res.text().catch(() => '')
       return { ok: false, error: `HTTP ${res.status}: ${body.slice(0, 200)}` }
     }
-    const data: { status?: string; error?: string } = await res.json()
-    if (data.status && data.status !== 'sent' && data.status !== 'queued') {
-      return { ok: false, error: `status=${data.status}` }
+    const data: { status?: string; reject_reason?: string; error?: string } = await res.json()
+    if (data.status === 'rejected' || data.status === 'invalid' || data.error) {
+      return { ok: false, error: `status=${data.status ?? 'error'} ${data.reject_reason ?? data.error ?? ''}`.trim() }
     }
     return { ok: true }
   } catch (e) {

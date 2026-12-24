@@ -1037,6 +1037,7 @@ async function handleReminder(request: Request, env: Env): Promise<Response> {
   const phone = body.phone ? String(body.phone).replace(/[^\d+]/g, '').slice(0, 20) : null
 
   if (needsEmail && !email) return err('Email is required', 400)
+  if (needsPhone && !env.SMS_FROM_NUMBER) return err('Text reminders are not available yet', 400)
   if (needsPhone && !phone) return err('Phone is required for text reminders', 400)
   if (needsPhone && !body.tcpa_consent) return err('TCPA consent is required for text reminders', 400)
   if (!email && !phone) return err('Email or phone required', 400)

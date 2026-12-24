@@ -7,6 +7,7 @@
  */
 
 import { sendEmail, sendSms } from './mandrill'
+import { reserveSms } from './sms-cap'
 import { fmtTime } from './dates'
 import { NOT_SKIPPED_SQL } from './skipped'
 import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
@@ -278,6 +279,9 @@ export async function runReminderSweep(env: Env): Promise<void> {
         })
       } else if (ch === 'sms' && row.subscriber_phone && env.SMS_FROM_NUMBER
                  && row.tcpa_consent === 1) {
+        // Daily cap: past it, no text goes out; the email half of 'both'
+        // is unaffected because each channel is its own loop pass.
+        if (!(await reserveSms(env))) continue
         result = await sendSms(env.MANDRILL_API_KEY!, {
           to: row.subscriber_phone,
           fromNumber: env.SMS_FROM_NUMBER,
@@ -417,12 +421,18 @@ export async function notifyReminderSubscribers(
     }
 
     if ((sub.channel === 'sms' || sub.channel === 'both')
-        && sub.subscriber_phone && env.SMS_FROM_NUMBER && sub.tcpa_consent === 1) {
-      await sendSms(env.MANDRILL_API_KEY!, {
+        && sub.subscriber_phone && env.SMS_FROM_NUMBER && sub.tcpa_consent === 1
+        && (await reserveSms(env))) {
+      const sms = await sendSms(env.MANDRILL_API_KEY!, {
         to: sub.subscriber_phone,
         fromNumber: env.SMS_FROM_NUMBER,
         body: `Stagebase: ${sub.series_name}${dateStr} — ${change}. stagebase.app | STOP to unsub`,
       })
+      if (!sms.ok) {
+        console.error(JSON.stringify({
+          event: 'change_notice_sms_failed', series_id: seriesId, error: sms.error,
+        }))
+      }
     }
   }
 
