@@ -65,6 +65,8 @@ export function scheduleMismatches(rows) {
     }
     const freq = rruleFreq(r.rrule)
     const flag = problem => out.push({ series_id: r.series_id, rrule: r.rrule, rule_json: r.rule_json, problem })
+    // A one-off has dates and no recurrence: no rrule is the consistent state.
+    if (rule.kind === 'oneoff' && !r.rrule) continue
     if (!freq) { flag(`no FREQ in rrule; rule_json kind is ${rule.kind}`); continue }
 
     if (rule.kind === 'weekly') {

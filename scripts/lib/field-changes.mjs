@@ -14,7 +14,7 @@
 import { todayPhoenix } from './schedule-drift.mjs'
 import {
   parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, ruleJsonWithSignupTime, weeklyDates,
-  addDays, endTime,
+  addDays, endTime, eventInsertSql,
 } from './schedule-change.mjs'
 
 const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
@@ -159,11 +159,10 @@ function regenerate(db, id, s, rule, v) {
     const status = verdict?.new_status ?? 'unverified'
     const end = endTime(v.startTime, v.duration)
     for (const d of inserted) {
-      stmts.push(`INSERT OR IGNORE INTO events (id, series_id, venue_id, name, category, tags, ` +
-        `date, start_time, end_time, status, source, source_url, created_at, updated_at) VALUES (` +
-        `${esc(`evt_${id}_${d}`)}, ${esc(id)}, ${esc(s.venue_id)}, ${esc(v.name)}, ${esc(v.category)}, ` +
-        `${esc(v.tags)}, ${esc(d)}, ${esc(v.startTime)}, ${esc(end)}, ${esc(status)}, 'generator', ` +
-        `${esc(s.source_url)}, unixepoch(), unixepoch());`)
+      stmts.push(eventInsertSql(esc, {
+        seriesId: id, venueId: s.venue_id, name: v.name, category: v.category, tags: v.tags,
+        date: d, startTime: v.startTime, endTime: end, status, sourceUrl: s.source_url,
+      }))
     }
   }
   if (stmts.length) exec(stmts.join('\n'))

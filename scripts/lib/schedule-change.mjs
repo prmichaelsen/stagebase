@@ -123,6 +123,19 @@ export function weeklyDates({ everyWeeks, days, startDate = EPOCH_SUNDAY }, from
 
 export { addDays }
 
+/**
+ * One INSERT OR IGNORE for a generated event row. The id is the cron's
+ * (eventId in src/utils/nanoid.ts), so a row written here is the row the
+ * nightly cron would have written.
+ */
+export function eventInsertSql(esc, e) {
+  return `INSERT OR IGNORE INTO events (id, series_id, venue_id, name, category, tags, ` +
+    `date, start_time, end_time, status, source, source_url, created_at, updated_at) VALUES (` +
+    `${esc(`evt_${e.seriesId}_${e.date}`)}, ${esc(e.seriesId)}, ${esc(e.venueId)}, ${esc(e.name)}, ` +
+    `${esc(e.category)}, ${esc(e.tags)}, ${esc(e.date)}, ${esc(e.startTime)}, ${esc(e.endTime)}, ` +
+    `${esc(e.status)}, 'generator', ${esc(e.sourceUrl)}, unixepoch(), unixepoch());`
+}
+
 /** End time HH:MM from start + duration, wrapping past midnight; null if either is missing. */
 export function endTime(startTime, durationMin) {
   if (!startTime || !durationMin) return null

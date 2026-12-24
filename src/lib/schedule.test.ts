@@ -354,7 +354,23 @@ describe('describeSchedule', () => {
       kind: 'oneoff', dates: ['2027-06-15'],
       startTime: '20:00', signupTime: '20:00',
     }
-    expect(describeSchedule(rule)).toBe('2027-06-15, 8 PM')
+    expect(describeSchedule(rule)).toBe('Tue, Jun 15, 2027, 8 PM')
+  })
+
+  it('one-off: the Turquoise poetry mic date reads as a weekday and date', () => {
+    const rule: OneoffRule = {
+      kind: 'oneoff', dates: ['2027-01-14'],
+      startTime: '18:00', signupTime: '18:00',
+    }
+    expect(describeSchedule(rule)).toBe('Thu, Jan 14, 2027, 6 PM')
+  })
+
+  it('one-off with several dates names the count and the earliest date', () => {
+    const rule: OneoffRule = {
+      kind: 'oneoff', dates: ['2027-03-11', '2027-01-14'],
+      startTime: '18:00', signupTime: '18:00',
+    }
+    expect(describeSchedule(rule)).toBe('2 dates, starting Thu, Jan 14, 2027, 6 PM')
   })
 })
 

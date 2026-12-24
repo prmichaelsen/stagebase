@@ -6,7 +6,9 @@
  *   list                       List series (JSON output)
  *   list --needs-source        Series whose source_url is empty (need backfill)
  *   list --needs-note          Active series with no source_note (need backfill)
- *   propose                    Propose a new pending series from a JSON file
+ *   propose                    Propose a new pending series from a JSON file.
+ *                              Recurring: series.rrule. One-off (dated, no
+ *                              recurrence): series.dates, see below.
  *   record-check               Record a validation verdict for a series
  *   series list                Alias: list
  *   series list --needs-source Alias: list --needs-source
@@ -82,6 +84,23 @@
  * propose: series.source_note (optional) may be included in the JSON file.
  *   Same validation: 1–200 chars, no aggregator domain names.
  *
+ * propose, one-off form: for an event with no stated recurrence, leave out
+ *   series.rrule and give series.dates, an array of YYYY-MM-DD dates
+ *   (series.date, one string, also works), with series.start_time:
+ *     { "venue": { "id": "v_0d618b37" },
+ *       "series": { "name": "Poetry Open Mic", "category": "poetry_mic",
+ *                   "dates": ["2027-01-14"], "start_time": "18:00",
+ *                   "duration_min": 120, "source_url": "https://..." } }
+ *   The series row has rrule NULL; the dates are stored in series_schedule
+ *   as a 'oneoff' rule. Only those dates are ever generated. Past dates are
+ *   refused, and so is a candidate with both rrule and dates, or neither.
+ *   Another one-off at the venue on the same date within 30 minutes returns
+ *   {duplicate: true, existing_id, existing_name}. A recurring series at the
+ *   venue that also lands on the date is reported as a warning
+ *   (overlaps_recurring), not refused. `list` shows a one-off's dates in
+ *   "dates" (null for a recurring series). `series promote` inserts the
+ *   one-off's event rows at once.
+ *
  * Examples:
  *   node scripts/listings.mjs list --status unverified
  *   node scripts/listings.mjs list --needs-source
@@ -111,6 +130,9 @@ import { urlGuardApplies } from './lib/schedule-change.mjs'
 import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
+import {
+  parseOneoffDates, oneoffRuleJson, oneoffDatesOf, checkOneoffAgainstVenue, insertOneoffEvents,
+} from './lib/oneoff.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
@@ -313,9 +335,11 @@ function cmdList(argv) {
            lc.source_url AS last_check_url,
            lc.source_text AS last_check_text,
            lc.checked_by AS last_check_by,
-           lc.checked_at AS last_check_at
+           lc.checked_at AS last_check_at,
+           ss.rule_json AS schedule_rule_json
     FROM series s
     JOIN venues v ON v.id = s.venue_id
+    LEFT JOIN series_schedule ss ON ss.series_id = s.id
     LEFT JOIN listing_checks lc
            ON lc.id = (
              SELECT id FROM listing_checks
@@ -326,6 +350,21 @@ function cmdList(argv) {
     ${where}
     ORDER BY COALESCE(lc.new_status, 'unverified'), v.name, s.name
   `)
+
+  // dates: a one-off's dates, from its schedule row; for a one-off entered
+  // by hand (no rrule, no schedule row) the dates of its events. null for a
+  // recurring series. The raw rule_json is not printed.
+  const handMade = rows.filter(r => !r.rrule && !oneoffDatesOf(r.schedule_rule_json)).map(r => r.id)
+  const eventDates = new Map()
+  if (handMade.length) {
+    for (const e of query(
+      `SELECT series_id, date FROM events WHERE series_id IN (${handMade.map(esc).join(', ')}) ORDER BY date`
+    )) eventDates.set(e.series_id, [...(eventDates.get(e.series_id) ?? []), e.date])
+  }
+  for (const r of rows) {
+    r.dates = oneoffDatesOf(r.schedule_rule_json) ?? (r.rrule ? null : eventDates.get(r.id) ?? [])
+    delete r.schedule_rule_json
+  }
 
   if (needsSource) {
     console.error(`[needs-source] ${rows.length} series have no primary source URL`)
@@ -367,9 +406,37 @@ function cmdPropose(argv) {
     const noteErr = validateSourceNote(series.source_note)
     if (noteErr) { console.error(`series.source_note: ${noteErr}`); process.exit(1) }
   }
-  if (!series.rrule) { console.error('series.rrule is required'); process.exit(1) }
+  // A listing is recurring (series.rrule) or a one-off (series.dates), never both.
+  const oneoff = parseOneoffDates(series, todayPhoenix())
+  if (series.rrule && oneoff) {
+    console.error(
+      'Give series.rrule (a recurring listing) or series.dates (a one-off listing), not both.')
+    process.exit(1)
+  }
+  if (!series.rrule && !oneoff) {
+    console.error(
+      'A listing needs a schedule. Give one of:\n' +
+      '  series.rrule   for a recurring listing, e.g. "FREQ=WEEKLY;BYDAY=TU"\n' +
+      '  series.dates   for a one-off listing, e.g. ["2027-01-14"] (with series.start_time)')
+    process.exit(1)
+  }
+  if (oneoff?.error) { console.error(oneoff.error); process.exit(1) }
 
   const venueId = venue.id ?? `v_${nanoid8()}`
+
+  // One-off duplicate check: same venue, same date, start within 30 min of
+  // another one-off. A recurring series whose rule lands on the date is
+  // reported as a warning, not refused: its rule may be an unevidenced guess.
+  let overlaps = []
+  if (oneoff) {
+    const found = checkOneoffAgainstVenue(
+      { query, esc }, { venueId, dates: oneoff.dates, startTime: series.start_time })
+    if (found.duplicate) {
+      console.log(JSON.stringify({ duplicate: true, ...found.duplicate }))
+      return
+    }
+    overlaps = found.overlaps
+  }
 
   // Near-duplicate check: same venue + overlapping BYDAY + start_time within 30 min.
   // Overlap understands monthly ordinals (2TH,4TH); see scripts/lib/byday.mjs.
@@ -402,13 +469,28 @@ function cmdPropose(argv) {
   (id, venue_id, name, category, tags, rrule, start_time, duration_min, status,
    source_url, source_note, created_at, updated_at)
   VALUES (${esc(seriesId)}, ${esc(venueId)}, ${esc(series.name)}, ${esc(series.category)},
-          ${esc(series.tags ?? '[]')}, ${esc(series.rrule)}, ${esc(series.start_time ?? null)},
+          ${esc(series.tags ?? '[]')}, ${esc(series.rrule ?? null)}, ${esc(series.start_time ?? null)},
           ${series.duration_min != null ? series.duration_min : 'NULL'}, 'pending',
           ${esc(series.source_url)}, ${esc(series.source_note ?? null)},
           unixepoch(), unixepoch());`)
 
+  if (oneoff) {
+    // The dates live in series_schedule as a 'oneoff' ScheduleRule. Once the
+    // series is active the nightly cron expands exactly these dates.
+    sql.push(`INSERT OR IGNORE INTO series_schedule (series_id, rule_json)
+  VALUES (${esc(seriesId)}, ${esc(oneoffRuleJson(oneoff.dates, series.start_time, series.signup_time ?? series.start_time))});`)
+  }
+
   exec(sql.join('\n'))
-  console.log(JSON.stringify({ proposed: true, series_id: seriesId, venue_id: venueId }))
+  console.log(JSON.stringify({
+    proposed: true, series_id: seriesId, venue_id: venueId,
+    ...(oneoff && { kind: 'oneoff', dates: oneoff.dates }),
+    ...(overlaps.length && {
+      warning: 'A recurring series at this venue also lands on a proposed date. ' +
+        'If both become active the date is listed twice.',
+      overlaps_recurring: overlaps,
+    }),
+  }))
 }
 
 // ── record-check / series update ─────────────────────────────────────────
@@ -642,10 +724,14 @@ function cmdSeriesPromote(argv) {
   }
 
   exec(`UPDATE series SET status = 'active', updated_at = unixepoch() WHERE id = ${esc(id)};`)
+  // A one-off gets its event rows now (only the dates in its schedule), so
+  // the site shows it before the nightly cron runs. null for a recurring series.
+  const oneoffInserted = insertOneoffEvents({ query, exec, esc }, id, todayPhoenix())
   console.log(JSON.stringify({
     promoted: true, series_id: id, name,
     old_status: currentStatus, new_status: 'active',
     verified_by: checks[0].new_status,
+    ...(oneoffInserted && { kind: 'oneoff', events_inserted: oneoffInserted }),
   }))
 }
 
@@ -913,7 +999,7 @@ const args = process.argv.slice(2).filter(a => a !== '--local')
 const USAGE = [
   'Subcommands:',
   '  list [--needs-source] [--needs-note]',
-  '  propose <file.json>',
+  '  propose <file.json>          series.rrule (recurring) or series.dates ["YYYY-MM-DD"] (one-off)',
   '  record-check --id <id> --status <s> --source-url <u> --source-text <t> [--browser-verified]',
   '  series list [--needs-source] [--needs-note]',
   '  series update --id <id> --status <s> --source-url <u> --source-text <t>',

@@ -11,7 +11,7 @@
  *   rruleToScheduleRule(rrule, startTime)   — migration helper
  */
 
-import { fmtTime } from './dates'
+import { fmtTime, parseDateLocal } from './dates'
 import { parseWeeklyByDay } from './rrule'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -283,6 +283,12 @@ export function upcomingOccurrences(
 
 // ── describeSchedule ──────────────────────────────────────────────────────────
 
+/** "2027-01-14" → "Thu, Jan 14, 2027": a one-off's date as a person reads it. */
+function fmtOneoffDate(date: string): string {
+  const { dayShort, monthShort, day } = parseDateLocal(date)
+  return `${dayShort}, ${monthShort} ${day}, ${date.slice(0, 4)}`
+}
+
 /**
  * Human-readable description of a schedule rule, e.g.:
  *   "Every Sunday, 6:30 PM"
@@ -294,8 +300,10 @@ export function describeSchedule(rule: ScheduleRule): string {
   const time = fmtTime(rule.startTime)
 
   if (rule.kind === 'oneoff') {
-    if (rule.dates.length === 1) return `${rule.dates[0]}, ${time}`
-    return `${rule.dates.length} dates, starting ${rule.dates[0]}, ${time}`
+    const dates = [...rule.dates].sort()
+    if (dates.length === 0) return time
+    if (dates.length === 1) return `${fmtOneoffDate(dates[0])}, ${time}`
+    return `${dates.length} dates, starting ${fmtOneoffDate(dates[0])}, ${time}`
   }
 
   if (rule.kind === 'weekly') {
