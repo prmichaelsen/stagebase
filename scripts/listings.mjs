@@ -47,6 +47,23 @@
  *
  * Global flags: --local   use local D1 (also skips the 2xx URL fetch)
  *
+ * Environment:
+ *   NOTIFY_SECRET   required to notify reminder subscribers. record-check
+ *     and series skip-date POST to /api/notify-change, which refuses a
+ *     request without it. Pass it without printing it:
+ *       reflect secret exec CLOUDFLARE_API_TOKEN=cloudflare.api_token \
+ *         CLOUDFLARE_ACCOUNT_ID=cloudflare.account_id \
+ *         NOTIFY_SECRET=stagebase-notify.secret -- node scripts/listings.mjs ...
+ *     Without it the write still happens, nothing is sent, and the output's
+ *     "notice" field says {"sent": false, "reason": "NOTIFY_SECRET is not set"}.
+ *
+ * When record-check notifies subscribers:
+ *   Only when the verdict changes to cancelled or unverified, comparing the
+ *   new verdict with the series' previous check (no check counts as
+ *   unverified). unverified after unverified sends nothing. The message
+ *   carries --source-note when one is given, and never --source-text.
+ *   The output's "notice" field reports what happened.
+ *
  * record-check / series update guards:
  *   · --source-url must be a primary source (venue site, Eventbrite, Facebook
  *     event) — aggregator domains (badslava.com, openmicfinder.com, etc.) are
@@ -93,30 +110,25 @@ import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule
 import { urlGuardApplies } from './lib/schedule-change.mjs'
 import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
+import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
 
 const NOTIFY_API = process.env.STAGEBASE_API_URL ?? 'https://stagebase.app'
 const NOTIFY_SECRET = process.env.NOTIFY_SECRET ?? ''
 
 /**
- * Fire-and-forget: tell the Worker that a series changed status/time.
- * Errors are logged but never fatal — reminder delivery is best-effort.
+ * Tell the Worker that a series changed, so it emails or texts the
+ * listing's reminder subscribers. `note` is public text: pass a
+ * --source-note or a skip note, never the internal --source-text.
+ * The endpoint requires NOTIFY_SECRET; without it nothing is sent and the
+ * returned object says so. Never throws (see scripts/lib/notify.mjs).
  */
-async function notifyChange(seriesId, occurrenceDate, change, note = null) {
-  if (isLocal()) return  // skip on --local runs
-  try {
-    const headers = { 'Content-Type': 'application/json' }
-    if (NOTIFY_SECRET) headers['Authorization'] = `Bearer ${NOTIFY_SECRET}`
-    const res = await fetch(`${NOTIFY_API}/api/notify-change`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ series_id: seriesId, occurrence_date: occurrenceDate, change, note }),
-    })
-    if (!res.ok) {
-      console.error(`[notify-change] HTTP ${res.status}`)
-    }
-  } catch (e) {
-    console.error(`[notify-change] fetch failed: ${e.message}`)
-  }
+function notifyChange(seriesId, occurrenceDate, change, note = null) {
+  return sendNotifyChange({
+    apiUrl: NOTIFY_API,
+    secret: NOTIFY_SECRET,
+    local: isLocal(),
+    payload: { series_id: seriesId, occurrence_date: occurrenceDate, change, note },
+  })
 }
 
 const DB = 'stagebase-db'
@@ -401,7 +413,7 @@ function cmdPropose(argv) {
 
 // ── record-check / series update ─────────────────────────────────────────
 
-function cmdRecordCheck(argv) {
+async function cmdRecordCheck(argv) {
   const id = getArg(argv, '--id')
   const status = getArg(argv, '--status')
   const sourceUrl = getArg(argv, '--source-url')
@@ -482,7 +494,19 @@ function cmdRecordCheck(argv) {
 
   const existing = query(`SELECT id, status FROM series WHERE id = ${esc(id)}`)
   if (!existing.length) { console.error(`Series not found: ${id}`); process.exit(1) }
-  const oldStatus = existing[0].status
+  // Two different vocabularies, kept in separately named variables:
+  //   lifecycleStatus  series.status ('active' | 'pending' | 'cancelled' | 'paused')
+  //   previousVerdict  the last valid check's new_status ('confirmed' |
+  //                    'likely' | 'unverified' | 'cancelled'), or null
+  // Read the previous verdict BEFORE this check is inserted.
+  const lifecycleStatus = existing[0].status
+  const oldStatus = lifecycleStatus  // listing_checks.old_status has always held this
+  const lastCheck = query(
+    `SELECT new_status FROM listing_checks WHERE series_id = ${esc(id)} ` +
+    `AND (invalid_reason IS NULL OR invalid_reason = '') ` +
+    `ORDER BY checked_at DESC, rowid DESC LIMIT 1`
+  )
+  const previousVerdict = lastCheck[0]?.new_status ?? null
 
   const checkedAtEpochSql = checkedAt
     ? String(Math.floor(new Date(checkedAt).getTime() / 1000))
@@ -560,22 +584,26 @@ function cmdRecordCheck(argv) {
   // so series, schedule and events end in sync.
   const fieldResult = hasFieldChanges ? applyFieldChanges(id, fields) : null
 
+  // Notify reminder subscribers only when the verdict really changed to
+  // cancelled or unverified (previous verdict against new verdict). A
+  // re-record of the same verdict is an audit write and tells nobody.
+  // The note is the public --source-note; --source-text is internal
+  // evidence and is never sent.
+  const notice = verdictNotice({ previousVerdict, newVerdict: status, sourceNote })
+  const noticeResult = notice
+    ? await notifyChange(id, null, notice.change, notice.note)
+    : { sent: false, reason: 'verdict did not change to cancelled or unverified' }
+
   console.log(JSON.stringify({
     recorded: true, check_id: checkId, series_id: id,
     old_status: oldStatus, new_status: status,
+    previous_verdict: previousVerdict ?? 'unverified',
     source_url_set: ['confirmed', 'likely'].includes(status) ? sourceUrl : null,
     browser_verified: browserVerified,
     events_updated: eventsUpdated,
     ...(fieldResult && { fields_updated: { ...fields, ...fieldResult } }),
+    notice: noticeResult,
   }))
-
-  // Notify reminder subscribers if the status changed to something worth surfacing
-  if (status !== oldStatus && ['cancelled', 'unverified'].includes(status)) {
-    const changeDesc = status === 'cancelled'
-      ? 'This event has been cancelled'
-      : 'This event status is now unverified — please check the source for the latest info'
-    notifyChange(id, null, changeDesc, sourceText ?? null)
-  }
 }
 
 function applyFieldChanges(id, fields) {
@@ -648,8 +676,8 @@ async function cmdSkipDate(argv) {
     result = skipDate({ query, exec, esc }, { id, date, note, createdBy: checkedBy, today: todayPhoenix() })
   } catch (e) { console.error(e.message); process.exit(1) }
   if (sourceUrl) result.source_url = sourceUrl
+  result.notice = await notifyChange(id, date, 'skipped', note)
   console.log(JSON.stringify(result))
-  await notifyChange(id, date, 'skipped', note)
 }
 
 function cmdUnskipDate(argv) {
@@ -914,7 +942,7 @@ if (sub === 'list') {
 } else if (sub === 'propose') {
   cmdPropose(args.slice(1))
 } else if (sub === 'record-check') {
-  cmdRecordCheck(args.slice(1))
+  await cmdRecordCheck(args.slice(1))
 } else if (sub === 'drift-check') {
   cmdDriftCheck(args.slice(1))
 } else if (sub === 'reapply-verdicts') {
@@ -922,7 +950,7 @@ if (sub === 'list') {
 } else if (sub === 'series') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))
-  else if (sub2 === 'update') cmdRecordCheck(args.slice(2))
+  else if (sub2 === 'update') await cmdRecordCheck(args.slice(2))
   else if (sub2 === 'promote') cmdSeriesPromote(args.slice(2))
   else if (sub2 === 'skip-date') await cmdSkipDate(args.slice(2))
   else if (sub2 === 'unskip-date') cmdUnskipDate(args.slice(2))

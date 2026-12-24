@@ -86,12 +86,17 @@ async function firstUnappliedMigration(): Promise<string | null> {
   return files.find(f => !applied.has(f)) ?? null
 }
 
-/** Run listings.mjs --local with an argument list (values may hold spaces). */
-export async function runListingsArgs(args: string[]): Promise<string> {
+/**
+ * Run listings.mjs --local with an argument list (values may hold spaces).
+ * `extraEnv` adds or overrides environment variables for that one run.
+ */
+export async function runListingsArgs(
+  args: string[], extraEnv: Record<string, string> = {},
+): Promise<string> {
   const { stdout } = await run(
     NODE,
     [join(ROOT, 'scripts/listings.mjs'), '--local', ...args],
-    { cwd: ROOT, env: ENV, maxBuffer: 16 << 20 },
+    { cwd: ROOT, env: { ...ENV, ...extraEnv }, maxBuffer: 16 << 20 },
   )
   return stdout
 }
