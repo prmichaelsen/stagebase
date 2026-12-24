@@ -14,6 +14,7 @@ import { resolveChatRefs } from './utils/chat-refs'
 import { sanitizeHistory } from './utils/chat-history'
 import type { HistoryTurn } from './utils/chat-history'
 import { notifyReminderSubscribers } from './lib/reminders'
+import { checkNotifySecret } from './lib/notify-auth'
 import {
   createSigninToken, redeemSigninToken,
   sessionCookieHeader, SESSION_TTL_S,
@@ -540,13 +541,12 @@ export async function handleApi(
   }
 
   // POST /api/admin/bsky-test-post — trigger a Bluesky post manually for testing.
-  // Protected by NOTIFY_SECRET. Optional body: { "date": "YYYY-MM-DD" }.
+  // Requires NOTIFY_SECRET (refused when the Worker has none). Optional body:
+  // { "date": "YYYY-MM-DD" }.
   // Returns { postUri } on success, { skipped } when no events, { error } on fail.
   if (path === '/api/admin/bsky-test-post' && request.method === 'POST') {
-    if (env.NOTIFY_SECRET) {
-      const auth = request.headers.get('Authorization') ?? ''
-      if (auth !== `Bearer ${env.NOTIFY_SECRET}`) return err('Unauthorized', 401)
-    }
+    const auth = checkNotifySecret(env.NOTIFY_SECRET, request.headers.get('Authorization'))
+    if (!auth.ok) return err(auth.message, auth.status)
     let forceDate: string | undefined
     try {
       const body = await request.json() as { date?: string }
@@ -1291,13 +1291,10 @@ async function handleRoundupSubscribe(request: Request, env: Env): Promise<Respo
 // ── Notify change ─────────────────────────────────────────────────────────────
 
 async function handleNotifyChange(request: Request, env: Env): Promise<Response> {
-  // Simple token auth — NOTIFY_SECRET env var; skip check if unset (dev mode)
-  if (env.NOTIFY_SECRET) {
-    const auth = request.headers.get('Authorization') ?? ''
-    if (auth !== `Bearer ${env.NOTIFY_SECRET}`) {
-      return err('Unauthorized', 401)
-    }
-  }
+  // Requires NOTIFY_SECRET. Refused when the Worker has no secret (503) or
+  // the header is missing or wrong (401), before the body is read.
+  const auth = checkNotifySecret(env.NOTIFY_SECRET, request.headers.get('Authorization'))
+  if (!auth.ok) return err(auth.message, auth.status)
 
   let body: {
     series_id?: string

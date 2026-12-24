@@ -11,7 +11,7 @@ interface Env {
   MANDRILL_API_KEY?: string   // Mandrill (Mailchimp Transactional) — reminder emails + SMS
   SMS_FROM_NUMBER?: string    // E.164 sending number, e.g. +16025550000
   SMS_DAILY_CAP?: string      // max texts per Phoenix day (default 100), whole number
-  NOTIFY_SECRET?: string      // Bearer token for /api/notify-change (optional; skip auth if unset)
+  NOTIFY_SECRET?: string      // Bearer token for /api/notify-change and /api/admin/bsky-test-post; both refuse every request when unset
   BSKY_HANDLE?: string        // @stagebase.app Bluesky handle (not secret)
   BSKY_APP_PASSWORD?: string  // Bluesky app password — wrangler secret, never in git
   REFLECT_INBOX_TOKEN?: string // Bearer token for reflect external-inbox forwarding
