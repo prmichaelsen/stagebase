@@ -111,12 +111,23 @@ export async function sendSms(
       const body = await res.text().catch(() => '')
       return { ok: false, error: `HTTP ${res.status}: ${body.slice(0, 200)}` }
     }
-    const data: { status?: string; reject_reason?: string; error?: string } = await res.json()
-    if (data.status === 'rejected' || data.status === 'invalid' || data.error) {
-      return { ok: false, error: `status=${data.status ?? 'error'} ${data.reject_reason ?? data.error ?? ''}`.trim() }
-    }
-    return { ok: true }
+    return parseSmsResponse(await res.json())
   } catch (e) {
     return { ok: false, error: String(e) }
+  }
+}
+
+/**
+ * Mandrill answers a send-sms call with an array, one entry per recipient:
+ * [{ status: 'sent', to, from, ... }]. An error comes back as an object
+ * with status 'error'. Only 'sent' and 'queued' count as success.
+ */
+export function parseSmsResponse(data: unknown): { ok: boolean; error?: string } {
+  const first = (Array.isArray(data) ? data[0] : data) as
+    { status?: string; reject_reason?: string; message?: string } | undefined
+  if (first && (first.status === 'sent' || first.status === 'queued')) return { ok: true }
+  return {
+    ok: false,
+    error: `status=${first?.status ?? 'none'} ${first?.reject_reason ?? first?.message ?? ''}`.trim(),
   }
 }

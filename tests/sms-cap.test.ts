@@ -49,3 +49,21 @@ describe('Mandrill SMS payload', () => {
     })
   })
 })
+
+import { parseSmsResponse } from '../src/lib/mandrill'
+
+describe('Mandrill send-sms response', () => {
+  it('accepts the array Mandrill returns for a sent text', () => {
+    expect(parseSmsResponse([{ status: 'sent', to: '+15555550100' }]).ok).toBe(true)
+    expect(parseSmsResponse([{ status: 'queued' }]).ok).toBe(true)
+  })
+  it('treats a rejected entry in the array as a failure', () => {
+    const r = parseSmsResponse([{ status: 'rejected', reject_reason: 'unconsented' }])
+    expect(r.ok).toBe(false)
+    expect(r.error).toContain('unconsented')
+  })
+  it('treats an error object and an empty array as failures', () => {
+    expect(parseSmsResponse({ status: 'error', message: 'Invalid API key' }).ok).toBe(false)
+    expect(parseSmsResponse([]).ok).toBe(false)
+  })
+})
