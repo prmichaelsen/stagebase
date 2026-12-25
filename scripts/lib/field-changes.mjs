@@ -16,9 +16,9 @@ import {
   parseWeeklyRrule, weeklyRuleJson, ruleJsonWithStartTime, ruleJsonWithSignupTime, weeklyDates,
   addDays, endTime, eventInsertSql,
 } from './schedule-change.mjs'
+import { seriesTarget } from './series-status.mjs'
 
 const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
-const VERDICT_WINDOW = 30 * 86400  // DEFAULT_WINDOW_SEC in src/lib/verdict.ts
 
 /** Returns an error string for a bad field flag, or null. */
 export function validateFields(f) {
@@ -151,12 +151,8 @@ function regenerate(db, id, s, rule, v) {
       `AND date >= ${esc(v.today)} AND status IN ('skipped', 'paused', 'ended')`).map(r => r.date))
     inserted = weeklyDates(rule, v.today, addDays(v.today, HORIZON_DAYS))
       .filter(d => !have.has(d) && !skips.has(d))
-    // Same status rule as the cron (statusFromVerdict): a fresh confirmed or
-    // likely verdict carries over, otherwise unverified.
-    const verdict = query(`SELECT new_status FROM listing_checks WHERE series_id = ${esc(id)} ` +
-      `AND new_status IN ('confirmed', 'likely') ` +
-      `AND checked_at > unixepoch() - ${VERDICT_WINDOW} ORDER BY checked_at DESC LIMIT 1`)[0]
-    const status = verdict?.new_status ?? 'unverified'
+    // Same status rule as the cron: the latest valid check decides.
+    const { status } = seriesTarget(db, id)
     const end = endTime(v.startTime, v.duration)
     for (const d of inserted) {
       stmts.push(eventInsertSql(esc, {

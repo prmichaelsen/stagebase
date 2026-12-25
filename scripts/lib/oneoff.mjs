@@ -35,11 +35,11 @@
 
 import { dateFitsByDay } from './schedule-drift.mjs'
 import { addDays, endTime, eventInsertSql } from './schedule-change.mjs'
+import { seriesTarget } from './series-status.mjs'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 const HORIZON_DAYS = 90            // same 3-month window as src/cron-handler.ts
-const VERDICT_WINDOW = 30 * 86400  // DEFAULT_WINDOW_SEC in src/lib/verdict.ts
 const NEAR_MINUTES = 30            // same window as the recurring duplicate check
 
 function isRealDate(d) {
@@ -177,10 +177,7 @@ export function insertOneoffEvents(db, id, today) {
     `AND status IN ('skipped', 'paused', 'ended')`).map(r => r.date))
   const toInsert = dates.filter(d => d >= today && d <= horizon && !have.has(d) && !skips.has(d))
   if (!toInsert.length) return []
-  const verdict = query(`SELECT new_status FROM listing_checks WHERE series_id = ${esc(id)} ` +
-    `AND new_status IN ('confirmed', 'likely') ` +
-    `AND checked_at > unixepoch() - ${VERDICT_WINDOW} ORDER BY checked_at DESC LIMIT 1`)[0]
-  const status = verdict?.new_status ?? 'unverified'
+  const { status } = seriesTarget(db, id)
   const end = endTime(s.start_time, s.duration_min)
   exec(toInsert.map(date => eventInsertSql(esc, {
     seriesId: id, venueId: s.venue_id, name: s.name, category: s.category, tags: s.tags,

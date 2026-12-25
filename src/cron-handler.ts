@@ -9,7 +9,7 @@
  *      series without a row. Applies occurrence_exceptions (skipped/paused/
  *      ended) so those dates are not inserted as 'likely' events.
  *      Uses INSERT OR IGNORE so reruns are idempotent.
- *   2. Validator — marks stale events as 'unverified'.
+ *   2. Validator — sets future events to their series' latest valid check.
  *   3. Bluesky daily post — 7am MST ("0 14 * * *" UTC), renders a
  *      "Tonight in the Valley" graphic and posts it to @stagebase.app.
  *
@@ -22,7 +22,10 @@ import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/s
 import { eventId } from './utils/nanoid'
 import { runHostCheckinSweep } from './lib/host-checkins'
 import { bskyCreateSession, bskyUploadBlob, bskyCreatePost, buildBskyPost } from './lib/bsky'
-import { statusFromVerdict, DEFAULT_WINDOW_SEC } from './lib/verdict'
+import { statusFromVerdict } from './lib/verdict'
+import {
+  latestValidChecksSql, SERIES_WITH_FUTURE_EVENTS_SQL, MISALIGNED_EVENTS_WHERE,
+} from './lib/verdict-rule.mjs'
 import { NOT_SKIPPED_SQL } from './lib/skipped'
 
 export interface BskyDailyResult {
@@ -80,22 +83,10 @@ export async function runCron(env: Env): Promise<void> {
               WHERE s.status = 'active'`)
     .all<SeriesRow>()
 
-  // Pre-fetch the latest scoring verdict per series from listing_checks.
-  // 'confirmed' and 'likely' are the only scoring states.
-  // We pick MAX(checked_at) per series so we always use the most recent check.
+  // The latest valid listing check per series decides the status of new events
+  // (src/lib/verdict-rule.mjs).
   const { results: verdictRows } = await env.DB
-    .prepare(`
-      SELECT lc.series_id, lc.new_status, lc.checked_at
-      FROM listing_checks lc
-      INNER JOIN (
-        SELECT series_id, MAX(checked_at) AS latest_at
-        FROM listing_checks
-        WHERE new_status IN ('confirmed', 'likely')
-        GROUP BY series_id
-      ) latest ON lc.series_id = latest.series_id
-                AND lc.checked_at = latest.latest_at
-                AND lc.new_status IN ('confirmed', 'likely')
-    `)
+    .prepare(latestValidChecksSql())
     .all<{ series_id: string; new_status: string; checked_at: number }>()
 
   const verdictMap = new Map<string, { status: string; at: number }>()
@@ -137,7 +128,6 @@ export async function runCron(env: Env): Promise<void> {
       verdict?.status ?? null,
       verdict?.at ?? null,
       now,
-      DEFAULT_WINDOW_SEC,
     )
 
     const exceptedDates = skippedDates.get(series.id) ?? new Set<string>()
@@ -195,54 +185,34 @@ export async function runCron(env: Env): Promise<void> {
 
   // ── 2. Validator — reapply series verdicts to future events ──────────────
   //
-  // Uses the same statusFromVerdict rule as step 1. For each series:
-  //   - If latest listing_checks verdict is fresh (≤ 30 days):
-  //       leave events at that verdict status (or above)
-  //   - If verdict is stale or absent:
-  //       demote one step (confirmed → likely, likely → unverified)
-  //
-  // Two passes (D1 does not support JOINs in UPDATE):
-  //   Pass A: 'confirmed' → 'likely'   for series lacking a fresh 'confirmed' check
-  //   Pass B: 'likely'    → 'unverified' for series lacking any fresh scoring check
-  //
-  // Source guard: only auto-generated ('generator') and crawler ('crawler')
-  // events are managed by this rule. Hand-seeded and submitted events are
+  // Same rule as step 1, applied to events that already exist: every future
+  // 'generator' and 'crawler' event takes the status of its series' latest
+  // valid check, lowered or raised. Hand-seeded and submitted events are
   // unchanged.
 
-  const thirtyDaysAgo = now - DEFAULT_WINDOW_SEC
+  const { results: withEvents } = await env.DB
+    .prepare(SERIES_WITH_FUTURE_EVENTS_SQL)
+    .bind(today)
+    .all<{ series_id: string }>()
 
-  // Pass A: demote 'confirmed' → 'likely' for series with no fresh confirmed check
-  const demoteConfirmedResult = await env.DB.prepare(`
-    UPDATE events
-    SET status = 'likely', updated_at = ?
-    WHERE status = 'confirmed'
-    AND date >= ?
-    AND source IN ('generator', 'crawler')
-    AND series_id NOT IN (
-      SELECT series_id FROM listing_checks
-      WHERE new_status = 'confirmed'
-      AND checked_at > ?
-    )
-  `).bind(now, today, thirtyDaysAgo).run()
+  const updates = withEvents.map(({ series_id }) => {
+    const verdict = verdictMap.get(series_id)
+    const status = statusFromVerdict(verdict?.status ?? null, verdict?.at ?? null, now)
+    return env.DB
+      .prepare(`UPDATE events SET status = ?, updated_at = ? WHERE ${MISALIGNED_EVENTS_WHERE}`)
+      .bind(status, now, series_id, today, status, verdict?.at ?? 0)
+  })
 
-  // Pass B: demote 'likely' → 'unverified' for series with no fresh scoring check
-  const demoteLikelyResult = await env.DB.prepare(`
-    UPDATE events
-    SET status = 'unverified', updated_at = ?
-    WHERE status = 'likely'
-    AND date >= ?
-    AND source IN ('generator', 'crawler')
-    AND series_id NOT IN (
-      SELECT series_id FROM listing_checks
-      WHERE new_status IN ('confirmed', 'likely')
-      AND checked_at > ?
-    )
-  `).bind(now, today, thirtyDaysAgo).run()
+  let aligned = 0
+  for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+    const results = await env.DB.batch(updates.slice(i, i + BATCH_SIZE))
+    aligned += results.reduce((sum, r) => sum + r.meta.changes, 0)
+  }
 
   console.log(JSON.stringify({
     event: 'cron_validate_done',
-    demoted_confirmed_to_likely: demoteConfirmedResult.meta.changes,
-    demoted_likely_to_unverified: demoteLikelyResult.meta.changes,
+    series_checked: withEvents.length,
+    events_realigned: aligned,
   }))
 
   // ── 3. Cleanup — remove cancelled/unverified events > 90 days stale ──────

@@ -130,6 +130,7 @@ import { urlGuardApplies } from './lib/schedule-change.mjs'
 import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
+import { alignSeriesEvents, alignAllSeriesEvents } from './lib/series-status.mjs'
 import {
   parseOneoffDates, oneoffRuleJson, oneoffDatesOf, checkOneoffAgainstVenue, insertOneoffEvents,
 } from './lib/oneoff.mjs'
@@ -345,7 +346,7 @@ function cmdList(argv) {
              SELECT id FROM listing_checks
              WHERE series_id = s.id
                AND (invalid_reason IS NULL OR invalid_reason = '')
-             ORDER BY checked_at DESC LIMIT 1
+             ORDER BY checked_at DESC, rowid DESC LIMIT 1
            )
     ${where}
     ORDER BY COALESCE(lc.new_status, 'unverified'), v.name, s.name
@@ -598,7 +599,7 @@ async function cmdRecordCheck(argv) {
   // For 'cancelled': set lifecycle status to 'cancelled' (stops event generation)
   // For 'likely'/'confirmed': update last_confirmed_at AND set series.source_url to
   //   the confirmed primary URL so the site can link to it.
-  // For 'unverified': no lifecycle/confirmed change — just audit.
+  // For 'unverified': no lifecycle/confirmed change (events are lowered below).
   // source_note: always updated when provided, regardless of status.
   const noteSet = sourceNote != null ? `, source_note = ${esc(sourceNote)}` : ''
   let seriesUpdate
@@ -633,32 +634,35 @@ async function cmdRecordCheck(argv) {
   }
 
   // Cascade event status to match the new series verdict.
-  // cancelled  → mark all future events cancelled.
-  // likely/confirmed → upgrade future unverified events to match (never downgrade).
-  // unverified → no change (not a demotion signal for existing events).
+  // cancelled → mark all future events cancelled.
+  // anything else → future generator/crawler events take the status of the
+  // latest valid check (lowered or raised). A likely/confirmed check also
+  // raises unverified events from other sources; it never lowers those.
+  const today = todayPhoenix()
   let eventsUpdated = 0
   if (status === 'cancelled') {
     const countRows = query(
-      `SELECT COUNT(*) AS cnt FROM events WHERE series_id = ${esc(id)} AND date >= date('now')`
+      `SELECT COUNT(*) AS cnt FROM events WHERE series_id = ${esc(id)} AND date >= ${esc(today)}`
     )
     eventsUpdated = countRows[0]?.cnt ?? 0
     if (eventsUpdated > 0) {
       exec(
         `UPDATE events SET status = 'cancelled', updated_at = unixepoch() ` +
-        `WHERE series_id = ${esc(id)} AND date >= date('now');`
+        `WHERE series_id = ${esc(id)} AND date >= ${esc(today)};`
       )
     }
-  } else if (['confirmed', 'likely'].includes(status)) {
-    const countRows = query(
-      `SELECT COUNT(*) AS cnt FROM events ` +
-      `WHERE series_id = ${esc(id)} AND status = 'unverified' AND date >= date('now')`
-    )
-    eventsUpdated = countRows[0]?.cnt ?? 0
-    if (eventsUpdated > 0) {
-      exec(
-        `UPDATE events SET status = ${esc(status)}, updated_at = unixepoch() ` +
-        `WHERE series_id = ${esc(id)} AND status = 'unverified' AND date >= date('now');`
-      )
+  } else {
+    const aligned = alignSeriesEvents({ query, exec, esc }, id, today)
+    eventsUpdated = aligned.upgraded + aligned.downgraded
+    if (aligned.status !== 'unverified') {
+      const others =
+        `series_id = ${esc(id)} AND status = 'unverified' AND date >= ${esc(today)} ` +
+        `AND source NOT IN ('generator', 'crawler')`
+      const count = query(`SELECT COUNT(*) AS cnt FROM events WHERE ${others}`)[0]?.cnt ?? 0
+      if (count > 0) {
+        exec(`UPDATE events SET status = ${esc(aligned.status)}, updated_at = unixepoch() WHERE ${others};`)
+        eventsUpdated += count
+      }
     }
   }
 
@@ -713,7 +717,8 @@ function cmdSeriesPromote(argv) {
   // Guard: at least one check with new_status IN ('likely', 'confirmed')
   const checks = query(
     `SELECT id, new_status FROM listing_checks WHERE series_id = ${esc(id)}
-     AND new_status IN ('likely', 'confirmed') LIMIT 1`
+     AND new_status IN ('likely', 'confirmed')
+     AND (invalid_reason IS NULL OR invalid_reason = '') LIMIT 1`
   )
   if (!checks.length) {
     console.error(
@@ -864,132 +869,15 @@ function cmdDriftCheck(argv) {
 }
 
 // ── reapply-verdicts ──────────────────────────────────────────────────────
-// Re-apply each series' latest listing_checks verdict to all future
-// generator/crawler events. Use this after a cron bug to restore correct
-// statuses without re-running individual record-check commands.
+// Set every series' future generator/crawler events to the status of its
+// latest valid check, lowered or raised: the same rule the nightly cron and
+// record-check use (src/lib/verdict-rule.mjs). --force is accepted and does
+// nothing.
 //
-// Logic (same rule as cron-handler.ts statusFromVerdict):
-//   verdict fresh (≤ 30 days):  set future events to that verdict
-//   verdict stale (> 30 days):  demote one step (confirmed→likely, likely→unverified)
-//   no verdict or unverified:   no change
-//
-// By default only upgrades events (never lowers a status above the target).
-// Pass --force to also downgrade where the verdict is below the current status.
-//
-// Output: JSON with counts { series_checked, events_upgraded, events_downgraded }
+// Output: { series_checked, events_upgraded, events_downgraded }
 
-function cmdReapplyVerdicts(argv) {
-  const force = argv.includes('--force')
-  const now = Math.floor(Date.now() / 1000)
-  const thirtyDaysAgo = now - 30 * 24 * 60 * 60
-
-  // Latest scoring verdict per series
-  const verdicts = query(`
-    SELECT lc.series_id, lc.new_status, lc.checked_at
-    FROM listing_checks lc
-    INNER JOIN (
-      SELECT series_id, MAX(checked_at) AS latest_at
-      FROM listing_checks
-      WHERE new_status IN ('confirmed', 'likely')
-      GROUP BY series_id
-    ) latest ON lc.series_id = latest.series_id
-            AND lc.checked_at = latest.latest_at
-            AND lc.new_status IN ('confirmed', 'likely')
-  `)
-
-  // Status rank for comparison (higher = more confident)
-  const RANK = { unverified: 0, likely: 1, confirmed: 2 }
-
-  let eventsUpgraded = 0
-  let eventsDowngraded = 0
-
-  for (const v of verdicts) {
-    const { series_id, new_status, checked_at } = v
-
-    // Determine target status using same rule as cron
-    let targetStatus
-    const isFresh = checked_at > thirtyDaysAgo
-    if (isFresh) {
-      targetStatus = new_status  // 'confirmed' or 'likely'
-    } else {
-      // Stale: demote one step
-      targetStatus = new_status === 'confirmed' ? 'likely' : 'unverified'
-    }
-
-    if (targetStatus === 'unverified') continue  // no-op: don't wipe things down
-
-    const targetRank = RANK[targetStatus] ?? 0
-
-    // Upgrade: events below targetStatus → targetStatus
-    const upgradeRows = query(
-      `SELECT COUNT(*) AS cnt FROM events ` +
-      `WHERE series_id = ${esc(series_id)} ` +
-      `AND source IN ('generator', 'crawler') ` +
-      `AND date >= date('now') ` +
-      `AND status IN (${
-        Object.entries(RANK)
-          .filter(([, r]) => r < targetRank)
-          .map(([s]) => esc(s))
-          .join(', ')
-      })`
-    )
-    const upgradeCount = upgradeRows[0]?.cnt ?? 0
-    if (upgradeCount > 0) {
-      exec(
-        `UPDATE events SET status = ${esc(targetStatus)}, updated_at = unixepoch() ` +
-        `WHERE series_id = ${esc(series_id)} ` +
-        `AND source IN ('generator', 'crawler') ` +
-        `AND date >= date('now') ` +
-        `AND status IN (${
-          Object.entries(RANK)
-            .filter(([, r]) => r < targetRank)
-            .map(([s]) => esc(s))
-            .join(', ')
-        })`
-      )
-      eventsUpgraded += upgradeCount
-    }
-
-    // Downgrade (only with --force): events above targetStatus → targetStatus
-    if (force) {
-      const downgradeRows = query(
-        `SELECT COUNT(*) AS cnt FROM events ` +
-        `WHERE series_id = ${esc(series_id)} ` +
-        `AND source IN ('generator', 'crawler') ` +
-        `AND date >= date('now') ` +
-        `AND status IN (${
-          Object.entries(RANK)
-            .filter(([, r]) => r > targetRank)
-            .map(([s]) => esc(s))
-            .join(', ')
-        })`
-      )
-      const downgradeCount = downgradeRows[0]?.cnt ?? 0
-      if (downgradeCount > 0) {
-        exec(
-          `UPDATE events SET status = ${esc(targetStatus)}, updated_at = unixepoch() ` +
-          `WHERE series_id = ${esc(series_id)} ` +
-          `AND source IN ('generator', 'crawler') ` +
-          `AND date >= date('now') ` +
-          `AND status IN (${
-            Object.entries(RANK)
-              .filter(([, r]) => r > targetRank)
-              .map(([s]) => esc(s))
-              .join(', ')
-          })`
-        )
-        eventsDowngraded += downgradeCount
-      }
-    }
-  }
-
-  console.log(JSON.stringify({
-    reapplied: true,
-    series_checked: verdicts.length,
-    events_upgraded: eventsUpgraded,
-    events_downgraded: eventsDowngraded,
-    force,
-  }))
+function cmdReapplyVerdicts() {
+  console.log(JSON.stringify(alignAllSeriesEvents({ query, exec, esc }, todayPhoenix())))
 }
 
 // ── main ──────────────────────────────────────────────────────────────────
