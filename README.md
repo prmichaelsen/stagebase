@@ -94,6 +94,9 @@ node scripts/listings.mjs series list
 node scripts/listings.mjs series update --id s_foo --status cancelled \
   --source-url https://venue.example --source-text "venue closed"
 
+# Correct a series' public description (no status check needed)
+node scripts/listings.mjs series update --id s_foo --description "Sunday open mic at ..."
+
 # Use --local to test against local D1
 node scripts/listings.mjs list --local
 ```

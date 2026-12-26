@@ -14,7 +14,10 @@
  *   series list --needs-source Alias: list --needs-source
  *   series list --needs-note   Alias: list --needs-note
  *   series update              Alias: record-check; also accepts --category,
- *                              --name, --tags, --start-time, --duration-min,
+ *                              --name, --description "<public text>" (500
+ *                              chars, "" clears; warns when it names a day
+ *                              the rrule does not run on, as --rrule and
+ *                              --name do), --tags, --start-time, --duration-min,
  *                              --signup-time (rule_json.signupTime only; the
  *                              site shows it when it differs from start),
  *                              --hosts "A, B" (public host names, shown on
@@ -130,6 +133,7 @@ import { urlGuardApplies } from './lib/schedule-change.mjs'
 import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
+import { validateDescription } from './lib/description.mjs'
 import { alignSeriesEvents, alignAllSeriesEvents } from './lib/series-status.mjs'
 import {
   parseOneoffDates, oneoffRuleJson, oneoffDatesOf, checkOneoffAgainstVenue, insertOneoffEvents,
@@ -511,6 +515,7 @@ async function cmdRecordCheck(argv) {
   const fields = {
     category: getArg(argv, '--category'),
     name: getArg(argv, '--name'),
+    description: getArg(argv, '--description'),
     tags: getArg(argv, '--tags'),
     start_time: getArg(argv, '--start-time'),
     signup_time: getArg(argv, '--signup-time'),
@@ -522,6 +527,7 @@ async function cmdRecordCheck(argv) {
 
   if (!id) { console.error('--id is required'); process.exit(1) }
   const fieldErr = validateFields(fields)
+    ?? validateDescription(fields.description, AGGREGATOR_BLOCKLIST)
   if (fieldErr) { console.error(fieldErr); process.exit(1) }
 
   // ── Field-only update path ─────────────────────────────────────────────
@@ -540,7 +546,7 @@ async function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
     if (!hasFieldChanges) {
-      console.error('Or provide --category/--name/--tags/--start-time/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
+      console.error('Or provide --category/--name/--description/--tags/--start-time/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
     }
     process.exit(1)
   }
@@ -693,7 +699,9 @@ async function cmdRecordCheck(argv) {
 }
 
 function applyFieldChanges(id, fields) {
-  return applyFieldChangesDb({ query, exec, esc }, id, fields)
+  const result = applyFieldChangesDb({ query, exec, esc }, id, fields)
+  for (const w of result.warnings ?? []) console.error(`warning: ${w}`)
+  return result
 }
 
 // ── series promote ────────────────────────────────────────────────────────
@@ -891,7 +899,7 @@ const USAGE = [
   '  record-check --id <id> --status <s> --source-url <u> --source-text <t> [--browser-verified]',
   '  series list [--needs-source] [--needs-note]',
   '  series update --id <id> --status <s> --source-url <u> --source-text <t>',
-  '                [--category <cat>] [--name <n>] [--tags <json>] [--start-time <HH:MM>]',
+  '                [--category <cat>] [--name <n>] [--description <text>] [--tags <json>] [--start-time <HH:MM>]',
   '                [--signup-time <HH:MM>] [--hosts "Name, Name"]',
   '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
@@ -902,6 +910,11 @@ const USAGE = [
   '  drift-check [--fix]',
   '  reapply-verdicts [--force]',
 ].join('\n')
+
+if (args.includes('--help')) {
+  console.log(USAGE)
+  process.exit(0)
+}
 
 if (args.length === 0) {
   console.error('Usage: node scripts/listings.mjs <subcommand> [...options]')

@@ -17,6 +17,7 @@ import {
   addDays, endTime, eventInsertSql,
 } from './schedule-change.mjs'
 import { seriesTarget } from './series-status.mjs'
+import { weekdayWarnings } from './description.mjs'
 
 const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
 
@@ -43,14 +44,16 @@ export function validateFields(f) {
 }
 
 /**
- * Apply field flags { category, name, tags, start_time, signup_time, hosts, duration_min, rrule }
- * (null = unchanged). Returns a summary of what changed.
+ * Apply field flags { category, name, description, tags, start_time, signup_time, hosts,
+ * duration_min, rrule } (null = unchanged). Returns a summary of what changed, with
+ * "warnings" when a new name, description or rrule leaves the public text naming a
+ * weekday the series does not run on. The text is not rewritten.
  */
 export function applyFieldChanges(db, id, f) {
   const { query, exec, esc } = db
   const [s] = query(
     `SELECT s.venue_id, s.name, s.category, s.tags, s.start_time, s.duration_min, ` +
-    `s.source_url, s.status, ss.rule_json FROM series s ` +
+    `s.source_url, s.status, s.rrule, s.description, ss.rule_json FROM series s ` +
     `LEFT JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = ${esc(id)}`)
   if (!s) throw new Error(`Series not found: ${id}`)
   const today = todayPhoenix()
@@ -71,6 +74,11 @@ export function applyFieldChanges(db, id, f) {
   if (f.hosts != null) {
     const names = f.hosts.split(',').map(n => n.trim()).filter(Boolean).join(', ')
     seriesSet.push(`host_names = ${names ? esc(names) : 'NULL'}`)
+  }
+  // --description lives on the series only; "" clears it.
+  if (f.description != null) {
+    const text = f.description.trim()
+    seriesSet.push(`description = ${text ? esc(text) : 'NULL'}`)
   }
   if (f.duration_min != null) seriesSet.push(`duration_min = ${duration}`)
   if (rrule != null) seriesSet.push(`rrule = ${esc(rrule)}`)
@@ -103,6 +111,12 @@ export function applyFieldChanges(db, id, f) {
   }
 
   const out = { schedule_updated: scheduleUpdated, rule_json: ruleJson, events_updated: eventsUpdated }
+  if (rrule != null || f.name != null || f.description != null) {
+    const warnings = weekdayWarnings(rrule ?? s.rrule, {
+      name: f.name ?? s.name, description: f.description ?? s.description,
+    })
+    if (warnings.length) out.warnings = warnings
+  }
   if (parsed) Object.assign(out, regenerate(db, id, s, { ...parsed, startDate: anchorOf(ruleJson) }, {
     today, startTime, duration,
     name: f.name ?? s.name, category: f.category ?? s.category, tags: f.tags ?? s.tags,
