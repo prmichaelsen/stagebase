@@ -147,14 +147,17 @@ kind: design
 status: active
 weight: 0.5
 tags: ["topic:stagebase", "stagebase", "topic:mocks", "mocks", "skipped-event", "event-card", "scope:ui"]
+extras:
+  lifecycle: decided
 summary: >
-  Gallery of six mock variations for how a skipped event (a series date marked skipped, e.g. Stir Crazy Dec 30 "Holiday break") looks on the Stagebase events page: strip overlay, collapsed row, stage curtain, return date first, rubber stamp, lights out. Also: skipped event chrome, SKIPPED strip, holiday break card, occurrence_exceptions skipped display, on hold event, event card states, variations gallery.
+  Decided and live on stagebase.app since 2026-12-21: a strip over a faded card with the return date under it (weblab stagebase-skipped-events, default T2), so do not ask for a pick again. Gallery of six mock variations for how a skipped event (a series date marked skipped, e.g. Stir Crazy Dec 30 "Holiday break") looks on the Stagebase events page: strip overlay, collapsed row, stage curtain, return date first, rubber stamp, lights out. Also: skipped event chrome, SKIPPED strip, holiday break card, occurrence_exceptions skipped display, on hold event, event card states, variations gallery, already live, question 1150, item:191.
 rationale: >
-  The originator asked for skipped dates to stay on the events page with visible chrome so a skipped event does not look like it does not exist; this gallery is the set of options to pick from before building.
+  The originator asked for skipped dates to stay on the events page with visible chrome so a skipped event does not look like it does not exist; this gallery is the set of options the choice was made from.
 applies: >
-  building the skipped-event card on the events page, choosing skipped chrome, reviewing event card states
+  changing the skipped-event card on the events page, being about to ask the originator for a skipped-card look, reviewing event card states
 seeded_questions:
   - "How should a skipped event look on the Stagebase events page?"
+  - "Is the skipped event look already live?"
   - "skipped event card chrome options"
 depends_on:
   - "research.stagebase-skipped-event-chrome-brainstorm~4a172eac"
