@@ -43,6 +43,13 @@
  *                              notified. The rest of the series is
  *                              untouched. Past dates are refused.
  *   series unskip-date         Undo a skip: --id --date.
+ *   venue update               Set a venue's street address: --id <venue id>
+ *                              --address "<street, City, AZ zip>". The
+ *                              address is geocoded (skipped on --local); or
+ *                              pass --lat and --lng. When there are no
+ *                              coordinates for a changed address, the old
+ *                              ones are cleared and the output warns.
+ *                              `list` gives each series' venue_id.
  *   drift-check [--fix]        Find (and optionally fix) future events whose
  *                              copied fields disagree with their series;
  *                              also reports rrule vs series_schedule
@@ -134,6 +141,8 @@ import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
 import { validateDescription } from './lib/description.mjs'
+import { geocodeAddress } from './lib/geocode.mjs'
+import { parseVenueUpdate, updateVenue } from './lib/venue-update.mjs'
 import { alignSeriesEvents, alignAllSeriesEvents } from './lib/series-status.mjs'
 import {
   parseOneoffDates, oneoffRuleJson, oneoffDatesOf, checkOneoffAgainstVenue, insertOneoffEvents,
@@ -336,7 +345,7 @@ function cmdList(argv) {
     SELECT s.id, s.name, s.category, s.status AS lifecycle_status, s.rrule, s.start_time,
            s.source_url, s.lead_url, s.last_confirmed_at, s.source_note,
            COALESCE(lc.new_status, 'unverified') AS validation_status,
-           v.name AS venue_name, v.address, v.city,
+           v.id AS venue_id, v.name AS venue_name, v.address, v.city,
            lc.source_url AS last_check_url,
            lc.source_text AS last_check_text,
            lc.checked_by AS last_check_by,
@@ -888,6 +897,22 @@ function cmdReapplyVerdicts() {
   console.log(JSON.stringify(alignAllSeriesEvents({ query, exec, esc }, todayPhoenix())))
 }
 
+// ── venue update ──────────────────────────────────────────────────────────
+
+async function cmdVenueUpdate(argv) {
+  const { fields, error } = parseVenueUpdate({
+    id: getArg(argv, '--id'),
+    address: getArg(argv, '--address'),
+    lat: getArg(argv, '--lat'),
+    lng: getArg(argv, '--lng'),
+  })
+  const out = error
+    ? { error }
+    : await updateVenue({ query, exec, esc, geocode: isLocal() ? null : geocodeAddress }, fields)
+  if (out.error) { console.error(out.error); process.exit(1) }
+  console.log(JSON.stringify(out))
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2).filter(a => a !== '--local')
@@ -907,6 +932,7 @@ const USAGE = [
   '  series skip-date --id <id> --date YYYY-MM-DD --note "<public sentence>"',
   '                   [--source-url <u> [--browser-verified]] [--checked-by <name>]',
   '  series unskip-date --id <id> --date YYYY-MM-DD',
+  '  venue update --id <venue id> --address "<street, City, AZ zip>" [--lat <n> --lng <n>]',
   '  drift-check [--fix]',
   '  reapply-verdicts [--force]',
 ].join('\n')
@@ -934,6 +960,9 @@ if (sub === 'list') {
   cmdDriftCheck(args.slice(1))
 } else if (sub === 'reapply-verdicts') {
   cmdReapplyVerdicts(args.slice(1))
+} else if (sub === 'venue') {
+  if (args[1] === 'update') await cmdVenueUpdate(args.slice(2))
+  else { console.error(`Unknown venue subcommand: ${args[1]}`); process.exit(1) }
 } else if (sub === 'series') {
   const sub2 = args[1]
   if (sub2 === 'list') cmdList(args.slice(2))

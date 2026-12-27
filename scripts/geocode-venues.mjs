@@ -26,6 +26,7 @@ import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync, unlinkSync, readFileSync, existsSync } from 'node:fs'
+import { geocodeAddress, sleep, DELAY_MS } from './lib/geocode.mjs'
 
 const args = process.argv.slice(2)
 const DRY_RUN = !args.includes('--write')
@@ -53,10 +54,6 @@ if (!process.env.CLOUDFLARE_API_TOKEN && !LOCAL) {
   if (token) process.env.CLOUDFLARE_API_TOKEN = token
   if (accountId) process.env.CLOUDFLARE_ACCOUNT_ID = accountId
 }
-
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search'
-const UA = 'Stagebase/1.0 venue-geocoder (stagebase.app)'
-const DELAY_MS = 1100 // slightly over 1s to stay under rate limit
 
 // ─── D1 helpers ──────────────────────────────────────────────────────────────
 
@@ -90,58 +87,6 @@ function exec(sql) {
   } finally {
     try { unlinkSync(tmp) } catch {}
   }
-}
-
-// ─── Nominatim geocoding ─────────────────────────────────────────────────────
-
-/**
- * Strip suite/unit suffixes so Nominatim can find the base address.
- * Patterns: "Ste B-5", "#7", "Suite E-206", "UNIT 110", "Apt 3"
- */
-function stripSuite(addr) {
-  return addr
-    .replace(/,?\s*(Ste|Suite|Unit|Apt|#)\s*[\w-]+/gi, '')
-    .replace(/,?\s+$/, '')
-    .trim()
-}
-
-async function nominatimSearch(q) {
-  const url = new URL(NOMINATIM)
-  url.searchParams.set('q', q)
-  url.searchParams.set('format', 'json')
-  url.searchParams.set('limit', '1')
-  url.searchParams.set('countrycodes', 'us')
-  url.searchParams.set('addressdetails', '0')
-
-  const res = await fetch(url.toString(), {
-    headers: { 'User-Agent': UA, 'Accept': 'application/json' },
-  })
-  if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`)
-  const data = await res.json()
-  if (!data.length) return null
-  return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }
-}
-
-async function geocode(venue) {
-  // Build query: "address, city, AZ" — strip state/zip already embedded
-  const rawAddr = venue.address.replace(/,?\s*(AZ|Arizona)\s*\d{0,5}/gi, '').trim()
-  const city = venue.city?.trim() ?? 'Phoenix'
-
-  // First attempt: full address
-  const result = await nominatimSearch(`${rawAddr}, ${city}, AZ, USA`)
-  if (result) return result
-
-  // Second attempt: strip suite/unit number (Nominatim often ignores suites)
-  const stripped = stripSuite(rawAddr)
-  if (stripped !== rawAddr) {
-    await sleep(DELAY_MS)  // respect rate limit between retries
-    return nominatimSearch(`${stripped}, ${city}, AZ, USA`)
-  }
-  return null
-}
-
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms))
 }
 
 // ─── Main ────────────────────────────────────────────────────────────────────
@@ -178,7 +123,7 @@ async function main() {
     process.stdout.write(`[${i + 1}/${rows.length}] ${v.name} (${v.id}) ... `)
 
     try {
-      const coords = await geocode(v)
+      const coords = await geocodeAddress(v.address, v.city)
       if (coords) {
         found++
         results.push({ ...v, ...coords, status: 'found' })

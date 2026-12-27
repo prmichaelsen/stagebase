@@ -97,6 +97,9 @@ node scripts/listings.mjs series update --id s_foo --status cancelled \
 # Correct a series' public description (no status check needed)
 node scripts/listings.mjs series update --id s_foo --description "Sunday open mic at ..."
 
+# Set a venue's street address (geocoded; `list` shows venue_id)
+node scripts/listings.mjs venue update --id v_foo --address "1 Example St, Mesa, AZ 85201"
+
 # Use --local to test against local D1
 node scripts/listings.mjs list --local
 ```
