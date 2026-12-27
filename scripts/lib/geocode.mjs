@@ -1,4 +1,22 @@
 /**
+ * @scry.entry
+ * id: code.stagebase-geocode~56d5055f
+ * kind: code
+ * status: active
+ * weight: 0.4
+ * tags: ["topic:stagebase", "stagebase", "topic:geocoding", "geocoding"]
+ * summary: >
+ *   Turn a street address into coordinates with Nominatim, retrying without the
+ *   suite number. Used by venue update and geocode-venues.mjs.
+ *   Also: geocoding, lat lng, OpenStreetMap, searchQuery, stripSuite.
+ * rationale: Keeps one copy of the Nominatim lookup and its usage-policy limits.
+ * applies: geocoding a venue, changing how addresses are searched
+ * seeded_questions:
+ *   - "How does Stagebase geocode an address?"
+ *   - "nominatim geocode venue"
+ * @scry.entry.end
+ */
+/**
  * Address → coordinates with Nominatim (OpenStreetMap). Usage policy: at most
  * 1 request a second, with a user agent that names the application.
  * https://operations.osmfoundation.org/policies/nominatim/

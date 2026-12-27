@@ -1,3 +1,20 @@
+/**
+ * @scry.entry
+ * id: code.stagebase-geocode-test~0abcd323
+ * kind: code
+ * status: active
+ * weight: 0.4
+ * tags: ["topic:stagebase", "stagebase", "topic:tests", "tests"]
+ * summary: >
+ *   Unit tests of the geocoder's search string and suite stripping.
+ *   Also: searchQuery test.
+ * rationale: Guards the Nominatim query shape.
+ * applies: changing the geocoder
+ * seeded_questions:
+ *   - "Which test covers geocode searchQuery?"
+ *   - "geocode test"
+ * @scry.entry.end
+ */
 import { describe, expect, it } from 'vitest'
 import { searchQuery, stripSuite } from './geocode.mjs'
 

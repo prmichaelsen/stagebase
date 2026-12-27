@@ -1,3 +1,20 @@
+/**
+ * @scry.entry
+ * id: code.stagebase-venue-update-test~b5ade671
+ * kind: code
+ * status: active
+ * weight: 0.4
+ * tags: ["topic:stagebase", "stagebase", "topic:tests", "tests"]
+ * summary: >
+ *   Integration test of `listings.mjs venue update` on local D1.
+ *   Also: venue address test.
+ * rationale: Guards the venue write path.
+ * applies: changing venue update
+ * seeded_questions:
+ *   - "Which test covers venue update?"
+ *   - "venue update test"
+ * @scry.entry.end
+ */
 /** Integration test: `venue update` on local D1. */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

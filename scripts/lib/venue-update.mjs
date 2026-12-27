@@ -1,4 +1,22 @@
 /**
+ * @scry.entry
+ * id: code.stagebase-venue-update~88479ba2
+ * kind: code
+ * status: active
+ * weight: 0.4
+ * tags: ["topic:stagebase", "stagebase", "topic:venues", "venues"]
+ * summary: >
+ *   `listings.mjs venue update`: set a venue's street address and coordinates;
+ *   a changed address with no new coordinates clears the old ones.
+ *   Also: edit venue, null address, missing street address, --lat --lng.
+ * rationale: Data tracks may not run SQL, so they need a command to fix a venue address.
+ * applies: fixing a venue's address, filling a null address
+ * seeded_questions:
+ *   - "How do I set a Stagebase venue address?"
+ *   - "listings.mjs venue update"
+ * @scry.entry.end
+ */
+/**
  * `listings.mjs venue update`: set a venue's street address and coordinates.
  * The database and geocoder are passed in by the caller.
  */
