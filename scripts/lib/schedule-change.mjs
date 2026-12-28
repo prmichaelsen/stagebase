@@ -13,7 +13,10 @@
  *   list the dates a weekly rule produces (same alignment as the cron's
  *   expandWeekly in src/lib/schedule.ts), compute an event end_time, and
  *   decide whether record-check's curl 2xx URL guard applies (skipped for
- *   --browser-verified). Also: change series day, change rrule, weekly
+ *   --browser-verified). field-changes.mjs uses weeklyRuleJson to make the
+ *   series_schedule row a weekly series lacks when --signup-time is set, and
+ *   refuses a field flag a series cannot take before anything is written.
+ *   Also: sign-up time, no series_schedule row, change series day, change rrule, weekly
  *   interval, biweekly to weekly, end_time recompute, Cloudflare 403 curl,
  *   browser verified evidence.
  * rationale: >
@@ -25,6 +28,7 @@
  * seeded_questions:
  *   - "How do I change a Stagebase series rrule?"
  *   - "listings.mjs --rrule --browser-verified"
+ *   - "Series has no series_schedule row to hold a sign-up time"
  * @scry.entry.end
  */
 

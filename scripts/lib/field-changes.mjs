@@ -43,6 +43,51 @@ export function validateFields(f) {
   return null
 }
 
+function readSeries({ query, esc }, id) {
+  const [s] = query(
+    `SELECT s.venue_id, s.name, s.category, s.tags, s.start_time, s.duration_min, ` +
+    `s.source_url, s.status, s.rrule, s.description, ss.rule_json FROM series s ` +
+    `LEFT JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = ${esc(id)}`)
+  return s
+}
+
+/**
+ * The series_schedule.rule_json the series should hold after the field flags,
+ * worked out before anything is written. A weekly series with no row (propose
+ * makes none for rrule series) gets one from its rrule and start time when a
+ * sign-up time is set; it produces the same dates as the cron's rrule
+ * expander. Returns { ruleJson }, or { error } when --signup-time cannot be
+ * applied.
+ */
+export function planScheduleRule(s, id, f) {
+  const startTime = f.start_time ?? s.start_time
+  const parsed = f.rrule != null ? parseWeeklyRrule(f.rrule) : null
+  let ruleJson = s.rule_json
+  if (parsed && s.rule_json) ruleJson = weeklyRuleJson(s.rule_json, parsed, startTime)
+  else if (f.start_time != null && s.rule_json) ruleJson = ruleJsonWithStartTime(s.rule_json, startTime) ?? s.rule_json
+  if (f.signup_time == null) return { ruleJson }
+
+  const no = why => ({ error: `--signup-time cannot be applied to ${id}: ${why}` })
+  if (!ruleJson) {
+    const weekly = parseWeeklyRrule(f.rrule ?? s.rrule)
+    if (weekly.error) return no(`it has no series_schedule row, and one cannot be made from its rrule (${weekly.error})`)
+    if (!startTime) return no('it has no start time (give --start-time too)')
+    ruleJson = weeklyRuleJson(null, weekly, startTime)
+  }
+  const withSignup = ruleJsonWithSignupTime(ruleJson, f.signup_time)
+  return withSignup ? { ruleJson: withSignup } : no('its series_schedule rule_json is not readable')
+}
+
+/**
+ * Why the field flags cannot be applied to this series, or null. record-check
+ * asks before it writes the check, so a refused flag leaves nothing half done.
+ * A series that does not exist is left to the caller to report.
+ */
+export function fieldRefusal(db, id, f) {
+  const s = readSeries(db, id)
+  return s ? planScheduleRule(s, id, f).error ?? null : null
+}
+
 /**
  * Apply field flags { category, name, description, tags, start_time, signup_time, hosts,
  * duration_min, rrule } (null = unchanged). Returns a summary of what changed, with
@@ -51,11 +96,10 @@ export function validateFields(f) {
  */
 export function applyFieldChanges(db, id, f) {
   const { query, exec, esc } = db
-  const [s] = query(
-    `SELECT s.venue_id, s.name, s.category, s.tags, s.start_time, s.duration_min, ` +
-    `s.source_url, s.status, s.rrule, s.description, ss.rule_json FROM series s ` +
-    `LEFT JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = ${esc(id)}`)
+  const s = readSeries(db, id)
   if (!s) throw new Error(`Series not found: ${id}`)
+  const { ruleJson, error } = planScheduleRule(s, id, f)
+  if (error) throw new Error(error)
   const today = todayPhoenix()
   const startTime = f.start_time ?? s.start_time
   const duration = f.duration_min != null ? Number(f.duration_min) : s.duration_min
@@ -85,16 +129,10 @@ export function applyFieldChanges(db, id, f) {
   exec(`UPDATE series SET ${[...seriesSet, 'updated_at = unixepoch()'].join(', ')} WHERE id = ${esc(id)};`)
 
   // series_schedule.rule_json drives the cron; keep it in step.
-  let ruleJson = s.rule_json
-  if (parsed && s.rule_json) ruleJson = weeklyRuleJson(s.rule_json, parsed, startTime)
-  else if (f.start_time != null && s.rule_json) ruleJson = ruleJsonWithStartTime(s.rule_json, startTime) ?? s.rule_json
-  if (f.signup_time != null) {
-    if (!ruleJson) throw new Error(`Series ${id} has no series_schedule row to hold a sign-up time`)
-    ruleJson = ruleJsonWithSignupTime(ruleJson, f.signup_time) ?? ruleJson
-  }
   const scheduleUpdated = ruleJson !== s.rule_json
   if (scheduleUpdated) {
-    exec(`UPDATE series_schedule SET rule_json = ${esc(ruleJson)} WHERE series_id = ${esc(id)};`)
+    exec(`INSERT INTO series_schedule (series_id, rule_json) VALUES (${esc(id)}, ${esc(ruleJson)}) ` +
+      `ON CONFLICT(series_id) DO UPDATE SET rule_json = excluded.rule_json;`)
   }
 
   // Cascade to future events (Phoenix today and later).

@@ -19,7 +19,11 @@
  *                              the rrule does not run on, as --rrule and
  *                              --name do), --tags, --start-time, --duration-min,
  *                              --signup-time (rule_json.signupTime only; the
- *                              site shows it when it differs from start),
+ *                              site shows it when it differs from start;
+ *                              a weekly series with no series_schedule row
+ *                              gets one. Refused with {"refused": true} and
+ *                              nothing written for a series that cannot hold
+ *                              one: monthly with no row, or no start time),
  *                              --hosts "A, B" (public host names, shown on
  *                              the event page; "" clears), --rrule
  *                              (field-only when no --status provided).
@@ -137,7 +141,9 @@ import { randomUUID } from 'node:crypto'
 import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
 import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule-drift.mjs'
 import { urlGuardApplies } from './lib/schedule-change.mjs'
-import { validateFields, applyFieldChanges as applyFieldChangesDb } from './lib/field-changes.mjs'
+import {
+  validateFields, fieldRefusal, applyFieldChanges as applyFieldChangesDb,
+} from './lib/field-changes.mjs'
 import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
 import { validateDescription } from './lib/description.mjs'
@@ -538,6 +544,13 @@ async function cmdRecordCheck(argv) {
   const fieldErr = validateFields(fields)
     ?? validateDescription(fields.description, AGGREGATOR_BLOCKLIST)
   if (fieldErr) { console.error(fieldErr); process.exit(1) }
+  // A flag this series cannot take is refused here, before any write.
+  const refusal = hasFieldChanges ? fieldRefusal({ query, esc }, id, fields) : null
+  if (refusal) {
+    console.log(JSON.stringify({ refused: true, written: false, series_id: id, error: refusal }))
+    console.error(refusal)
+    process.exit(1)
+  }
 
   // ── Field-only update path ─────────────────────────────────────────────
   // When field flags are given without --status, update series fields and
