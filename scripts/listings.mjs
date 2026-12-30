@@ -33,6 +33,11 @@
  *                              the new rule drops, and inserts the dates it
  *                              adds within 90 days. --start-time and
  *                              --duration-min also recompute events.end_time.
+ *                              --seasonal-start "6,7,8,9=19:00" gives the
+ *                              months listed their own start time (";"
+ *                              between rules, "" clears); --start-time stays
+ *                              the time for the other months. Refused for a
+ *                              series with no rrule.
  *   series promote             Promote a verified series from pending → active
  *   series skip-date           Cancel ONE date of a recurring series (venue
  *                              closed that night): --id --date YYYY-MM-DD
@@ -141,6 +146,7 @@ import { randomUUID } from 'node:crypto'
 import { byDayOverlaps, parseByDayTokens } from './lib/byday.mjs'
 import { scheduleMismatches, weekdayOrphans, todayPhoenix } from './lib/schedule-drift.mjs'
 import { urlGuardApplies } from './lib/schedule-change.mjs'
+import { seasonalStartSql } from '../src/lib/seasonal.mjs'
 import {
   validateFields, fieldRefusal, applyFieldChanges as applyFieldChangesDb,
 } from './lib/field-changes.mjs'
@@ -533,6 +539,7 @@ async function cmdRecordCheck(argv) {
     description: getArg(argv, '--description'),
     tags: getArg(argv, '--tags'),
     start_time: getArg(argv, '--start-time'),
+    seasonal_start: getArg(argv, '--seasonal-start'),
     signup_time: getArg(argv, '--signup-time'),
     hosts: getArg(argv, '--hosts'),
     duration_min: getArg(argv, '--duration-min'),
@@ -568,7 +575,7 @@ async function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
     if (!hasFieldChanges) {
-      console.error('Or provide --category/--name/--description/--tags/--start-time/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
+      console.error('Or provide --category/--name/--description/--tags/--start-time/--seasonal-start/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
     }
     process.exit(1)
   }
@@ -834,7 +841,7 @@ function cmdDriftCheck(argv) {
            e.category   AS e_cat,     s.category   AS s_cat,
            e.tags       AS e_tags,    s.tags       AS s_tags,
            COALESCE(e.start_time, '') AS e_start,
-           COALESCE(s.start_time, '') AS s_start
+           COALESCE(${seasonalStartSql('e.date', 's')}, '') AS s_start
     FROM events e
     JOIN series s ON s.id = e.series_id
     WHERE e.date >= ${esc(today)}
@@ -843,7 +850,7 @@ function cmdDriftCheck(argv) {
             e.name     != s.name
          OR e.category != s.category
          OR e.tags     != s.tags
-         OR COALESCE(e.start_time, '') != COALESCE(s.start_time, '')
+         OR COALESCE(e.start_time, '') != COALESCE(${seasonalStartSql('e.date', 's')}, '')
       )
     ORDER BY e.series_id, e.date
   `)
@@ -889,7 +896,7 @@ function cmdDriftCheck(argv) {
         `SET name       = (SELECT name       FROM series WHERE id = ${esc(sid)}), ` +
         `    category   = (SELECT category   FROM series WHERE id = ${esc(sid)}), ` +
         `    tags       = (SELECT tags       FROM series WHERE id = ${esc(sid)}), ` +
-        `    start_time = (SELECT start_time FROM series WHERE id = ${esc(sid)}), ` +
+        `    start_time = (SELECT ${seasonalStartSql('events.date', 's')} FROM series s WHERE s.id = ${esc(sid)}), ` +
         `    updated_at = unixepoch() ` +
         `WHERE series_id = ${esc(sid)} AND date >= ${esc(today)};`
       )
@@ -939,6 +946,7 @@ const USAGE = [
   '  series update --id <id> --status <s> --source-url <u> --source-text <t>',
   '                [--category <cat>] [--name <n>] [--description <text>] [--tags <json>] [--start-time <HH:MM>]',
   '                [--signup-time <HH:MM>] [--hosts "Name, Name"]',
+  '                [--seasonal-start "6,7,8,9=19:00"]',
   '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
   '  series promote --id <id>',

@@ -15,6 +15,7 @@
 
 import { expandRule, type MonthlyWeekdayRule } from '../lib/schedule'
 import { parseInterval, parseMonthlyByDay, parseWeeklyByDay } from '../lib/rrule'
+import { startTimeOn } from '../lib/seasonal.mjs'
 
 export { parseMonthlyByDay }
 
@@ -132,6 +133,7 @@ export function expandSeries(
     tags: string
     rrule: string | null
     start_time: string | null
+    seasonal_start?: string | null
     duration_min: number | null
   },
   from: string,
@@ -140,23 +142,25 @@ export function expandSeries(
   const dates = rruleDates(series.rrule, from, to)
   if (dates.length === 0) return []
 
-  let end_time: string | null = null
-  if (series.start_time && series.duration_min) {
-    const [hh, mm] = series.start_time.split(':').map(Number)
-    const totalMin = hh * 60 + mm + series.duration_min
-    const endH = Math.floor(totalMin / 60) % 24
-    const endM = totalMin % 60
-    end_time = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`
-  }
+  return dates.map(date => {
+    const start_time = startTimeOn(date, series.start_time, series.seasonal_start)
+    return {
+      date,
+      series_id: series.id,
+      venue_id: series.venue_id,
+      name: series.name,
+      category: series.category,
+      tags: series.tags,
+      start_time,
+      end_time: endTimeOf(start_time, series.duration_min),
+    }
+  })
+}
 
-  return dates.map(date => ({
-    date,
-    series_id: series.id,
-    venue_id: series.venue_id,
-    name: series.name,
-    category: series.category,
-    tags: series.tags,
-    start_time: series.start_time,
-    end_time,
-  }))
+function endTimeOf(start: string | null, durationMin: number | null): string | null {
+  if (!start || !durationMin) return null
+  const [hh, mm] = start.split(':').map(Number)
+  const totalMin = hh * 60 + mm + durationMin
+  const endH = Math.floor(totalMin / 60) % 24
+  return `${String(endH).padStart(2, '0')}:${String(totalMin % 60).padStart(2, '0')}`
 }

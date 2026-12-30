@@ -24,6 +24,7 @@
  * Never return a non-image from /og/*  — fall back to static home PNG.
  */
 
+import { startTimeOn } from './lib/seasonal.mjs'
 import puppeteer from '@cloudflare/puppeteer'
 import { renderHomeCard, renderEventCard, renderDailyCard, type DailyCardEvent } from './og-render'
 import { renderEventSquareCard, type EventSquareCardData } from './og-render-square'
@@ -120,7 +121,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
     const seriesId = eventMatch[1]
     const row = await env.DB
       .prepare(`
-        SELECT s.id, s.name, s.category, s.rrule, s.start_time, s.source_url,
+        SELECT s.id, s.name, s.category, s.rrule, s.start_time, s.seasonal_start, s.source_url,
                v.name AS venue_name, v.city AS venue_city,
                e.date AS next_date
         FROM series s
@@ -136,7 +137,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
       .bind(todayPhoenix(), seriesId)
       .first<{
         id: string; name: string; category: string; rrule: string | null
-        start_time: string | null; source_url: string
+        start_time: string | null; seasonal_start: string | null; source_url: string
         venue_name: string; venue_city: string; next_date: string | null
       }>()
 
@@ -150,7 +151,7 @@ export async function handleOgRenderPage(url: URL, env: Env): Promise<Response |
       venue_name: row.venue_name,
       venue_city: row.venue_city,
       date:       row.next_date ?? todayPhoenix(),
-      start_time: row.start_time,
+      start_time: startTimeOn(row.next_date ?? todayPhoenix(), row.start_time, row.seasonal_start),
       rrule:      row.rrule,
     })
 

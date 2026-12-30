@@ -17,6 +17,7 @@ import {
   addDays, endTime, eventInsertSql,
 } from './schedule-change.mjs'
 import { seriesTarget } from './series-status.mjs'
+import { parseSeasonalStart, seasonalStartSql, startTimeOn } from '../../src/lib/seasonal.mjs'
 import { weekdayWarnings } from './description.mjs'
 
 const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
@@ -36,6 +37,10 @@ export function validateFields(f) {
     const n = Number(f.duration_min)
     if (!/^\d+$/.test(f.duration_min) || n < 1 || n > 720) return '--duration-min must be 1..720'
   }
+  if (f.seasonal_start != null) {
+    const p = parseSeasonalStart(f.seasonal_start)
+    if (p.error) return `--seasonal-start: ${p.error}`
+  }
   if (f.rrule != null) {
     const p = parseWeeklyRrule(f.rrule)
     if (p.error) return `--rrule: ${p.error}`
@@ -46,7 +51,7 @@ export function validateFields(f) {
 function readSeries({ query, esc }, id) {
   const [s] = query(
     `SELECT s.venue_id, s.name, s.category, s.tags, s.start_time, s.duration_min, ` +
-    `s.source_url, s.status, s.rrule, s.description, ss.rule_json FROM series s ` +
+    `s.source_url, s.status, s.rrule, s.description, s.seasonal_start, ss.rule_json FROM series s ` +
     `LEFT JOIN series_schedule ss ON ss.series_id = s.id WHERE s.id = ${esc(id)}`)
   return s
 }
@@ -85,7 +90,13 @@ export function planScheduleRule(s, id, f) {
  */
 export function fieldRefusal(db, id, f) {
   const s = readSeries(db, id)
-  return s ? planScheduleRule(s, id, f).error ?? null : null
+  return s ? seasonalRefusal(s, id, f) ?? planScheduleRule(s, id, f).error ?? null : null
+}
+
+/** Months only mean something for a series that repeats. */
+function seasonalRefusal(s, id, f) {
+  if (!f.seasonal_start || (f.rrule ?? s.rrule)) return null
+  return `--seasonal-start cannot be applied to ${id}: it has no rrule`
 }
 
 /**
@@ -98,8 +109,11 @@ export function applyFieldChanges(db, id, f) {
   const { query, exec, esc } = db
   const s = readSeries(db, id)
   if (!s) throw new Error(`Series not found: ${id}`)
+  const refusal = seasonalRefusal(s, id, f)
+  if (refusal) throw new Error(refusal)
   const { ruleJson, error } = planScheduleRule(s, id, f)
   if (error) throw new Error(error)
+  const seasonal = f.seasonal_start != null ? parseSeasonalStart(f.seasonal_start).json : s.seasonal_start
   const today = todayPhoenix()
   const startTime = f.start_time ?? s.start_time
   const duration = f.duration_min != null ? Number(f.duration_min) : s.duration_min
@@ -126,6 +140,7 @@ export function applyFieldChanges(db, id, f) {
   }
   if (f.duration_min != null) seriesSet.push(`duration_min = ${duration}`)
   if (rrule != null) seriesSet.push(`rrule = ${esc(rrule)}`)
+  if (f.seasonal_start != null) seriesSet.push(`seasonal_start = ${seasonal ? esc(seasonal) : 'NULL'}`)
   exec(`UPDATE series SET ${[...seriesSet, 'updated_at = unixepoch()'].join(', ')} WHERE id = ${esc(id)};`)
 
   // series_schedule.rule_json drives the cron; keep it in step.
@@ -138,14 +153,18 @@ export function applyFieldChanges(db, id, f) {
   // Cascade to future events (Phoenix today and later).
   const evSet = [...copied]
   if (f.start_time != null || f.duration_min != null) evSet.push(`end_time = ${esc(endTime(startTime, duration))}`)
+  // A seasonal series has a time per month, set date by date below.
+  const retime = f.seasonal_start != null ||
+    (seasonal != null && (f.start_time != null || f.duration_min != null))
   let eventsUpdated = 0
-  if (evSet.length) {
+  if (evSet.length || retime) {
     eventsUpdated = query(`SELECT COUNT(*) AS cnt FROM events ` +
       `WHERE series_id = ${esc(id)} AND date >= ${esc(today)}`)[0]?.cnt ?? 0
-    if (eventsUpdated > 0) {
+    if (eventsUpdated > 0 && evSet.length) {
       exec(`UPDATE events SET ${evSet.join(', ')}, updated_at = unixepoch() ` +
         `WHERE series_id = ${esc(id)} AND date >= ${esc(today)};`)
     }
+    if (eventsUpdated > 0 && retime) retimeEvents(db, id, today, duration)
   }
 
   const out = { schedule_updated: scheduleUpdated, rule_json: ruleJson, events_updated: eventsUpdated }
@@ -156,10 +175,20 @@ export function applyFieldChanges(db, id, f) {
     if (warnings.length) out.warnings = warnings
   }
   if (parsed) Object.assign(out, regenerate(db, id, s, { ...parsed, startDate: anchorOf(ruleJson) }, {
-    today, startTime, duration,
+    today, startTime, duration, seasonal,
     name: f.name ?? s.name, category: f.category ?? s.category, tags: f.tags ?? s.tags,
   }))
   return out
+}
+
+/** Set each future event's start and end to what its series gives that date. */
+function retimeEvents({ exec, esc }, id, today, duration) {
+  const from = `series_id = ${esc(id)} AND date >= ${esc(today)}`
+  const start = `(SELECT ${seasonalStartSql('events.date', 's')} FROM series s WHERE s.id = ${esc(id)})`
+  exec(`UPDATE events SET start_time = ${start}, updated_at = unixepoch() WHERE ${from};`)
+  if (!duration) return
+  exec(`UPDATE events SET end_time = strftime('%H:%M', start_time, '+${Number(duration)} minutes') ` +
+    `WHERE ${from} AND start_time IS NOT NULL;`)
 }
 
 function anchorOf(ruleJson) {
@@ -205,11 +234,11 @@ function regenerate(db, id, s, rule, v) {
       .filter(d => !have.has(d) && !skips.has(d))
     // Same status rule as the cron: the latest valid check decides.
     const { status } = seriesTarget(db, id)
-    const end = endTime(v.startTime, v.duration)
     for (const d of inserted) {
+      const startTime = startTimeOn(d, v.startTime, v.seasonal)
       stmts.push(eventInsertSql(esc, {
         seriesId: id, venueId: s.venue_id, name: v.name, category: v.category, tags: v.tags,
-        date: d, startTime: v.startTime, endTime: end, status, sourceUrl: s.source_url,
+        date: d, startTime, endTime: endTime(startTime, v.duration), status, sourceUrl: s.source_url,
       }))
     }
   }

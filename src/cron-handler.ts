@@ -18,6 +18,7 @@
 
 import puppeteer from '@cloudflare/puppeteer'
 import { expandSeries, todayPhoenix } from './utils/event-generator'
+import { startTimeOn } from './lib/seasonal.mjs'
 import { expandRule, type ScheduleRule, type OccurrenceException } from './lib/schedule'
 import { eventId } from './utils/nanoid'
 import { runHostCheckinSweep } from './lib/host-checkins'
@@ -59,6 +60,7 @@ type SeriesRow = {
   tags: string
   rrule: string | null
   start_time: string | null
+  seasonal_start: string | null
   duration_min: number | null
   source_url: string
   last_confirmed_at: number | null
@@ -75,7 +77,7 @@ export async function runCron(env: Env): Promise<void> {
 
   const { results: seriesList } = await env.DB
     .prepare(`SELECT s.id, s.venue_id, s.name, s.category, s.tags,
-                     s.rrule, s.start_time, s.duration_min,
+                     s.rrule, s.start_time, s.seasonal_start, s.duration_min,
                      s.source_url, s.last_confirmed_at,
                      ss.rule_json
               FROM series s
@@ -149,7 +151,8 @@ export async function runCron(env: Env): Promise<void> {
     for (const date of dates) {
       if (exceptedDates.has(date)) continue  // skip/pause/end exceptions
 
-      const end_time = calcEndTime(series.start_time, series.duration_min)
+      const start_time = startTimeOn(date, series.start_time, series.seasonal_start)
+      const end_time = calcEndTime(start_time, series.duration_min)
       const id = eventId(series.id, date)
       inserts.push(
         env.DB.prepare(`
@@ -161,7 +164,7 @@ export async function runCron(env: Env): Promise<void> {
         `).bind(
           id, series.id, series.venue_id, series.name,
           series.category, series.tags,
-          date, series.start_time, end_time,
+          date, start_time, end_time,
           eventStatus, series.source_url, now, now,
         ),
       )

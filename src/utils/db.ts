@@ -5,6 +5,7 @@
 import type { Event, EventForChat, Series, SeriesForChat, Venue } from './types'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
 import { NOT_SKIPPED_SQL, SKIPPED_COLUMNS_SQL, skippedFields } from '../lib/skipped'
+import { startTimeOn } from '../lib/seasonal.mjs'
 
 type EventRow = Omit<Event, 'tags'> & { tags: string }
 type SeriesRow = Omit<Series, 'tags'> & { tags: string }
@@ -319,11 +320,12 @@ export async function listSeriesForChat(db: D1Database): Promise<SeriesForChat[]
   type Row = {
     id: string; name: string; category: string; tags: string
     description: string | null; rrule: string | null; start_time: string | null
+    seasonal_start: string | null
     venue_name: string; venue_city: string
   }
   const { results } = await db.prepare(`
     SELECT s.id, s.name, s.category, s.tags, s.description, s.rrule, s.start_time,
-           v.name AS venue_name, v.city AS venue_city
+           s.seasonal_start, v.name AS venue_name, v.city AS venue_city
     FROM series s
     JOIN venues v ON v.id = s.venue_id
     WHERE s.status = 'active'
@@ -338,7 +340,7 @@ export async function listSeriesForChat(db: D1Database): Promise<SeriesForChat[]
     tags:        parseTags(r.tags),
     description: r.description,
     rrule:       r.rrule,
-    start_time:  r.start_time,
+    start_time:  startTimeOn(todayPhoenix(), r.start_time, r.seasonal_start),
     venue_name:  r.venue_name,
     venue_city:  r.venue_city,
   }))

@@ -10,6 +10,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { listEvents, listSeries, listVenues, categoryCounts, getSeriesById, getSeriesUpcomingEvents, getEventsForDate } from './db'
 import { todayPhoenix, phoenixDatePlusDays } from './event-generator'
+import { startTimeOn } from '../lib/seasonal.mjs'
 import type { Event, Series, Venue } from './types'
 import { rruleDayChips } from '../lib/rrule'
 
@@ -237,6 +238,7 @@ export const getByVenueDataFn = createServerFn({ method: 'GET' })
       venue_id: string; venue_name: string; venue_address: string | null
       venue_city: string; series_id: string; series_name: string
       series_category: string; series_start_time: string | null
+      series_seasonal_start: string | null
       series_rrule: string | null
     }
     const { results } = await env.DB.prepare(`
@@ -249,6 +251,7 @@ export const getByVenueDataFn = createServerFn({ method: 'GET' })
         s.name    AS series_name,
         s.category AS series_category,
         s.start_time AS series_start_time,
+        s.seasonal_start AS series_seasonal_start,
         s.rrule   AS series_rrule
       FROM venues v
       JOIN series s ON s.venue_id = v.id AND s.status = 'active'
@@ -273,7 +276,7 @@ export const getByVenueDataFn = createServerFn({ method: 'GET' })
         id: r.series_id,
         name: r.series_name,
         category: r.series_category,
-        startTime: r.series_start_time,
+        startTime: startTimeOn(todayPhoenix(), r.series_start_time, r.series_seasonal_start),
         days: rruleDayChips(r.series_rrule),
       })
     }
