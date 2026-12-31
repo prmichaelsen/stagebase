@@ -97,6 +97,9 @@ node scripts/listings.mjs series update --id s_foo --status cancelled \
 # Correct a series' public description (no status check needed)
 node scripts/listings.mjs series update --id s_foo --description "Sunday open mic at ..."
 
+# Replace the date list of a one-off listing (give every date to keep)
+node scripts/listings.mjs series update --id s_foo --dates 2027-01-10,2027-01-17
+
 # Set a venue's street address (geocoded; `list` shows venue_id)
 node scripts/listings.mjs venue update --id v_foo --address "1 Example St, Mesa, AZ 85201"
 

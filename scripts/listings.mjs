@@ -38,6 +38,17 @@
  *                              between rules, "" clears); --start-time stays
  *                              the time for the other months. Refused for a
  *                              series with no rrule.
+ *                              --dates 2027-01-10,2027-01-17 replaces the
+ *                              date list of a one-off listing, so give every
+ *                              date that should stay. Start and sign-up times
+ *                              are kept. When the listing is active, added
+ *                              dates within 90 days get event rows at the
+ *                              status of the latest valid check. Future rows
+ *                              for dropped dates are deleted (or cancelled,
+ *                              if referenced); rows for past dates stay.
+ *                              Refused with nothing written for a series
+ *                              with an rrule or no stored date list, and for
+ *                              a past date that is not already stored.
  *   series promote             Promote a verified series from pending → active
  *   series skip-date           Cancel ONE date of a recurring series (venue
  *                              closed that night): --id --date YYYY-MM-DD
@@ -118,7 +129,8 @@
  *   venue that also lands on the date is reported as a warning
  *   (overlaps_recurring), not refused. `list` shows a one-off's dates in
  *   "dates" (null for a recurring series). `series promote` inserts the
- *   one-off's event rows at once.
+ *   one-off's event rows at once. To change the dates later, use
+ *   `series update --dates`.
  *
  * Examples:
  *   node scripts/listings.mjs list --status unverified
@@ -135,6 +147,8 @@
  *   node scripts/listings.mjs series list --needs-note
  *   node scripts/listings.mjs series update --id s_foo --status cancelled \
  *     --source-url https://venue.com/events --source-text "venue closed"
+ *   node scripts/listings.mjs series update --id s_foo \
+ *     --dates 2027-01-10,2027-01-17,2027-01-24
  *   node scripts/listings.mjs series promote --id s_81aa4270
  */
 
@@ -544,6 +558,7 @@ async function cmdRecordCheck(argv) {
     hosts: getArg(argv, '--hosts'),
     duration_min: getArg(argv, '--duration-min'),
     rrule: getArg(argv, '--rrule'),
+    dates: getArg(argv, '--dates'),
   }
   const hasFieldChanges = Object.values(fields).some(v => v != null)
 
@@ -575,7 +590,7 @@ async function cmdRecordCheck(argv) {
   if (!status || !VALID_CHECK_STATUSES.includes(status)) {
     console.error(`--status must be one of: ${VALID_CHECK_STATUSES.join(', ')}`)
     if (!hasFieldChanges) {
-      console.error('Or provide --category/--name/--description/--tags/--start-time/--seasonal-start/--signup-time/--hosts/--duration-min/--rrule to update fields without recording a check.')
+      console.error('Or provide --category/--name/--description/--tags/--start-time/--seasonal-start/--signup-time/--hosts/--duration-min/--rrule/--dates to update fields without recording a check.')
     }
     process.exit(1)
   }
@@ -949,6 +964,8 @@ const USAGE = [
   '                [--seasonal-start "6,7,8,9=19:00"]',
   '                [--duration-min <n>] [--rrule FREQ=WEEKLY;BYDAY=SU] [--browser-verified]',
   '  series update --id <id> --category <cat>  # field-only, no status check required',
+  '  series update --id <id> --dates 2027-01-10,2027-01-17',
+  '                # one-off listing: replaces its date list, so give every date to keep',
   '  series promote --id <id>',
   '  series skip-date --id <id> --date YYYY-MM-DD --note "<public sentence>"',
   '                   [--source-url <u> [--browser-verified]] [--checked-by <name>]',

@@ -14,7 +14,8 @@
  *   `series.date`): the series row has rrule NULL and a series_schedule
  *   row holds a ScheduleRule of kind 'oneoff' with those dates, which the
  *   nightly cron expands into exactly those events. `series promote`
- *   inserts the event rows at once. Also: one-off listing, single date
+ *   inserts the event rows at once. `series update --dates` changes the list
+ *   later (oneoff-dates.mjs). Also: one-off listing, single date
  *   open mic, dated event, no recurrence, series.dates, oneoff rule_json,
  *   one night only, Eventbrite single date, propose without rrule.
  * rationale: >
@@ -42,7 +43,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 const HORIZON_DAYS = 90            // same 3-month window as src/cron-handler.ts
 const NEAR_MINUTES = 30            // same window as the recurring duplicate check
 
-function isRealDate(d) {
+export function isRealDate(d) {
   if (typeof d !== 'string' || !DATE_RE.test(d)) return false
   const [y, m, day] = d.split('-').map(Number)
   const dt = new Date(Date.UTC(y, m - 1, day))

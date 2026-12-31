@@ -4,7 +4,8 @@
  * step, and cascades to future events. With --rrule it also removes future
  * generator events the new rule no longer produces and adds the ones it
  * does, so the site is right before the nightly cron runs
- * (lesson.stagebase-rrule-fix-needs-series-schedule~ada217c0).
+ * (lesson.stagebase-rrule-fix-needs-series-schedule~ada217c0). --dates does
+ * the same for a one-off listing's date list (oneoff-dates.mjs).
  *
  * D1 access comes in through `db` ({ query, exec, esc }) so this module
  * has no wrangler dependency of its own.
@@ -19,6 +20,10 @@ import {
 import { seriesTarget } from './series-status.mjs'
 import { parseSeasonalStart, seasonalStartSql, startTimeOn } from '../../src/lib/seasonal.mjs'
 import { weekdayWarnings } from './description.mjs'
+import { oneoffDatesOf } from './oneoff.mjs'
+import {
+  parseDatesFlag, datesRefusal, ruleJsonWithDates, dropEvents, syncOneoffEvents,
+} from './oneoff-dates.mjs'
 
 const HORIZON_DAYS = 90       // same 3-month window as src/cron-handler.ts
 
@@ -40,6 +45,11 @@ export function validateFields(f) {
   if (f.seasonal_start != null) {
     const p = parseSeasonalStart(f.seasonal_start)
     if (p.error) return `--seasonal-start: ${p.error}`
+  }
+  if (f.dates != null) {
+    if (f.rrule != null) return 'give --dates or --rrule, not both'
+    const p = parseDatesFlag(f.dates)
+    if (p.error) return `--dates: ${p.error}`
   }
   if (f.rrule != null) {
     const p = parseWeeklyRrule(f.rrule)
@@ -70,6 +80,7 @@ export function planScheduleRule(s, id, f) {
   let ruleJson = s.rule_json
   if (parsed && s.rule_json) ruleJson = weeklyRuleJson(s.rule_json, parsed, startTime)
   else if (f.start_time != null && s.rule_json) ruleJson = ruleJsonWithStartTime(s.rule_json, startTime) ?? s.rule_json
+  if (f.dates != null) ruleJson = ruleJsonWithDates(ruleJson, parseDatesFlag(f.dates).dates)
   if (f.signup_time == null) return { ruleJson }
 
   const no = why => ({ error: `--signup-time cannot be applied to ${id}: ${why}` })
@@ -90,7 +101,11 @@ export function planScheduleRule(s, id, f) {
  */
 export function fieldRefusal(db, id, f) {
   const s = readSeries(db, id)
-  return s ? seasonalRefusal(s, id, f) ?? planScheduleRule(s, id, f).error ?? null : null
+  return s ? flagRefusal(s, id, f) ?? planScheduleRule(s, id, f).error ?? null : null
+}
+
+function flagRefusal(s, id, f) {
+  return seasonalRefusal(s, id, f) ?? datesRefusal(s, id, f.dates, todayPhoenix())
 }
 
 /** Months only mean something for a series that repeats. */
@@ -101,7 +116,7 @@ function seasonalRefusal(s, id, f) {
 
 /**
  * Apply field flags { category, name, description, tags, start_time, signup_time, hosts,
- * duration_min, rrule } (null = unchanged). Returns a summary of what changed, with
+ * duration_min, rrule, dates } (null = unchanged). Returns a summary of what changed, with
  * "warnings" when a new name, description or rrule leaves the public text naming a
  * weekday the series does not run on. The text is not rewritten.
  */
@@ -109,7 +124,7 @@ export function applyFieldChanges(db, id, f) {
   const { query, exec, esc } = db
   const s = readSeries(db, id)
   if (!s) throw new Error(`Series not found: ${id}`)
-  const refusal = seasonalRefusal(s, id, f)
+  const refusal = flagRefusal(s, id, f)
   if (refusal) throw new Error(refusal)
   const { ruleJson, error } = planScheduleRule(s, id, f)
   if (error) throw new Error(error)
@@ -178,6 +193,11 @@ export function applyFieldChanges(db, id, f) {
     today, startTime, duration, seasonal,
     name: f.name ?? s.name, category: f.category ?? s.category, tags: f.tags ?? s.tags,
   }))
+  if (f.dates != null) {
+    Object.assign(out, syncOneoffEvents(db, id, {
+      before: oneoffDatesOf(s.rule_json), after: oneoffDatesOf(ruleJson), today, active: s.status === 'active',
+    }))
+  }
   return out
 }
 
@@ -210,20 +230,8 @@ function regenerate(db, id, s, rule, v) {
   const fits = d => weeklyDates(rule, d, d).length > 0
   const future = query(`SELECT id, date, source FROM events ` +
     `WHERE series_id = ${esc(id)} AND date >= ${esc(v.today)}`)
-  const deleted = []
-  const cancelled = []
-  for (const e of future) {
-    if (e.source !== 'generator' || fits(e.date)) continue
-    const n = query(
-      `SELECT (SELECT COUNT(*) FROM listing_checks WHERE event_id = ${esc(e.id)}) + ` +
-      `(SELECT COUNT(*) FROM reminders WHERE series_id = ${esc(id)} ` +
-      `AND occurrence_date = ${esc(e.date)}) AS n`)[0]?.n ?? 0
-    ;(n > 0 ? cancelled : deleted).push(e)
-  }
-  const stmts = [
-    ...deleted.map(e => `DELETE FROM events WHERE id = ${esc(e.id)};`),
-    ...cancelled.map(e => `UPDATE events SET status = 'cancelled', updated_at = unixepoch() WHERE id = ${esc(e.id)};`),
-  ]
+  const drop = dropEvents(db, id, future.filter(e => !fits(e.date)))
+  const stmts = [...drop.stmts]
 
   let inserted = []
   if (s.status === 'active') {
@@ -244,8 +252,8 @@ function regenerate(db, id, s, rule, v) {
   }
   if (stmts.length) exec(stmts.join('\n'))
   return {
-    events_deleted: deleted.map(e => e.date),
-    events_cancelled: cancelled.map(e => e.date),
+    events_deleted: drop.deleted,
+    events_cancelled: drop.cancelled,
     events_inserted: inserted,
   }
 }
