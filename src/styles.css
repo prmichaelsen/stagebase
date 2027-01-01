@@ -737,6 +737,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 .det-ended-notice { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; margin-top: 6px; opacity: .7 }
 .det-body { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; padding-bottom: var(--ask-clearance) }
 .det-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+/* The two labels side by side need 356px; on a narrower phone they stack. */
+@media (max-width: 359px) { .det-acts { grid-template-columns: 1fr } }
 .det-btn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--paper); color: var(--text); border: 3px solid var(--ink1);
