@@ -14,7 +14,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { HappenedView, DidntView, DidntGoView } from '~/components/OccurrenceReportViews'
 import type { OccurrenceReportData } from '~/utils/serverFns'
-import { fmtDate } from '~/lib/dates'
+import { getNextConfirmedDate } from '~/utils/db'
+import { fmtDate, nextEventLabel } from '~/lib/dates'
 
 // ── Server fn ─────────────────────────────────────────────────────────────────
 
@@ -63,17 +64,8 @@ const getOccurrenceReportFn = createServerFn({ method: 'GET' })
     // Next upcoming event for this series
     let next_event: string | null = null
     try {
-      const today = row.occurrence_date  // show events after the occurrence date
-      const next = await env.DB.prepare(`
-        SELECT date, start_time FROM events
-        WHERE series_id = ? AND date > ? AND status = 'confirmed'
-        ORDER BY date ASC LIMIT 1
-      `).bind(row.series_id, today).first<{ date: string; start_time: string | null }>()
-      if (next) {
-        const dateStr = fmtDate(next.date)
-        const timeStr = next.start_time ?? row.start_time
-        next_event = timeStr ? `${dateStr} · ${timeStr}` : dateStr
-      }
+      const next = await getNextConfirmedDate(env.DB, row.series_id, row.occurrence_date)
+      if (next) next_event = nextEventLabel(next.date, next.start_time ?? row.start_time)
     } catch { /* ignore */ }
 
     return {

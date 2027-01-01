@@ -185,6 +185,24 @@ export async function getSeriesUpcomingEvents(
   }))
 }
 
+/**
+ * The next confirmed date of a series after `afterDate`, never before today
+ * and never a date the series has skipped. Null when there is none.
+ */
+export async function getNextConfirmedDate(
+  db: D1Database,
+  seriesId: string,
+  afterDate: string,
+): Promise<{ date: string; start_time: string | null } | null> {
+  return db.prepare(`
+    SELECT e.date, e.start_time FROM events e
+    WHERE e.series_id = ? AND e.date > ? AND e.date >= ?
+    AND e.status = 'confirmed'
+    ${NOT_SKIPPED_SQL}
+    ORDER BY e.date ASC LIMIT 1
+  `).bind(seriesId, afterDate, todayPhoenix()).first<{ date: string; start_time: string | null }>()
+}
+
 export async function getEvent(db: D1Database, id: string): Promise<Event | null> {
   type EventWithJoins = EventRow & {
     venue_name: string; venue_address: string | null

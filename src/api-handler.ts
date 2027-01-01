@@ -28,6 +28,7 @@ import {
 } from './lib/host-emails'
 import { genId } from './utils/nanoid'
 import { loadHostChatContext } from './lib/host-chat'
+import { listHostSeries } from './lib/host-series'
 import { buildIcs, buildGcalUrl } from './lib/calendar'
 import {
   forwardFeedbackToReflect,
@@ -1899,52 +1900,7 @@ async function handleHostSeries(request: Request, env: Env): Promise<Response> {
   const host = await requireHost(request, env.DB)
   if (!host) return err('Unauthorized', 401)
 
-  const rows = await env.DB.prepare(`
-    SELECT
-      hc.id          AS claim_id,
-      hc.status      AS claim_status,
-      hc.code        AS claim_code,
-      s.id           AS series_id,
-      s.name,
-      s.start_time,
-      s.rrule,
-      v.name         AS venue_name,
-      v.city         AS venue_city,
-      CASE WHEN sp.id IS NOT NULL THEN 1 ELSE 0 END AS is_paused,
-      (
-        SELECT date(e.start_dt, 'localtime')
-        FROM events e
-        WHERE e.series_id = s.id
-          AND e.start_dt >= datetime('now')
-        ORDER BY e.start_dt ASC LIMIT 1
-      ) AS next_date,
-      (
-        SELECT date(oe.exception_date)
-        FROM occurrence_exceptions oe
-        WHERE oe.series_id = s.id
-          AND oe.exception_type = 'skip'
-          AND oe.exception_date >= ?
-        ORDER BY oe.exception_date ASC LIMIT 1
-      ) AS next_skip_date,
-      (
-        SELECT COUNT(*) FROM reminders r
-        WHERE r.series_id = s.id AND r.unsubscribed_at IS NULL
-      ) AS reminder_count
-    FROM host_claims hc
-    JOIN series s ON s.id = hc.series_id
-    LEFT JOIN venues v ON v.id = s.venue_id
-    LEFT JOIN series_pause sp ON sp.series_id = s.id
-    WHERE hc.host_id = ?
-    ORDER BY hc.created_at DESC
-  `).bind(todayPhoenix(), host.id).all<{
-    claim_id: string; claim_status: string; claim_code: string | null
-    series_id: string; name: string; start_time: string | null; rrule: string | null
-    venue_name: string; venue_city: string
-    is_paused: number; next_date: string | null; next_skip_date: string | null
-    reminder_count: number
-  }>()
-
-  return json({ series: rows.results })
+  return json({ series: await listHostSeries(env.DB, host.id) })
 }
 
 // ── POST /api/host/me/reach ───────────────────────────────────────────────────

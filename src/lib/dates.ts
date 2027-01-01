@@ -85,6 +85,11 @@ export function fmtDate(d: string): string {
   return `${dayShort} ${monthShort} ${day}`
 }
 
+/** "Thu Jan 14 · 7 PM", or only the date when the time is not known. */
+export function nextEventLabel(date: string, time: string | null | undefined): string {
+  return time ? `${fmtDate(date)} · ${fmtTime(time)}` : fmtDate(date)
+}
+
 /** Format a Unix timestamp (seconds) to "Dec 15, 2026". */
 export function fmtCheckedDate(ts: number | null): string {
   if (!ts) return 'not yet checked'
