@@ -120,7 +120,9 @@ export const getSeriesDetailFn = createServerFn({ method: 'GET' })
     const today = todayPhoenix()
     const [series, upcoming, exResult] = await Promise.all([
       getSeriesById(env.DB, data.seriesId),
-      getSeriesUpcomingEvents(env.DB, data.seriesId, 6),
+      // 14 covers the 90 days the cron generates for a weekly series, so a
+      // long run of skipped dates still leaves a date to lead with.
+      getSeriesUpcomingEvents(env.DB, data.seriesId, 14),
       env.DB.prepare(
         `SELECT date, status, note FROM occurrence_exceptions
          WHERE series_id = ? AND date >= ? ORDER BY date ASC`

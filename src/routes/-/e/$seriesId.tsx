@@ -17,6 +17,7 @@ import { fmtTime, fmtDate, fmtCheckedDate } from '~/lib/dates'
 import { rruleRecurrenceLabel } from '~/lib/rrule'
 import { describeSchedule, signupTimeToShow, splitHostNames, joinHostNames, type ScheduleRule } from '~/lib/schedule'
 import { fmtAddressCity } from '~/lib/venues'
+import { skipFor, splitNextDates } from '~/lib/next-dates'
 
 function IcoCheckCircle() {
   return (
@@ -55,8 +56,8 @@ export const Route = createFileRoute('/-/e/$seriesId')({
     const ogImage = `https://stagebase.app/og/e/${series.id}?v=${v}`
 
     // Build JSON-LD Event structured data for search engines.
-    // Uses the next upcoming occurrence when available.
-    const nextEvent = loaderData?.upcoming?.[0]
+    // Uses the next upcoming occurrence that is not skipped, when available.
+    const { next: nextEvent } = splitNextDates(loaderData.upcoming, loaderData.occurrenceExceptions)
     const startTime = nextEvent?.start_time ?? series.start_time
     const startDate = nextEvent
       ? (startTime
@@ -229,11 +230,11 @@ function EventDetail() {
 
   if (!series) return <NotFound />
 
-  const nextEvent    = upcoming[0]
+  const { next: nextEvent, others: otherDates } = splitNextDates(upcoming, occurrenceExceptions)
   // Both 'ended' and 'cancelled' mean the series is discontinued.
   const isEnded      = series.status === 'ended' || series.status === 'cancelled'
   // For discontinued series, always show 'cancelled' in the status badge.
-  const displayStatus = isEnded ? 'cancelled' : (nextEvent?.status ?? 'unverified')
+  const displayStatus = isEnded ? 'cancelled' : ((nextEvent ?? upcoming[0])?.status ?? 'unverified')
   const catLabel   = CAT_LABEL[series.category] ?? series.category
   // Prefer the structured schedule rule; fall back to old rrule label.
   const recLabel = series.schedule_rule_json
@@ -242,7 +243,6 @@ function EventDetail() {
         catch { return rruleRecurrenceLabel(series.rrule) }
       })()
     : rruleRecurrenceLabel(series.rrule)
-  const futureDates = upcoming.slice(1, 4)
   const checkedDate = fmtCheckedDate(series.last_confirmed_at)
 
   // Address display: venue name on its own line, then address without stray separator.
@@ -388,19 +388,18 @@ function EventDetail() {
           )}
         </section>
 
-        {futureDates.length > 0 && (
+        {otherDates.length > 0 && (
           <section className="det-more">
             <h2>Next dates</h2>
             <ul>
-              {futureDates.map(e => {
-                const ex = occurrenceExceptions?.find(x => x.date === e.date)
-                const isSkipped = ex?.status === 'skipped'
+              {otherDates.map(e => {
+                const skip = skipFor(occurrenceExceptions, e.date)
                 return (
-                  <li key={e.id} className={isSkipped ? 'det-more__skipped' : ''}>
+                  <li key={e.id} className={skip ? 'det-more__skipped' : ''}>
                     {fmtDate(e.date)}
-                    {isSkipped
+                    {skip
                       ? <span className="det-more__skip-label">
-                          skipped{ex?.note ? ` · ${ex.note}` : ''}
+                          skipped{skip.note ? ` · ${skip.note}` : ''}
                         </span>
                       : <span>{e.start_time ? fmtTime(e.start_time) : 'TBA'}</span>
                     }

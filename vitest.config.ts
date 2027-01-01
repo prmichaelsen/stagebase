@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  // Route files import through `~/`, as in vite.config.ts.
+  resolve: { alias: { '~': new URL('./src', import.meta.url).pathname } },
   test: {
     environment: 'node',
     globals: true,
