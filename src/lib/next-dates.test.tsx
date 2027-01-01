@@ -35,7 +35,7 @@ function render(data: ReturnType<typeof loaderData>) {
     headline: html.match(/<div class="det-when">(.*?)<\/div>/)?.[1],
     list: [...html.matchAll(/<li class="(.*?)">(.*?)<\/li>/g)].map(m => ({
       skipped: m[1] === 'det-more__skipped',
-      text: m[2].replace(/<[^>]+>/g, ' ').trim(),
+      text: m[2].replace(/(<[^>]+>)+/g, ' ').trim(),
     })),
     calendarOn: !html.includes('det-btn-disabled'),
     jsonLd,
