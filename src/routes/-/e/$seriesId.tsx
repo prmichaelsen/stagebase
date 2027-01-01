@@ -396,7 +396,7 @@ function EventDetail() {
                 const skip = skipFor(occurrenceExceptions, e.date)
                 return (
                   <li key={e.id} className={skip ? 'det-more__skipped' : ''}>
-                    {fmtDate(e.date)}
+                    <time dateTime={e.date}>{fmtDate(e.date)}</time>
                     {skip
                       ? <span className="det-more__skip-label">
                           skipped{skip.note ? ` · ${skip.note}` : ''}

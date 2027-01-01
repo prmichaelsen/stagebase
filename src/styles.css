@@ -782,14 +782,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink2); outline-
 }
 .det-more ul { list-style: none; margin: 0; padding: 0; border: 3px solid var(--ink1) }
 .det-more li {
-  display: flex; justify-content: space-between;
+  display: flex; justify-content: space-between; gap: 12px;
   padding: 10px 12px; font-weight: 800; text-transform: uppercase; font-size: 14px;
 }
 .det-more li + li { border-top: 3px solid var(--ink1) }
 .det-more li span { color: var(--muted); font-weight: 600; text-transform: none }
 /* Skipped occurrence: struck-through date, inline note */
 .det-more__skipped { background: var(--tint); color: var(--muted) }
-.det-more__skipped > :first-child { text-decoration: line-through }
+.det-more li time { white-space: nowrap }
+.det-more__skipped time { text-decoration: line-through }
 .det-more__skip-label { color: var(--muted); font-weight: 400; text-transform: none; font-size: 13px }
 /* ── Home card additions ──────────────────────────────────────────────── */
 .card-link-wrap {

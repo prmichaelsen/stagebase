@@ -31,6 +31,7 @@ function render(data: ReturnType<typeof loaderData>) {
   const html = renderToStaticMarkup(<Page />)
   const jsonLd = JSON.parse(options.head({ loaderData: data }).scripts[0].children)
   return {
+    html,
     headline: html.match(/<div class="det-when">(.*?)<\/div>/)?.[1],
     list: [...html.matchAll(/<li class="(.*?)">(.*?)<\/li>/g)].map(m => ({
       skipped: m[1] === 'det-more__skipped',
@@ -57,6 +58,11 @@ describe('series page whose first upcoming date is skipped', () => {
       { skipped: false, text: 'Thu Jan 28 6 PM' },
       { skipped: false, text: 'Thu Feb 4 6 PM' },
     ])
+  })
+
+  it('puts the skipped date in its own element, so only the date is struck through', () => {
+    const page = render(loaderData(WEEKS, ['2027-01-07']))
+    expect(page.html).toContain('<li class="det-more__skipped"><time dateTime="2027-01-07">Thu Jan 7</time><span')
   })
 
   it('shows no headline, startDate or calendar button when every date is skipped', () => {
