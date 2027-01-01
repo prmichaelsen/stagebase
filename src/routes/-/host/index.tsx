@@ -128,6 +128,7 @@ function HostYourMicsPage() {
   const { reach, confirm } = Route.useSearch()
 
   const [loading,     setLoading]     = useState(true)
+  const [failed,      setFailed]      = useState(false)
   const [hostData,    setHostData]    = useState<HostMeResponse | null>(null)
   const [rows,        setRows]        = useState<HostSeriesRow[]>([])
   const [filter,      setFilter]      = useState<Filter>('all')
@@ -136,20 +137,24 @@ function HostYourMicsPage() {
   // Load host data + series from API
   const loadData = useCallback(async () => {
     setLoading(true)
+    setFailed(false)
     try {
+      const init: RequestInit = { credentials: 'same-origin', signal: AbortSignal.timeout(15_000) }
       const [meRes, seriesRes] = await Promise.all([
-        fetch('/api/host/me', { credentials: 'same-origin' }),
-        fetch('/api/host/series', { credentials: 'same-origin' }),
+        fetch('/api/host/me', init),
+        fetch('/api/host/series', init),
       ])
       if (meRes.status === 401) {
         navigate({ to: '/-/host/signin' })
         return
       }
-      if (!meRes.ok || !seriesRes.ok) return
+      if (!meRes.ok || !seriesRes.ok) throw new Error('host data request failed')
       const me: HostMeResponse = await meRes.json()
       const sv: HostSeriesResponse = await seriesRes.json()
       setHostData(me)
       setRows(sv.series.map(toRow))
+    } catch {
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -164,6 +169,18 @@ function HostYourMicsPage() {
     return (
       <div className="wrap" style={{ paddingTop: 60, textAlign: 'center' }}>
         <p style={{ color: 'var(--muted)' }}>Loading…</p>
+      </div>
+    )
+  }
+
+  if (failed) {
+    return (
+      <div className="wrap" style={{ paddingTop: 60, textAlign: 'center' }}>
+        <p role="alert">Your mics did not load.</p>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16 }}>
+          <button type="button" className="det-btn det-btn-pri" onClick={loadData}>Try again</button>
+          <a className="det-btn" href="/">All events</a>
+        </div>
       </div>
     )
   }

@@ -4,11 +4,15 @@
  * runHostCheckinSweep() is called by the daily cron.
  *
  * Two check-in kinds:
- *   morning_after — sent the day after each occurrence (confirms the next one)
- *   week_before   — sent 7 days before an occurrence, but only for series
- *                   whose cadence is longer than weekly (i.e., yesterday is
- *                   NOT an occurrence date for that series). Weekly mics get
- *                   the morning-after the same week; no extra week-before.
+ *   morning_after — sent the day after each occurrence, asks about the next
+ *                   date that is on.
+ *   week_before   — sent 7 days before an occurrence, only when the series has
+ *                   no other date from today until then. A weekly mic gets the
+ *                   morning-after the same week, so it gets no week-before.
+ *
+ * A date is "on" when its event is not cancelled and the series does not skip
+ * it. The check-in token holds the date the host is asked about, because the
+ * answer is applied to that date.
  *
  * Uses host_checkin_sends for idempotency — INSERT OR IGNORE prevents double
  * sends when the cron retries.
@@ -17,30 +21,21 @@
  */
 
 import { sendEmail } from './mandrill'
-import { fmtTime } from './dates'
+import { fmtDate, todayPhoenix } from './dates'
 import { emailColorSchemeMeta, emailDarkStyles } from './email-styles'
+import { NOT_SKIPPED_SQL } from './skipped'
 
 // ── Time helpers (America/Phoenix, UTC-7, no DST) ─────────────────────────────
-
-function todayPhoenix(): string {
-  const utc = new Date()
-  const phxMs = utc.getTime() - 7 * 60 * 60 * 1000
-  return new Date(phxMs).toISOString().slice(0, 10)
-}
 
 function addDays(yyyyMmDd: string, n: number): string {
   const [y, mo, d] = yyyyMmDd.split('-').map(Number)
   return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10)
 }
 
-/** "Sun Dec 20" */
-function friendlyDate(yyyyMmDd: string): string {
-  const days   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
-  const months = ['Jan','Feb','Mar','Apr','May','Jun',
-                  'Jul','Aug','Sep','Oct','Nov','Dec']
+/** Unix seconds of the midnight that ends this date in Phoenix (UTC-7). */
+function endOfDayPhoenix(yyyyMmDd: string): number {
   const [y, mo, d] = yyyyMmDd.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, mo - 1, d, 12))
-  return `${days[dt.getUTCDay()]} ${months[dt.getUTCMonth()]} ${dt.getUTCDate()}`
+  return Date.UTC(y, mo - 1, d + 1, 7) / 1000
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -48,7 +43,6 @@ function friendlyDate(yyyyMmDd: string): string {
 type HostSeries = {
   series_id:      string
   series_name:    string
-  start_time:     string | null
   host_id:        string
   host_name:      string
   host_email:     string
@@ -74,7 +68,6 @@ export async function runHostCheckinSweep(env: Env): Promise<void> {
     SELECT
       s.id        AS series_id,
       s.name      AS series_name,
-      s.start_time,
       h.id        AS host_id,
       h.name      AS host_name,
       h.email     AS host_email,
@@ -90,166 +83,98 @@ export async function runHostCheckinSweep(env: Env): Promise<void> {
     return
   }
 
-  const seriesIds = hostSeries.map((r: HostSeries) => r.series_id)
-
-  // Find which of these series had an occurrence yesterday (morning-after candidates)
-  const placeholders = seriesIds.map(() => '?').join(',')
-  const { results: yesterdayEvents } = await env.DB.prepare(`
-    SELECT DISTINCT series_id FROM events
-    WHERE series_id IN (${placeholders}) AND date = ?
-  `).bind(...seriesIds, yesterday).all<{ series_id: string }>()
-  const morningAfterSet = new Set(
-    yesterdayEvents.map((r: { series_id: string }) => r.series_id),
-  )
-
-  // Find which had an occurrence today+7 (week-before candidates)
-  const { results: weekAheadEvents } = await env.DB.prepare(`
-    SELECT DISTINCT series_id FROM events
-    WHERE series_id IN (${placeholders}) AND date = ?
-  `).bind(...seriesIds, weekAhead).all<{ series_id: string }>()
-  const weekBeforeSet = new Set(
-    weekAheadEvents.map((r: { series_id: string }) => r.series_id),
-  )
+  // Each series' dates that are on, from yesterday, soonest first.
+  const placeholders = hostSeries.map(() => '?').join(',')
+  const { results: onDates } = await env.DB.prepare(`
+    SELECT DISTINCT e.series_id, e.date FROM events e
+    WHERE e.series_id IN (${placeholders}) AND e.date >= ? AND e.status != 'cancelled'
+    ${NOT_SKIPPED_SQL}
+    ORDER BY e.date ASC
+  `).bind(...hostSeries.map((r: HostSeries) => r.series_id), yesterday)
+    .all<{ series_id: string; date: string }>()
 
   let sent = 0
-
   for (const hs of hostSeries) {
-    const toEmail = hs.checkin_email ?? hs.host_email
-    const isMorningAfter = morningAfterSet.has(hs.series_id)
-    const isWeekBefore   = weekBeforeSet.has(hs.series_id) && !isMorningAfter
+    const dates = onDates
+      .filter((r: { series_id: string }) => r.series_id === hs.series_id)
+      .map((r: { date: string }) => r.date)
+    const next = dates.find((d: string) => d >= today)
+    if (!next) continue
 
-    // ── morning-after ───────────────────────────────────────────────────────
-    if (isMorningAfter) {
-      const tokenId = crypto.randomUUID()
-      const checkinUrl = `https://stagebase.app/-/host/checkin/${tokenId}`
-      // expires 48h after the occurrence date (the morning-after day + 1 day)
-      const expiresAt = Math.floor(Date.now() / 1000) + 48 * 3600
-
-      const tryInsertSend = await env.DB.prepare(`
-        INSERT OR IGNORE INTO host_checkin_sends
-          (series_id, host_id, occurrence_date, kind, channel)
-        VALUES (?, ?, ?, 'morning_after', 'email')
-      `).bind(hs.series_id, hs.host_id, yesterday).run()
-
-      if (tryInsertSend.meta.changes === 0) {
-        // Already sent
-        continue
-      }
-
-      // Create the check-in token
-      await env.DB.prepare(`
-        INSERT INTO host_checkin_tokens
-          (id, host_id, series_id, occurrence_date, kind, expires_at)
-        VALUES (?, ?, ?, ?, 'morning_after', ?)
-      `).bind(tokenId, hs.host_id, hs.series_id, yesterday, expiresAt).run()
-
-      const dateLabel   = friendlyDate(yesterday)
-      const nextDateLabel = friendlyDate(weekAhead)
-      const timeLabel   = hs.start_time ? fmtTime(hs.start_time) : null
-      const nextLine    = timeLabel
-        ? `${nextDateLabel}, ${timeLabel} as usual`
-        : nextDateLabel
-
-      const subject = `Is ${hs.series_name} on for ${nextDateLabel}?`
-      const html = checkinHtml({
-        hostName: hs.host_name,
-        seriesName: hs.series_name,
-        question: `Is it on for the next one, ${nextDateLabel}?`,
-        nextLine,
-        dateLabel,
-        checkinUrl,
+    if (dates[0] === yesterday) {
+      const ok = await sendCheckin(env, hs, {
+        kind: 'morning_after', askDate: next, sendKey: yesterday,
+        expiresAt: Math.floor(Date.now() / 1000) + 48 * 3600,
+        expiryText: 'in 48 hours',
       })
-      const text = checkinText({
-        hostName: hs.host_name,
-        seriesName: hs.series_name,
-        question: `Is it on for the next one, ${nextDateLabel}?`,
-        checkinUrl,
+      if (ok) sent++
+    } else if (next === weekAhead) {
+      const ok = await sendCheckin(env, hs, {
+        kind: 'week_before', askDate: next, sendKey: next,
+        expiresAt: endOfDayPhoenix(next),
+        expiryText: `after ${fmtDate(next)}`,
       })
-
-      const result = await sendEmail(env.MANDRILL_API_KEY, {
-        to: toEmail, toName: hs.host_name, subject, html, text,
-        fromEmail: 'host@stagebase.app', fromName: 'Stagebase',
-        tags: ['host-checkin', 'morning-after'],
-      })
-      console.log(JSON.stringify({
-        event: 'checkin_send', kind: 'morning_after',
-        series_id: hs.series_id, ok: result.ok,
-        error: result.error ?? null,
-      }))
-      if (result.ok) sent++
-    }
-
-    // ── week-before ─────────────────────────────────────────────────────────
-    if (isWeekBefore) {
-      const tokenId = crypto.randomUUID()
-      const checkinUrl = `https://stagebase.app/-/host/checkin/${tokenId}`
-      // expires at midnight after the occurrence date
-      const [y, mo, d] = weekAhead.split('-').map(Number)
-      const expiresAt = Math.floor(Date.UTC(y, mo - 1, d + 1) / 1000)
-
-      const tryInsertSend = await env.DB.prepare(`
-        INSERT OR IGNORE INTO host_checkin_sends
-          (series_id, host_id, occurrence_date, kind, channel)
-        VALUES (?, ?, ?, 'week_before', 'email')
-      `).bind(hs.series_id, hs.host_id, weekAhead).run()
-
-      if (tryInsertSend.meta.changes === 0) {
-        continue
-      }
-
-      await env.DB.prepare(`
-        INSERT INTO host_checkin_tokens
-          (id, host_id, series_id, occurrence_date, kind, expires_at)
-        VALUES (?, ?, ?, ?, 'week_before', ?)
-      `).bind(tokenId, hs.host_id, hs.series_id, weekAhead, expiresAt).run()
-
-      const dateLabel = friendlyDate(weekAhead)
-      const timeLabel = hs.start_time ? fmtTime(hs.start_time) : null
-      const nextLine  = timeLabel
-        ? `${dateLabel}, ${timeLabel} as usual`
-        : dateLabel
-
-      const subject = `Is ${hs.series_name} on for ${dateLabel}?`
-      const html = checkinHtml({
-        hostName: hs.host_name,
-        seriesName: hs.series_name,
-        question: `Is it happening on ${dateLabel}?`,
-        nextLine,
-        dateLabel,
-        checkinUrl,
-      })
-      const text = checkinText({
-        hostName: hs.host_name,
-        seriesName: hs.series_name,
-        question: `Is it happening on ${dateLabel}?`,
-        checkinUrl,
-      })
-
-      const result = await sendEmail(env.MANDRILL_API_KEY, {
-        to: toEmail, toName: hs.host_name, subject, html, text,
-        fromEmail: 'host@stagebase.app', fromName: 'Stagebase',
-        tags: ['host-checkin', 'week-before'],
-      })
-      console.log(JSON.stringify({
-        event: 'checkin_send', kind: 'week_before',
-        series_id: hs.series_id, ok: result.ok,
-        error: result.error ?? null,
-      }))
-      if (result.ok) sent++
+      if (ok) sent++
     }
   }
 
   console.log(JSON.stringify({ event: 'checkin_sweep_done', sent }))
 }
 
+type Checkin = {
+  kind: 'morning_after' | 'week_before'
+  askDate: string      // the date the host is asked about; the answer applies to it
+  sendKey: string      // occurrence_date of the host_checkin_sends row (no double sends)
+  expiresAt: number    // unix seconds
+  expiryText: string   // "in 48 hours" | "after Thu Jan 14"
+}
+
+/** Create the link and send one check-in. False when already sent or refused. */
+async function sendCheckin(env: Env, hs: HostSeries, c: Checkin): Promise<boolean> {
+  const claimed = await env.DB.prepare(`
+    INSERT OR IGNORE INTO host_checkin_sends
+      (series_id, host_id, occurrence_date, kind, channel)
+    VALUES (?, ?, ?, ?, 'email')
+  `).bind(hs.series_id, hs.host_id, c.sendKey, c.kind).run()
+  if (claimed.meta.changes === 0) return false
+
+  const tokenId = crypto.randomUUID()
+  await env.DB.prepare(`
+    INSERT INTO host_checkin_tokens
+      (id, host_id, series_id, occurrence_date, kind, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(tokenId, hs.host_id, hs.series_id, c.askDate, c.kind, c.expiresAt).run()
+
+  const dateLabel = fmtDate(c.askDate)
+  const email = {
+    seriesName: hs.series_name,
+    question: c.kind === 'morning_after'
+      ? `Is it on for the next one, ${dateLabel}?`
+      : `Is it happening on ${dateLabel}?`,
+    expiryText: c.expiryText,
+    checkinUrl: `https://stagebase.app/-/host/checkin/${tokenId}`,
+  }
+  const result = await sendEmail(env.MANDRILL_API_KEY!, {
+    to: hs.checkin_email ?? hs.host_email, toName: hs.host_name,
+    subject: `Is ${hs.series_name} on for ${dateLabel}?`,
+    html: checkinHtml(email), text: checkinText(email),
+    fromEmail: 'host@stagebase.app', fromName: 'Stagebase',
+    tags: ['host-checkin', c.kind.replace('_', '-')],
+  })
+  console.log(JSON.stringify({
+    event: 'checkin_send', kind: c.kind,
+    series_id: hs.series_id, ok: result.ok,
+    error: result.error ?? null,
+  }))
+  return result.ok
+}
+
 // ── Email templates ───────────────────────────────────────────────────────────
 
 interface CheckinEmailOpts {
-  hostName:   string
   seriesName: string
   question:   string   // "Is it on for the next one, Sun Dec 20?"
-  nextLine:   string   // "Sun Dec 20, 6:30 PM as usual"
-  dateLabel:  string   // "Sun Dec 20"
+  expiryText: string   // "in 48 hours"
   checkinUrl: string
 }
 
@@ -280,7 +205,7 @@ function checkinHtml(o: CheckinEmailOpts): string {
       Report status
     </a>
     <p class="sb-muted" style="margin:24px 0 0;font-size:13px;color:#575770;">
-      This link works without signing in and expires after ${o.dateLabel}.
+      This link works without signing in and expires ${o.expiryText}.
     </p>
     <p style="margin:8px 0 0;font-size:12px;">
       <span class="sb-dimmed" style="color:#686880;">
@@ -292,7 +217,7 @@ function checkinHtml(o: CheckinEmailOpts): string {
 </html>`
 }
 
-function checkinText(o: { hostName: string; seriesName: string; question: string; checkinUrl: string }): string {
+function checkinText(o: CheckinEmailOpts): string {
   return [
     `${o.seriesName} · Host check-in`,
     '',
@@ -300,7 +225,7 @@ function checkinText(o: { hostName: string; seriesName: string; question: string
     '',
     `Report status: ${o.checkinUrl}`,
     '',
-    "This link works without signing in.",
+    `This link works without signing in and expires ${o.expiryText}.`,
     `You're receiving this because you host ${o.seriesName} on Stagebase.`,
   ].join('\n')
 }
