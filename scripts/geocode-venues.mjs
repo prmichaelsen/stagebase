@@ -18,7 +18,7 @@
  *   - 'Test Venue' (id contains 'Test' or name contains 'Test Venue')
  *
  * Output: one line per venue — id, name, status (found/not_found/skip/error),
- * and lat/lng if found.
+ * and lat/lng if found, with the address that was matched under it.
  */
 
 import { execSync } from 'node:child_process'
@@ -127,7 +127,7 @@ async function main() {
       if (coords) {
         found++
         results.push({ ...v, ...coords, status: 'found' })
-        console.log(`${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`)
+        console.log(`${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}\n    ${v.address}, ${v.city} => ${coords.matched}`)
 
         if (!DRY_RUN) {
           exec(

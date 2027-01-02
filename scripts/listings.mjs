@@ -114,6 +114,12 @@
  * propose: series.source_note (optional) may be included in the JSON file.
  *   Same validation: 1–200 chars, no aggregator domain names.
  *
+ * propose, new venue: with no venue.id the venue is created and its address
+ *   is geocoded (skipped on --local). The output's "venue_coords" holds the
+ *   coordinates and "matched", the address they belong to: check it is the
+ *   right place. With no address or no match, the listing is still saved and
+ *   "warning" gives the `venue update` command that fixes it.
+ *
  * propose, one-off form: for an event with no stated recurrence, leave out
  *   series.rrule and give series.dates, an array of YYYY-MM-DD dates
  *   (series.date, one string, also works), with series.start_time:
@@ -168,7 +174,7 @@ import { skipDate, unskipDate } from './lib/skip-date.mjs'
 import { verdictNotice, sendNotifyChange } from './lib/notify.mjs'
 import { validateDescription } from './lib/description.mjs'
 import { geocodeAddress } from './lib/geocode.mjs'
-import { parseVenueUpdate, updateVenue } from './lib/venue-update.mjs'
+import { newVenueCoords, parseVenueUpdate, updateVenue } from './lib/venue-update.mjs'
 import { alignSeriesEvents, alignAllSeriesEvents } from './lib/series-status.mjs'
 import {
   parseOneoffDates, oneoffRuleJson, oneoffDatesOf, checkOneoffAgainstVenue, insertOneoffEvents,
@@ -209,6 +215,10 @@ const AGGREGATOR_BLOCKLIST = new Set([
 // ── helpers ───────────────────────────────────────────────────────────────
 
 function isLocal() { return process.argv.includes('--local') }
+/** --local makes no lookups, unless a test supplies a stub geocoder. */
+function geocoder() {
+  return isLocal() && !process.env.STAGEBASE_GEOCODER_URL ? null : geocodeAddress
+}
 function dbFlag() { return isLocal() ? '--local' : '--remote' }
 
 function getArg(argv, flag) {
@@ -417,7 +427,7 @@ function cmdList(argv) {
 
 // ── propose / <file.json> ─────────────────────────────────────────────────
 
-function cmdPropose(argv) {
+async function cmdPropose(argv) {
   const fileArg = argv.find(a => !a.startsWith('-') && (a.endsWith('.json') || a.includes('/')))
   if (!fileArg) {
     console.error('propose requires a JSON file argument: node scripts/listings.mjs propose <file.json>')
@@ -497,11 +507,16 @@ function cmdPropose(argv) {
 
   const seriesId = series.id ?? `s_${nanoid8()}`
   const sql = []
+  let coords = null
+  let venueWarning = null
 
   if (!venue.id) {
-    sql.push(`INSERT OR IGNORE INTO venues (id, name, address, city, website, source_url, created_at, updated_at)
+    const city = venue.city ?? 'Phoenix'
+    ;({ coords, warning: venueWarning } = await newVenueCoords(
+      { geocode: geocoder() }, { id: venueId, address: venue.address, city }))
+    sql.push(`INSERT OR IGNORE INTO venues (id, name, address, city, lat, lng, website, source_url, created_at, updated_at)
   VALUES (${esc(venueId)}, ${esc(venue.name)}, ${esc(venue.address ?? null)},
-          ${esc(venue.city ?? 'Phoenix')}, ${esc(venue.website ?? null)},
+          ${esc(city)}, ${coords?.lat ?? 'NULL'}, ${coords?.lng ?? 'NULL'}, ${esc(venue.website ?? null)},
           ${esc(series.source_url)}, unixepoch(), unixepoch());`)
   }
 
@@ -524,6 +539,8 @@ function cmdPropose(argv) {
   exec(sql.join('\n'))
   console.log(JSON.stringify({
     proposed: true, series_id: seriesId, venue_id: venueId,
+    ...(coords && { venue_coords: coords }),
+    ...(venueWarning && { warning: venueWarning }),
     ...(oneoff && { kind: 'oneoff', dates: oneoff.dates }),
     ...(overlaps.length && {
       warning: 'A recurring series at this venue also lands on a proposed date. ' +
@@ -943,7 +960,7 @@ async function cmdVenueUpdate(argv) {
   })
   const out = error
     ? { error }
-    : await updateVenue({ query, exec, esc, geocode: isLocal() ? null : geocodeAddress }, fields)
+    : await updateVenue({ query, exec, esc, geocode: geocoder() }, fields)
   if (out.error) { console.error(out.error); process.exit(1) }
   console.log(JSON.stringify(out))
 }
@@ -991,7 +1008,7 @@ const sub = args[0]
 if (sub === 'list') {
   cmdList(args.slice(1))
 } else if (sub === 'propose') {
-  cmdPropose(args.slice(1))
+  await cmdPropose(args.slice(1))
 } else if (sub === 'record-check') {
   await cmdRecordCheck(args.slice(1))
 } else if (sub === 'drift-check') {
@@ -1011,7 +1028,7 @@ if (sub === 'list') {
   else { console.error(`Unknown series subcommand: ${sub2}`); process.exit(1) }
 } else if (sub.endsWith('.json') || sub.includes('/')) {
   // Shorthand: node scripts/listings.mjs <file.json> → propose
-  cmdPropose(args)
+  await cmdPropose(args)
 } else {
   console.error(`Unknown subcommand: ${sub}`)
   console.error(USAGE)

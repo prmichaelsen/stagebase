@@ -8,12 +8,18 @@
  * summary: >
  *   `listings.mjs venue update`: set a venue's street address and coordinates;
  *   a changed address with no new coordinates clears the old ones.
- *   Also: edit venue, null address, missing street address, --lat --lng.
+ *   newVenueCoords geocodes the venue that `propose` creates and warns, never
+ *   throws, when there are no coordinates.
+ *   Also: edit venue, null address, missing street address, --lat --lng,
+ *   propose new venue, geocoding failure.
  * rationale: Data tracks may not run SQL, so they need a command to fix a venue address.
- * applies: fixing a venue's address, filling a null address
+ * applies: >
+ *   fixing a venue's address, filling a null address, changing how propose
+ *   gives a new venue coordinates
  * seeded_questions:
  *   - "How do I set a Stagebase venue address?"
  *   - "listings.mjs venue update"
+ *   - "Does propose geocode a new venue?"
  * @scry.entry.end
  */
 /**
@@ -36,6 +42,29 @@ export function parseVenueUpdate({ id, address, lat, lng }) {
     return { error: `--lat/--lng are not coordinates: ${lat}, ${lng}` }
   }
   return { fields: { id, address: text, coords } }
+}
+
+/**
+ * Coordinates for a venue that `propose` is about to create: { coords } or
+ * { coords: null, warning }. A failed lookup never stops the listing.
+ * `geocode` is null when lookups are off (--local).
+ */
+export async function newVenueCoords({ geocode }, { id, address, city }) {
+  const fix = `venue update --id ${id} --address "<street, City, AZ zip>"`
+  if (!address?.trim() || address.trim() === 'None') {
+    return { coords: null, warning: `new venue has no address, so no distance is shown: ${fix}` }
+  }
+  let reason = geocode ? 'address not found' : 'lookups are off on --local'
+  try {
+    const coords = geocode && await geocode(address, city)
+    if (coords) return { coords }
+  } catch (e) {
+    reason = e.message
+  }
+  return {
+    coords: null,
+    warning: `new venue has no coordinates (${reason}), so no distance is shown: ${fix} --lat <n> --lng <n>`,
+  }
 }
 
 /**

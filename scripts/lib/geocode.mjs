@@ -7,13 +7,17 @@
  * tags: ["topic:stagebase", "stagebase", "topic:geocoding", "geocoding"]
  * summary: >
  *   Turn a street address into coordinates with Nominatim, retrying without the
- *   suite number. Used by venue update and geocode-venues.mjs.
- *   Also: geocoding, lat lng, OpenStreetMap, searchQuery, stripSuite.
+ *   suite number. A match on the road alone counts as not found, and a match in
+ *   the address's own zip is preferred. Used by propose, venue update and
+ *   geocode-venues.mjs.
+ *   Also: geocoding, lat lng, OpenStreetMap, searchQuery, stripSuite, pickMatch,
+ *   wrong coordinates, road centre, duplicate address, STAGEBASE_GEOCODER_URL.
  * rationale: Keeps one copy of the Nominatim lookup and its usage-policy limits.
  * applies: geocoding a venue, changing how addresses are searched
  * seeded_questions:
  *   - "How does Stagebase geocode an address?"
  *   - "nominatim geocode venue"
+ *   - "Why did the geocoder put a venue a mile from its address?"
  * @scry.entry.end
  */
 /**
@@ -21,7 +25,8 @@
  * 1 request a second, with a user agent that names the application.
  * https://operations.osmfoundation.org/policies/nominatim/
  */
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search'
+// Tests point STAGEBASE_GEOCODER_URL at a stub server.
+const NOMINATIM = process.env.STAGEBASE_GEOCODER_URL ?? 'https://nominatim.openstreetmap.org/search'
 const UA = 'Stagebase/1.0 venue-geocoder (stagebase.app)'
 export const DELAY_MS = 1100 // slightly over 1s to stay under the rate limit
 
@@ -55,33 +60,48 @@ export function searchQuery(address, city) {
   return `${street}, ${town}, AZ, USA`
 }
 
-async function nominatimSearch(q) {
+/**
+ * Choose among Nominatim's results, or null when none is the address.
+ * A result of class 'highway' is the middle of the road, which can be a mile
+ * from the house number. The same street address can also be mapped twice in
+ * one city; the stored zip says which one is meant.
+ */
+export function pickMatch(results, zip) {
+  const places = results.filter(r => r.class !== 'highway')
+  const best = places.find(r => zip && r.address?.postcode === zip) ?? places[0]
+  if (!best) return null
+  return { lat: parseFloat(best.lat), lng: parseFloat(best.lon), matched: best.display_name }
+}
+
+async function nominatimSearch(q, zip) {
   const url = new URL(NOMINATIM)
   url.searchParams.set('q', q)
   url.searchParams.set('format', 'json')
-  url.searchParams.set('limit', '1')
+  url.searchParams.set('limit', '5')
   url.searchParams.set('countrycodes', 'us')
-  url.searchParams.set('addressdetails', '0')
+  url.searchParams.set('addressdetails', '1')
 
   const res = await fetch(url.toString(), {
     headers: { 'User-Agent': UA, 'Accept': 'application/json' },
     signal: AbortSignal.timeout(15_000),
   })
   if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`)
-  const data = await res.json()
-  if (!data.length) return null
-  return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }
+  return pickMatch(await res.json(), zip)
 }
 
-/** Returns { lat, lng }, or null when the address is not found. */
+/**
+ * Returns { lat, lng, matched }, or null when the address is not found.
+ * `matched` is the full address Nominatim matched, for a person to check.
+ */
 export async function geocodeAddress(address, city) {
   const q = searchQuery(address, city)
-  const result = await nominatimSearch(q)
+  const zip = address.match(/\b(\d{5})(-\d{4})?\s*$/)?.[1]
+  const result = await nominatimSearch(q, zip)
   if (result) return result
 
   // Second attempt without the suite number (lesson.nominatim-suite-number-retry~da4cc441).
   const stripped = stripSuite(q)
   if (stripped === q) return null
   await sleep(DELAY_MS)
-  return nominatimSearch(stripped)
+  return nominatimSearch(stripped, zip)
 }
